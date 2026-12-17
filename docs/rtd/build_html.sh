@@ -21,6 +21,7 @@ cat > "$OUT/index.html" <<'EOF'
 <body>
   <h1>YETI-MCP</h1>
   <p>Choose a tutorial language.</p>
+  <p>Source: <a href="https://github.com/zjx-14/YETI-MCP">github.com/zjx-14/YETI-MCP</a></p>
   <ul>
     <li><a href="en/index.html">English</a></li>
     <li><a href="zh/index.html">Chinese</a></li>

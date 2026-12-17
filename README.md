@@ -6,7 +6,7 @@
 
 Transcription-factor footprinting usually starts from chromatin-accessibility data and tries to mark the short intervals where a protein was bound. ATAC-seq, DNase-seq, single-cell ATAC, and deaminase libraries can all carry that signal, but the callers differ in what they need and how they should be run. YETI-MCP keeps that choice in one conversation. You describe the assay, the files, and whether you care about accuracy, robustness, time, memory, or a balance of those. It recommends a caller, separates methods that use motifs from methods that do not, and runs the one you accept on your own machine or on a cluster.
 
-The longer English tutorial is in [`docs/rtd/`](docs/rtd/index.md).
+The published tutorial is <https://yeti-mcp.readthedocs.io/en/latest/>. English and Chinese are both on that site. The source is in [`docs/rtd/`](docs/rtd/index.md).
 
 ## Requirements and installation
 

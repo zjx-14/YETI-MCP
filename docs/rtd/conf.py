@@ -30,6 +30,11 @@ html_static_path = ["_static"]
 html_context = {
     "other_lang_dir": "zh",
     "other_lang_label": "Chinese",
+    "display_github": True,
+    "github_user": "zjx-14",
+    "github_repo": "YETI-MCP",
+    "github_version": "main",
+    "conf_py_path": "/docs/rtd/",
 }
 
 html_theme = "sphinx_rtd_theme"

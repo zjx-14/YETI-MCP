@@ -26,6 +26,11 @@ html_css_files = ["yeti.css"]
 html_context = {
     "other_lang_dir": "en",
     "other_lang_label": "English",
+    "display_github": True,
+    "github_user": "zjx-14",
+    "github_repo": "YETI-MCP",
+    "github_version": "main",
+    "conf_py_path": "/docs/rtd/zh/",
 }
 
 html_theme = "sphinx_rtd_theme"

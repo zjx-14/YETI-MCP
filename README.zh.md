@@ -6,7 +6,7 @@
 
 转录因子足迹分析从染色质可及性数据出发，标出蛋白结合的短区间。ATAC-seq、DNase-seq、单细胞 ATAC 和 deaminase 文库都可以带有这个信号。YETI-MCP 把 caller 的选择放在一次对话里：你说明实验、文件，以及更看重准确性、稳健性、时间、内存，还是这几项的平衡。它推荐 caller，把使用 motif 的方法和不使用 motif 的方法分开，并在你接受之后于本机或集群上运行。
 
-中文长教程在 [`docs/rtd/zh/`](docs/rtd/zh/index.md)。
+教程发布在 <https://yeti-mcp.readthedocs.io/en/latest/>。中文和英文都在这个站点上。中文稿在 [`docs/rtd/zh/`](docs/rtd/zh/index.md)。
 
 ## 要求与安装
 
