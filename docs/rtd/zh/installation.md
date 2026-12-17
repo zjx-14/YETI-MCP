@@ -1,14 +1,15 @@
 # 安装
 
-从 GitHub 克隆本仓库并进入根目录。这个目录里有 `scripts/setup_mcp_venv.sh` 和 `RELEASE.json`。
+教程发布在 <https://yeti-mcp.readthedocs.io/en/latest/>。从 [YETI-MCP](https://github.com/zjx-14/YETI-MCP) 的 [`main` 源码包](https://github.com/zjx-14/YETI-MCP/archive/refs/heads/main.tar.gz)下载并进入解压后的目录。这个目录里有 `scripts/setup_mcp_venv.sh` 和 `RELEASE.json`。
 
 ## 你要做的事
 
-需要 Linux 或 macOS、`bash`，以及第一次安装时的网络。运行 caller 时需要 Docker 或 Apptainer。作业在集群上运行时需要 SSH 和 Slurm。
+需要 Linux 或 macOS、`bash`、`curl`、`tar`，以及第一次安装时的网络。运行 caller 时需要 Docker 或 Apptainer。作业在集群上运行时需要 SSH 和 Slurm。
 
 ```bash
-git clone https://github.com/zjx-14/YETI-MCP.git
-cd YETI-MCP
+curl -fsSL -o yeti-mcp-source.tar.gz https://github.com/zjx-14/YETI-MCP/archive/refs/heads/main.tar.gz
+tar -xzf yeti-mcp-source.tar.gz
+cd YETI-MCP-main
 scripts/setup_mcp_venv.sh
 scripts/run_yeti_mcp.sh --check
 ```

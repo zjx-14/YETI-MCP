@@ -296,7 +296,9 @@ def _pyvenv_errors(prefix: Path) -> list[str]:
     return errors
 
 
-def environment_problems(prefix: Path, component: str, digest: str) -> list[str]:
+def environment_problems(
+    prefix: Path, component: str, digest: str, *, require_marker: bool = True
+) -> list[str]:
     python = prefix / "bin" / "python"
     if not python.is_file() or not os.access(python, os.X_OK):
         return [f"interpreter missing: {python}"]
@@ -342,12 +344,13 @@ def environment_problems(prefix: Path, component: str, digest: str) -> list[str]
         if imported.returncode != 0:
             detail = (imported.stderr or imported.stdout or "").strip().splitlines()
             errors.append("pysam import failed: " + (detail[-1] if detail else "import failed"))
-    marker = read_marker(prefix)
-    if marker.get("lock_sha256") != digest:
-        errors.append(
-            "environment marker does not match the lock digest "
-            f"{digest}"
-        )
+    if require_marker:
+        marker = read_marker(prefix)
+        if marker.get("lock_sha256") != digest:
+            errors.append(
+                "environment marker does not match the lock digest "
+                f"{digest}"
+            )
     return errors
 
 
@@ -484,7 +487,9 @@ def resolve_runtime(component: str = "core", *, create: bool = False) -> dict[st
         text = (stream or "").strip()
         if text:
             print(text, file=sys.stderr)
-    problems = environment_problems(prefix, component, digest)
+    problems = environment_problems(
+        prefix, component, digest, require_marker=False
+    )
     if problems:
         raise RuntimeError("runtime still invalid after install: " + "; ".join(problems))
     _write_marker(prefix, component, digest, action)

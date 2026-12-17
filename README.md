@@ -10,13 +10,14 @@ The published tutorial is <https://yeti-mcp.readthedocs.io/en/latest/>. English 
 
 ## Requirements and installation
 
-Linux or macOS, bash, and an MCP client such as Cursor. The first installation uses the network. Caller software is provided by container images. Use Docker or Apptainer when a caller runs, and SSH with Slurm when the job runs on a cluster.
+Linux or macOS, bash, curl, tar, and an MCP client such as Cursor. The first installation uses the network. Caller software is provided by container images. Use Docker or Apptainer when a caller runs, and SSH with Slurm when the job runs on a cluster.
 
-Clone this repository and enter its top directory. That directory contains `scripts/setup_mcp_venv.sh` and `RELEASE.json`.
+Download the source package from the [`main` archive](https://github.com/zjx-14/YETI-MCP/archive/refs/heads/main.tar.gz) and enter the unpacked directory. That directory contains `scripts/setup_mcp_venv.sh` and `RELEASE.json`.
 
 ```bash
-git clone https://github.com/zjx-14/YETI-MCP.git
-cd YETI-MCP
+curl -fsSL -o yeti-mcp-source.tar.gz https://github.com/zjx-14/YETI-MCP/archive/refs/heads/main.tar.gz
+tar -xzf yeti-mcp-source.tar.gz
+cd YETI-MCP-main
 scripts/setup_mcp_venv.sh
 scripts/run_yeti_mcp.sh --check
 ```

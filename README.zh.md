@@ -10,13 +10,14 @@
 
 ## 要求与安装
 
-需要 Linux 或 macOS、bash，以及 Cursor 这类 MCP 客户端。第一次安装需要网络。Caller 软件由容器镜像提供。运行 caller 时使用 Docker 或 Apptainer。作业在集群上运行时使用 SSH 和 Slurm。
+需要 Linux 或 macOS、bash、curl、tar，以及 Cursor 这类 MCP 客户端。第一次安装需要网络。Caller 软件由容器镜像提供。运行 caller 时使用 Docker 或 Apptainer。作业在集群上运行时使用 SSH 和 Slurm。
 
-克隆本仓库并进入根目录。这个目录里有 `scripts/setup_mcp_venv.sh` 和 `RELEASE.json`。
+从 [`main` 源码包](https://github.com/zjx-14/YETI-MCP/archive/refs/heads/main.tar.gz)下载并进入解压后的目录。这个目录里有 `scripts/setup_mcp_venv.sh` 和 `RELEASE.json`。
 
 ```bash
-git clone https://github.com/zjx-14/YETI-MCP.git
-cd YETI-MCP
+curl -fsSL -o yeti-mcp-source.tar.gz https://github.com/zjx-14/YETI-MCP/archive/refs/heads/main.tar.gz
+tar -xzf yeti-mcp-source.tar.gz
+cd YETI-MCP-main
 scripts/setup_mcp_venv.sh
 scripts/run_yeti_mcp.sh --check
 ```
