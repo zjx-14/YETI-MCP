@@ -7,8 +7,8 @@ Clone this repository from GitHub and enter its top directory. That directory co
 You need Linux or macOS, `bash`, and network access the first time. Docker or Apptainer is needed when a caller runs. SSH and Slurm are needed when the job runs on a cluster.
 
 ```bash
-git clone <github-url>
-cd <repository-directory>
+git clone https://github.com/zjx-14/YETI-MCP.git
+cd YETI-MCP
 scripts/setup_mcp_venv.sh
 scripts/run_yeti_mcp.sh --check
 ```

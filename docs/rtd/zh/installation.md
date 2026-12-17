@@ -7,8 +7,8 @@
 需要 Linux 或 macOS、`bash`，以及第一次安装时的网络。运行 caller 时需要 Docker 或 Apptainer。作业在集群上运行时需要 SSH 和 Slurm。
 
 ```bash
-git clone <github-url>
-cd <repository-directory>
+git clone https://github.com/zjx-14/YETI-MCP.git
+cd YETI-MCP
 scripts/setup_mcp_venv.sh
 scripts/run_yeti_mcp.sh --check
 ```
