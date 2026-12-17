@@ -19,17 +19,6 @@
 
 一个步骤仍会提问，除非这一次调用明确豁免了这个问题。`confirmed` 就是对话里的那次同意。
 
-```python
-def asks(gate: str) -> bool:
-    """True when this call still requires the question."""
-    return gate not in _CALL_WAIVED.get()
-
-
-def confirmation_satisfied(gate: str, confirmed: bool = False) -> bool:
-    """True when the user just confirmed, or this call waived the question."""
-    return bool(confirmed) or not asks(gate)
-```
-
 ## 查看结果
 
 作业结束后，运行目录里有 `footprints.bed` 和 `footprints.summary.json`。摘要写明写出了多少区间，以及这个 caller 的分数列表示什么。细节见 {doc}`outputs`。

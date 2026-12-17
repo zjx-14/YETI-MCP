@@ -1,7 +1,7 @@
 # Reports
 
-An example of the notebook written at the end of a run.
+An example notebook saved with this tutorial.
 
-This page is generated from a fixture, not from a live caller. The fixture stores an execution id and no run id, so the notebook shows `not recorded` for `run_id`. That phrase is the missing-field sentinel. `[redacted]` is only a removed path or credential, and it is not a run identity.
+The notebook has an execution id and no run id, so `run_id` is shown as `not recorded`. `[redacted]` marks a path or credential that was removed. It is not a run identity.
 
 The notebook is {doc}`example_complete/report`.

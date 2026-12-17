@@ -11,40 +11,9 @@ Results are written on the execution host, under the run directory you confirmed
 
 The score column does not mean the same thing for every caller. Some callers are stronger when the number is higher. At least one is stronger when it is more negative. The summary file records which of those applies for the caller that just ran, so a later table does not have to guess. One finished summary is on {doc}`demo`.
 
-```python
-def is_lower_is_stronger(caller: str | None) -> bool:
-    """True when a more negative column 5 is the stronger call."""
-    return normalize_caller(caller) in _LOWER_IS_STRONGER_CALLERS
-```
-
 Chromosome names in the BED follow the names you supplied. A rename applied only so the caller could read the BAM is reversed before the file is returned.
 
-```python
-def rename(c: str, to_style: str) -> str:
-    if to_style == "UCSC":
-        if c.startswith("chr"):
-            return c
-        return "chrM" if c == "MT" else "chr" + c
-    if c.startswith("chr"):
-        return "MT" if c == "chrM" else c[3:]
-    return c
-```
-
-The same pass counts the intervals and writes `footprints.summary.json` beside the BED.
-
-```python
-report["n_footprints"] = len(rows)
-report["malformed_rows_dropped"] = malformed
-if rows:
-    widths = sorted(r[2] - r[1] for r in rows)
-    report["median_width"] = widths[len(widths) // 2]
-    report["total_bp"] = sum(widths)
-    report["chromosomes"] = len({r[0] for r in rows})
-sem = SCORE_SEMANTICS.get(caller)
-if sem:
-    report["score"] = sem
-(outdir / "footprints.summary.json").write_text(json.dumps(report, indent=2))
-```
+The same pass counts the intervals and writes `footprints.summary.json` beside the BED. The summary records the interval count, rows dropped as malformed, the median and total width, the number of chromosomes, and the score meaning for that caller.
 
 ## Later stages
 

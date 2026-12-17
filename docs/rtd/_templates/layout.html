@@ -1,6 +1,17 @@
 {% extends "!layout.html" %}
 {% block sidebartitle %}
-  {% set ups = '../' * (pagename.count('/') + 1) %}
-  <div class="yeti-lang"><a href="{{ ups }}{{ other_lang_dir }}/{{ pagename }}.html">{{ other_lang_label }}</a></div>
+  {% if lang_at_root %}
+    {% if pagename == "run_reports/example_complete/report" %}
+      {% set other_href = "../" * pagename.count("/") ~ "zh/run_reports/index.html" %}
+    {% else %}
+      {% set other_href = "../" * pagename.count("/") ~ other_lang_dir ~ "/" ~ pagename ~ ".html" %}
+    {% endif %}
+  {% else %}
+    {% set other_href = "../" * (pagename.count("/") + 1) ~ pagename ~ ".html" %}
+  {% endif %}
+  <div class="yeti-lang">
+    <a href="{{ other_href }}">{{ other_lang_label }}</a>
+    <a href="{{ project_url }}">{{ project_label }}</a>
+  </div>
   {{ super() }}
 {% endblock %}

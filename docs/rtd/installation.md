@@ -1,6 +1,6 @@
 # Installation
 
-The tutorial is published at <https://yeti-mcp.readthedocs.io/en/latest/>. Download the source package from the [`main` archive](https://github.com/zjx-14/YETI-MCP/archive/refs/heads/main.tar.gz) of [YETI-MCP](https://github.com/zjx-14/YETI-MCP) and enter the unpacked directory. That directory contains `scripts/setup_mcp_venv.sh` and `RELEASE.json`.
+Download the source package from the [YETI-MCP project](https://github.com/zjx-14/YETI-MCP) and enter the unpacked directory. That directory contains `scripts/setup_mcp_venv.sh` and `RELEASE.json`.
 
 ## What you do
 
@@ -15,18 +15,6 @@ scripts/run_yeti_mcp.sh --check
 ```
 
 The check prints `identity=ok` on stderr. Stop if that line is absent. That line is written only after the process, the checkout, and the interpreter agree. A rejected process prints `identity=rejected` and does not start the server.
-
-```python
-def run_startup_check() -> int:
-    errors = authorize_process()
-    print(startup_diagnostics(), file=sys.stderr)
-    if errors:
-        for item in errors:
-            print(f"identity=rejected {item}", file=sys.stderr)
-        return 1
-    print("identity=ok", file=sys.stderr)
-    return 0
-```
 
 Run `scripts/setup_mcp_venv.sh` again when the check says the interpreter is missing. A matching environment is reused.
 

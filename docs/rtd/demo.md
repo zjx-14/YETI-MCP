@@ -167,21 +167,7 @@ Older Slurm logs remain in `runs/DNase2TF` and `runs/DNase2TF/motif`. Jobs `2229
 
 `footprints.summary.json` records caller `dnase2tf`, 57,289 footprints, 0 malformed rows, median width 15 bp (mean 16.45, range 6–30, p90 29), total width 942,643 bp, one chromosome. Every interval in `footprints.bed` is on chr19. The score is `abs(DNase2TF p/score)` in BED column 5. A higher score is a stronger call. QC status is `ok`.
 
-Those fields are filled from the BED, then written next to it:
-
-```python
-report["n_footprints"] = len(rows)
-report["malformed_rows_dropped"] = malformed
-if rows:
-    widths = sorted(r[2] - r[1] for r in rows)
-    report["median_width"] = widths[len(widths) // 2]
-    report["total_bp"] = sum(widths)
-    report["chromosomes"] = len({r[0] for r in rows})
-sem = SCORE_SEMANTICS.get(caller)
-if sem:
-    report["score"] = sem
-(outdir / "footprints.summary.json").write_text(json.dumps(report, indent=2))
-```
+Those fields are filled from the BED and written next to it.
 
 Of the 57,289 scores, 44 are non-finite. The maximum among the finite scores is 31.486019. With non-finite values sorted last, the median of the score column is 4.370615, the first quartile is 3.775097, and the third quartile is 5.4066.
 

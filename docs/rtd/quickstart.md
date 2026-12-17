@@ -19,17 +19,6 @@ Read the plan. Say yes in the chat before directories are created, a genome is d
 
 A step still asks its question unless this call waived that question. `confirmed` is the yes from the chat.
 
-```python
-def asks(gate: str) -> bool:
-    """True when this call still requires the question."""
-    return gate not in _CALL_WAIVED.get()
-
-
-def confirmation_satisfied(gate: str, confirmed: bool = False) -> bool:
-    """True when the user just confirmed, or this call waived the question."""
-    return bool(confirmed) or not asks(gate)
-```
-
 ## Read the result
 
 When the job finishes, the run directory contains `footprints.bed` and `footprints.summary.json`. The summary says how many intervals were written and what the score column means for that caller. Details are in {doc}`outputs`.

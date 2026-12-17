@@ -20,12 +20,6 @@
 
 实验类型和目标明确之后再请求 caller。目录会返回一份不依赖 motif 的名单和一份依赖 motif 的名单。从展示给你的名单里选一个名称。这两个家族不会合并成一份排序。空的那一份仍是一个空列表。
 
-```python
-groups = split_recommendations(recommendations, top_k=top_k)
-for key in ("motif-agnostic", "motif-informed"):
-    groups.setdefault(key, [])
-```
-
 已发表的、不依赖 motif 的名单是 ACCESS-ATAC、ChromBPNet、DNase2TF、Footprint-tools、HINT、Neph、Wellington 和 scPrinter。已发表的、依赖 motif 的名单是 BinDNase、CENTIPEDE、FLR、MILLIPEDE、PIQ、TOBIAS 和 msCentipede。这是名单成员，不是名次。某一篇文库的顺序要在你请求推荐时才计算。一次完成运行的排名见 {doc}`demo`。
 
 ## 单细胞和脱氨酶
@@ -34,13 +28,7 @@ for key in ("motif-agnostic", "motif-informed"):
 
 ## 确认之后
 
-只有已确认的计划会运行。你看到的名称是这份计划的阶段，setup 在最前：
-
-```python
-def confirmed_plan_order(plan: dict[str, Any] | None) -> str:
-    """User-facing order of the confirmed plan, with setup as the first phase."""
-    return " → ".join(phase_label(name, plan) for name in phases_in_scope(plan))
-```
+只有已确认的计划会运行。你看到的名称是这份计划的阶段，setup 在最前。
 
 常见顺序是：
 

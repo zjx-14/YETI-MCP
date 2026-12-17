@@ -6,7 +6,7 @@
 
 转录因子足迹分析从染色质可及性数据出发，标出蛋白结合的短区间。ATAC-seq、DNase-seq、单细胞 ATAC 和 deaminase 文库都可以带有这个信号。YETI-MCP 把 caller 的选择放在一次对话里：你说明实验、文件，以及更看重准确性、稳健性、时间、内存，还是这几项的平衡。它推荐 caller，把使用 motif 的方法和不使用 motif 的方法分开，并在你接受之后于本机或集群上运行。
 
-教程发布在 <https://yeti-mcp.readthedocs.io/en/latest/>。中文和英文都在这个站点上。中文稿在 [`docs/rtd/zh/`](docs/rtd/zh/index.md)。
+中文教程在 <https://yeti-mcp.readthedocs.io/en/latest/zh/>。英文教程在 <https://yeti-mcp.readthedocs.io/en/latest/>。
 
 ## 要求与安装
 
@@ -31,7 +31,7 @@ mkdir -p .cursor
 cp config/cursor/mcp.example.json .cursor/mcp.json
 ```
 
-`config/cursor/mcp.example.json` 登记 `yeti-footprint` 和 `yeti-hpc-slurm`。从客户端重新加载 MCP。MCP 面板里能看到这两个服务。示例里的站点文件是本机、Docker、没有队列。集群见 [`docs/rtd/zh/configuration.md`](docs/rtd/zh/configuration.md)。安装检查的说明在 [`docs/rtd/zh/installation.md`](docs/rtd/zh/installation.md)。
+`config/cursor/mcp.example.json` 登记 `yeti-footprint` 和 `yeti-hpc-slurm`。从客户端重新加载 MCP。MCP 面板里能看到这两个服务。示例里的站点文件是本机、Docker、没有队列。集群见[配置](https://yeti-mcp.readthedocs.io/en/latest/zh/configuration.html)。安装检查的说明在[安装](https://yeti-mcp.readthedocs.io/en/latest/zh/installation.html)。
 
 ### 输入文件
 
@@ -42,11 +42,11 @@ cp config/cursor/mcp.example.json .cursor/mcp.json
 
 ### 怎么跟模型说
 
-在客户端里说明数据在哪里、作业在哪里跑、要哪一个 caller。阅读计划，在下载或提交之前表示同意。安装之后的对话在 [`docs/rtd/zh/quickstart.md`](docs/rtd/zh/quickstart.md)。
+在客户端里说明数据在哪里、作业在哪里跑、要哪一个 caller。阅读计划，在下载或提交之前表示同意。安装之后的对话在[快速开始](https://yeti-mcp.readthedocs.io/en/latest/zh/quickstart.html)。
 
 ## 输出
 
-表格和图片写在运行目录旁边。主要结果是 footprint 的 BED，以及该 caller 分数字段的简短说明。你要求了 motif 注释、评估或富集时，会一并写出这些表。文件列表在 [`docs/rtd/zh/outputs.md`](docs/rtd/zh/outputs.md)。
+表格和图片写在运行目录旁边。主要结果是 footprint 的 BED，以及该 caller 分数字段的简短说明。你要求了 motif 注释、评估或富集时，会一并写出这些表。文件列表在[输出](https://yeti-mcp.readthedocs.io/en/latest/zh/outputs.html)。
 
 ## 引用
 

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 project = "YETI-MCP"
 author = "YETI-MCP"
-release = "0.10.0"
+release = "0.10.0-clean"
 
 extensions = ["myst_nb", "sphinx_rtd_theme"]
 nb_execution_mode = "off"
@@ -27,14 +27,14 @@ exclude_patterns = [
 language = "en"
 templates_path = ["_templates"]
 html_static_path = ["_static"]
+html_show_sourcelink = False
+html_copy_source = False
 html_context = {
+    "lang_at_root": True,
     "other_lang_dir": "zh",
-    "other_lang_label": "Chinese",
-    "display_github": True,
-    "github_user": "zjx-14",
-    "github_repo": "YETI-MCP",
-    "github_version": "main",
-    "conf_py_path": "/docs/rtd/",
+    "other_lang_label": "中文",
+    "project_url": "https://github.com/zjx-14/YETI-MCP",
+    "project_label": "Project",
 }
 
 html_theme = "sphinx_rtd_theme"

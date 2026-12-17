@@ -20,12 +20,6 @@ The prepare step accepts CRAM, plain or gzipped SAM, and 10x fragments, and it r
 
 Ask for a caller after the assay and the objective are known. The catalog returns a motif-agnostic list and a motif-informed list. Pick a name from the list you were shown. The two families are not merged into one ranking. An empty family stays an empty list.
 
-```python
-groups = split_recommendations(recommendations, top_k=top_k)
-for key in ("motif-agnostic", "motif-informed"):
-    groups.setdefault(key, [])
-```
-
 The published motif-agnostic list is ACCESS-ATAC, ChromBPNet, DNase2TF, Footprint-tools, HINT, Neph, Wellington, and scPrinter. The published motif-informed list is BinDNase, CENTIPEDE, FLR, MILLIPEDE, PIQ, TOBIAS, and msCentipede. That is membership, not a rank. The order for one library is computed when you ask, and one finished ranking is on {doc}`demo`.
 
 ## Single-cell and deaminase
@@ -34,13 +28,7 @@ Single-cell fragments are aggregated to a pseudo-bulk BAM before a bulk caller r
 
 ## After you confirm
 
-The confirmed plan is the only one that runs. The labels you see are the phases of that plan, setup first:
-
-```python
-def confirmed_plan_order(plan: dict[str, Any] | None) -> str:
-    """User-facing order of the confirmed plan, with setup as the first phase."""
-    return " → ".join(phase_label(name, plan) for name in phases_in_scope(plan))
-```
+The confirmed plan is the only one that runs. The labels you see are the phases of that plan, with setup first.
 
 Typical order:
 

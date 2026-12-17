@@ -16,16 +16,6 @@
 
 本地模式如果写了 SSH 主机，会被拒绝。SSH 主机为空会被拒绝。Slurm 分区为空会被拒绝。加载文件时不会替你补上这些值。
 
-```python
-remote_id = str(execution.executor_id or "").strip() or str(execution.ssh_host or "").strip()
-if execution.mode == "ssh" and not remote_id:
-    raise ConfigLoadError("execution.mode is 'ssh' but executor_id is empty")
-if execution.mode == "local" and str(execution.ssh_host or "").strip():
-    raise ConfigLoadError("execution.mode is 'local' but ssh_host is set")
-if execution.scheduler == "slurm" and not str(execution.slurm.partition or "").strip():
-    raise ConfigLoadError("execution.scheduler is 'slurm' but slurm.partition is empty")
-```
-
 ## HPC 服务
 
 本机执行：

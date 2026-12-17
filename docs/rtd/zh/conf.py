@@ -4,7 +4,7 @@ from __future__ import annotations
 
 project = "YETI-MCP"
 author = "YETI-MCP"
-release = "0.10.0"
+release = "0.10.0-clean"
 
 extensions = ["myst_nb", "sphinx_rtd_theme"]
 nb_execution_mode = "off"
@@ -23,14 +23,13 @@ language = "zh_CN"
 templates_path = ["../_templates"]
 html_static_path = ["../_static"]
 html_css_files = ["yeti.css"]
+html_show_sourcelink = False
+html_copy_source = False
 html_context = {
-    "other_lang_dir": "en",
+    "lang_at_root": False,
     "other_lang_label": "English",
-    "display_github": True,
-    "github_user": "zjx-14",
-    "github_repo": "YETI-MCP",
-    "github_version": "main",
-    "conf_py_path": "/docs/rtd/zh/",
+    "project_url": "https://github.com/zjx-14/YETI-MCP",
+    "project_label": "项目",
 }
 
 html_theme = "sphinx_rtd_theme"

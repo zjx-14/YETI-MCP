@@ -16,16 +16,6 @@ Copy the example and edit the copy. Keep the host name, account paths, and fille
 
 A local mode with an SSH host is rejected. SSH with an empty host is rejected. Slurm with an empty partition is rejected. Loading the file does not fill those in.
 
-```python
-remote_id = str(execution.executor_id or "").strip() or str(execution.ssh_host or "").strip()
-if execution.mode == "ssh" and not remote_id:
-    raise ConfigLoadError("execution.mode is 'ssh' but executor_id is empty")
-if execution.mode == "local" and str(execution.ssh_host or "").strip():
-    raise ConfigLoadError("execution.mode is 'local' but ssh_host is set")
-if execution.scheduler == "slurm" and not str(execution.slurm.partition or "").strip():
-    raise ConfigLoadError("execution.scheduler is 'slurm' but slurm.partition is empty")
-```
-
 ## HPC server
 
 Local execution:

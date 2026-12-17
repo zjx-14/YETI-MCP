@@ -2,7 +2,7 @@
 
 YETI-MCP 是一对用于转录因子足迹分析的 MCP 服务。一个服务负责推荐并运行 caller，另一个服务在本机或 Slurm 上执行作业。
 
-源码和这些页面：[GitHub 上的 YETI-MCP](https://github.com/zjx-14/YETI-MCP)。
+发布在 [YETI-MCP 项目](https://github.com/zjx-14/YETI-MCP)。
 
 ```{toctree}
 :maxdepth: 2

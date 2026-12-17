@@ -6,7 +6,7 @@
 
 Transcription-factor footprinting usually starts from chromatin-accessibility data and tries to mark the short intervals where a protein was bound. ATAC-seq, DNase-seq, single-cell ATAC, and deaminase libraries can all carry that signal, but the callers differ in what they need and how they should be run. YETI-MCP keeps that choice in one conversation. You describe the assay, the files, and whether you care about accuracy, robustness, time, memory, or a balance of those. It recommends a caller, separates methods that use motifs from methods that do not, and runs the one you accept on your own machine or on a cluster.
 
-The published tutorial is <https://yeti-mcp.readthedocs.io/en/latest/>. English and Chinese are both on that site. The source is in [`docs/rtd/`](docs/rtd/index.md).
+The tutorial is <https://yeti-mcp.readthedocs.io/en/latest/>. The Chinese edition is <https://yeti-mcp.readthedocs.io/en/latest/zh/>.
 
 ## Requirements and installation
 
@@ -31,9 +31,9 @@ mkdir -p .cursor
 cp config/cursor/mcp.example.json .cursor/mcp.json
 ```
 
-`config/cursor/mcp.example.json` registers `yeti-footprint` and `yeti-hpc-slurm`. Reload MCP from the client. The MCP panel lists both servers. The site file in that example is this machine, Docker, and no queue. A cluster uses [`docs/rtd/configuration.md`](docs/rtd/configuration.md).
+`config/cursor/mcp.example.json` registers `yeti-footprint` and `yeti-hpc-slurm`. Reload MCP from the client. The MCP panel lists both servers. The site file in that example is this machine, Docker, and no queue. A cluster uses the [configuration](https://yeti-mcp.readthedocs.io/en/latest/configuration.html) page.
 
-Details of the identity check are in [`docs/rtd/installation.md`](docs/rtd/installation.md).
+Details of the identity check are in [Installation](https://yeti-mcp.readthedocs.io/en/latest/installation.html).
 
 ### Input files
 
@@ -44,11 +44,11 @@ Details of the identity check are in [`docs/rtd/installation.md`](docs/rtd/insta
 
 ### How to talk to the model
 
-In the client, say where the data are, where the job should run, and which caller you want. Read the plan and agree before any download or submission. The conversation after installation is in [`docs/rtd/quickstart.md`](docs/rtd/quickstart.md).
+In the client, say where the data are, where the job should run, and which caller you want. Read the plan and agree before any download or submission. The conversation after installation is in [Quick start](https://yeti-mcp.readthedocs.io/en/latest/quickstart.html).
 
 ## Outputs
 
-Tables and plots are written in a folder next to the run. The main result is a BED of called footprints, together with a short summary of what the score means for that caller. Motif annotation, evaluation, and enrichment tables are added when you asked for them. The file list is in [`docs/rtd/outputs.md`](docs/rtd/outputs.md).
+Tables and plots are written in a folder next to the run. The main result is a BED of called footprints, together with a short summary of what the score means for that caller. Motif annotation, evaluation, and enrichment tables are added when you asked for them. The file list is in [Outputs](https://yeti-mcp.readthedocs.io/en/latest/outputs.html).
 
 ## Citation
 

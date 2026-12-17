@@ -1,6 +1,6 @@
 # 安装
 
-教程发布在 <https://yeti-mcp.readthedocs.io/en/latest/>。从 [YETI-MCP](https://github.com/zjx-14/YETI-MCP) 的 [`main` 源码包](https://github.com/zjx-14/YETI-MCP/archive/refs/heads/main.tar.gz)下载并进入解压后的目录。这个目录里有 `scripts/setup_mcp_venv.sh` 和 `RELEASE.json`。
+从 [YETI-MCP 项目](https://github.com/zjx-14/YETI-MCP)下载源码包，并进入解压后的目录。这个目录里有 `scripts/setup_mcp_venv.sh` 和 `RELEASE.json`。
 
 ## 你要做的事
 
@@ -15,18 +15,6 @@ scripts/run_yeti_mcp.sh --check
 ```
 
 检查结果打印在 stderr 上，内容包含 `identity=ok`。没有这一行就先停下来。这一行只有在进程、检出目录和解释器一致时才会写出。被拒绝的进程打印 `identity=rejected`，并且不会启动服务。
-
-```python
-def run_startup_check() -> int:
-    errors = authorize_process()
-    print(startup_diagnostics(), file=sys.stderr)
-    if errors:
-        for item in errors:
-            print(f"identity=rejected {item}", file=sys.stderr)
-        return 1
-    print("identity=ok", file=sys.stderr)
-    return 0
-```
 
 检查提示缺少解释器时，再运行一次 `scripts/setup_mcp_venv.sh`。匹配的环境会被继续使用。
 

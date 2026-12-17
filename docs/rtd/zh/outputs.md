@@ -11,40 +11,9 @@
 
 分数列的含义并不对每个 caller 都相同。有的 caller 分数越高越强，至少有一个是越负越强。摘要文件会记下刚刚跑的那个 caller 采用的是哪一种，后面的表格不需要猜测。一次完成运行的摘要见 {doc}`demo`。
 
-```python
-def is_lower_is_stronger(caller: str | None) -> bool:
-    """True when a more negative column 5 is the stronger call."""
-    return normalize_caller(caller) in _LOWER_IS_STRONGER_CALLERS
-```
-
 BED 里的染色体名沿用你提供的名称。仅为了让 caller 读取 BAM 而做的重命名，会在返回文件之前改回去。
 
-```python
-def rename(c: str, to_style: str) -> str:
-    if to_style == "UCSC":
-        if c.startswith("chr"):
-            return c
-        return "chrM" if c == "MT" else "chr" + c
-    if c.startswith("chr"):
-        return "MT" if c == "chrM" else c[3:]
-    return c
-```
-
-同一次处理会数区间，并把 `footprints.summary.json` 写在 BED 旁边。
-
-```python
-report["n_footprints"] = len(rows)
-report["malformed_rows_dropped"] = malformed
-if rows:
-    widths = sorted(r[2] - r[1] for r in rows)
-    report["median_width"] = widths[len(widths) // 2]
-    report["total_bp"] = sum(widths)
-    report["chromosomes"] = len({r[0] for r in rows})
-sem = SCORE_SEMANTICS.get(caller)
-if sem:
-    report["score"] = sem
-(outdir / "footprints.summary.json").write_text(json.dumps(report, indent=2))
-```
+同一次处理会数区间，并把 `footprints.summary.json` 写在 BED 旁边。摘要记下区间数、因格式错误丢掉的行、宽度中位数和总宽度、染色体条数，以及这个 caller 的分数含义。
 
 ## 后续步骤
 

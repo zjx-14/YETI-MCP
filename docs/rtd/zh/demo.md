@@ -167,21 +167,7 @@ check states
 
 `footprints.summary.json` 记下 caller `dnase2tf`、57,289 个 footprint、0 行格式错误、宽度中位数 15 bp（均值 16.45，范围 6–30，p90 29）、总宽度 942,643 bp、一条染色体。`footprints.bed` 里每个区间都在 chr19。分数是 BED 第 5 列的 `abs(DNase2TF p/score)`。分数越高，call 越强。QC 状态是 `ok`。
 
-这些字段从 BED 数出来，再写到 BED 旁边：
-
-```python
-report["n_footprints"] = len(rows)
-report["malformed_rows_dropped"] = malformed
-if rows:
-    widths = sorted(r[2] - r[1] for r in rows)
-    report["median_width"] = widths[len(widths) // 2]
-    report["total_bp"] = sum(widths)
-    report["chromosomes"] = len({r[0] for r in rows})
-sem = SCORE_SEMANTICS.get(caller)
-if sem:
-    report["score"] = sem
-(outdir / "footprints.summary.json").write_text(json.dumps(report, indent=2))
-```
+这些字段从 BED 数出来，再写到 BED 旁边。
 
 57,289 个分数里有 44 个非有限值。有限分数的最大值是 31.486019。非有限值排在最后时，分数列的中位数是 4.370615，第一四分位数是 3.775097，第三四分位数是 5.4066。
 

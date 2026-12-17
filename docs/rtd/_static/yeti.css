@@ -5,3 +5,8 @@
 .yeti-lang a {
   font-weight: 600;
 }
+.yeti-lang a + a::before {
+  content: " · ";
+  font-weight: 400;
+  color: #555;
+}
