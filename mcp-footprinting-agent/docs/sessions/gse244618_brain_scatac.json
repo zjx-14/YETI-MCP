@@ -1,0 +1,71 @@
+{
+  "_note": "Machine-readable session record for the GSE244618 brain snATAC footprint session. Narrative + Tables A/B: ../../docs/gse244618_brain_snatac_footprint_session.md. Shape: docs/questionnaire.md question-table summary.",
+  "_status": "session record — kept for reproduction, not a live plan",
+  "version": "1.0",
+  "confirmed_by_user": true,
+  "goal": "footprint_motif",
+  "assay": "scATAC",
+  "library_mode": "single_cell",
+  "sample_name": "user_GSE244618_brain_snATAC",
+  "data_source": "user_paths",
+  "scatac": {
+    "aggregation_mode": "by_celltype",
+    "cell_types": ["all"],
+    "cell_types_confirmed_by_user": true,
+    "pseudo_bulk_paired_end": true,
+    "min_cells": 50
+  },
+  "depth": {
+    "unit": "cells",
+    "estimated": null,
+    "pct_of_benchmark_100": 100,
+    "downsample_pct": 100,
+    "seed": 0
+  },
+  "qc": {
+    "genome": "hg38",
+    "fragments_ok": true,
+    "h5ad_ok": true,
+    "has_chip_for_eval": false,
+    "blockers": []
+  },
+  "runtime": "slurm",
+  "cluster": {
+    "pipeline_dir": null,
+    "confirmed_by_user": false,
+    "mcp_server": "mcp-footprinting-agent"
+  },
+  "resources": {
+    "cpus": 16,
+    "gpu_available": false,
+    "max_wall_hours": 48,
+    "apptainer_ok": true
+  },
+  "priority": "balanced",
+  "evaluate": {
+    "enabled": false,
+    "confirmed_with_user": false,
+    "chip_source": "none"
+  },
+  "cut_shift": {
+    "pre_shifted": 0,
+    "resolved_by": "empirical A/B (Slurm 39531 on MGC_2) + source provenance",
+    "reason": "Source BEDPE is read-level from bamtobed -bedpe on the CellRanger BAM (both mates exactly 51 bp), i.e. raw alignment coordinates, NOT Tn5-corrected fragments. HINT must apply the +4/-5 shift itself, so pre_shifted=0. The A/B cellranger branch unshifted the input first and produced a ~5 bp systematic offset (chr1:2200-2211 vs chr1:2199-2205), confirming it is the wrong branch for this input."
+  },
+  "plan": {
+    "profile": "main",
+    "recommended_tool": "HINT",
+    "recommended_tool_key": "hint_benchmark",
+    "recommended_by": "agent_override",
+    "override_reason": "method_recommendations.json composite is stale (availability_norm=0 for all tools; core_wall_sec null -> speed_norm flat 0.5), which hides Wellington's 10.83h/core cost. Re-scored from benchmark/analysis/dnase_figure2_bubble_heatmap/out/scatac_figure2_metrics.tsv with the balanced weights: HINT 0.675 > Wellington 0.641 > DNase2TF 0.611.",
+    "alternates": ["wellington_benchmark", "dnase2tf_benchmark"],
+    "excluded": { "chrombpnet_benchmark": "requires_gpu" },
+    "pipeline_steps": [
+      "bedpe_pseudobulk (per-celltype pseudo-bulk BAM + MACS2 peaks + bulk TOML)",
+      "HINT caller (prepare_run -> submit_job)",
+      "motif (FIMO)",
+      "evaluate: skipped (default off)"
+    ],
+    "pseudo_bulk_status": "106/107 built (job 39513); CBINH (last slug, slugs.tsv line 108) missing after the array off-by-one"
+  }
+}

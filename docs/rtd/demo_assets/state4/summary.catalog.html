@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Footprint results (catalog)</title>
+<style>
+body { font: 16px/1.55 -apple-system, "Helvetica Neue", sans-serif;
+        max-width: 980px; margin: 2rem auto; padding: 0 1.25rem; color: #2B2D42; }
+h1 { font-size: 1.7rem; color: #1D3557; }
+h2 { font-size: 1.2rem; margin-top: 2rem; color: #1D3557; border-bottom: 1px solid #DEE2E6; padding-bottom: 0.3rem; }
+h3 { font-size: 1.05rem; margin-top: 1.4rem; color: #1D3557; }
+table { border-collapse: collapse; width: 100%; font-size: 0.92rem; margin: 0.6rem 0 1rem; }
+th, td { border: 1px solid #DEE2E6; padding: 0.35rem 0.55rem; text-align: left; vertical-align: top; }
+th { background: #F8F9FA; }
+img { max-width: 100%; height: auto; }
+figure { margin: 0.8rem 0 1.2rem; }
+figcaption { color: #6C757D; font-size: 0.92rem; }
+code { font-size: 0.9em; }
+</style>
+</head>
+<body>
+<h1>Footprint results</h1>
+<p>This is a catalog summary. It is separate from summary.html and does not replace that report. Figure text comes from the figure catalog.</p>
+<p>TOBIAS scATAC on chromosome 19, recorded cell line GM12878, Slurm job 42609. footprint_tf_annotations.tsv is absent and is not invented.</p>
+<p>File provenance on this page. Six figures are reused PNGs that were previously rendered from the source artifacts: the length distribution, the score distribution, the bound-count rank, the bound-count distribution, the KLF8 logo, and the single 50 bp window. The chromosome panel was redrawn from recorded summary metrics: 290,783 footprints on chr19 and 4,960.7 footprints per Mb. Those two numbers were not counted again from footprints.bed while preparing this page.</p>
+<h3>Footprint length distribution</h3>
+<p>Counts of called intervals by length in base pairs. The curve is the histogram after a 1 bp Gaussian smooth, and the black tick is the median.</p>
+<p>The highest part of the curve is the most common called width. The median is the midpoint of that width distribution. It is not a binding-strength score.</p>
+<p>Stage: caller. Method: Count end minus start on footprints.bed, then smooth the histogram with a 1 bp Gaussian. The axis is 0–80 bp when every length falls in that range. Sources: footprints.bed start,end, length_bp, n.</p>
+<p>Limitations: One caller and one assay produce one curve. Width is the called interval, not a protected size read off an insertion profile.</p>
+<figure><img src="footprint_length_ridge.png" alt="Counts of called intervals by length in base pairs. The curve is the histogram after a 1 bp Gaussian smooth, and the black tick is the median."><figcaption>Counts of called intervals by length in base pairs. The curve is the histogram after a 1 bp Gaussian smooth, and the black tick is the median.</figcaption></figure>
+<h3>Footprint score distribution</h3>
+<p>Histogram of the score stored on each footprint. A vertical line marks the calling threshold when one was recorded.</p>
+<p>For a BINDetect footprint score, a higher value is a stronger call. When every written score is at or above the line, the line is the lowest score that was kept, not a separate false-discovery cutoff.</p>
+<p>Stage: caller. Method: Bin the numeric score column of footprints.bed and mark the threshold recorded for this run. Sources: footprints.bed score, calling_threshold.</p>
+<p>Limitations: Score meaning follows the caller. Do not read the line as an FDR unless that caller defines it as one.</p>
+<figure><img src="position_score.png" alt="Histogram of the score stored on each footprint. A vertical line marks the calling threshold when one was recorded."><figcaption>Histogram of the score stored on each footprint. A vertical line marks the calling threshold when one was recorded.</figcaption></figure>
+<h3>Footprints by chromosome</h3>
+<p>Number of footprints on each chromosome present in this result.</p>
+<p>A single bar means this run was limited to that chromosome. It does not show that other chromosomes lack footprints.</p>
+<p>Stage: caller. Method: Redraw the two bars from the recorded summary metrics, 290,783 footprints on chr19 and 4,960.7 per Mb. This page did not count footprints.bed again. Sources: recorded chromosome count, recorded per-megabase density.</p>
+<p>Limitations: The bar is a count. A per-megabase rate is a separate column and is not implied by the bar height alone. The displayed count and density are the recorded metrics, not a fresh read of footprints.bed.</p>
+<figure><img src="chromosome_counts.png" alt="Number of footprints on each chromosome present in this result."><figcaption>Number of footprints on each chromosome present in this result.</figcaption></figure>
+<h3>Motifs with the most bound footprints</h3>
+<p>Bound-footprint counts for the motifs with the highest counts in the BINDetect table.</p>
+<p>A longer bar means more footprints were called bound for that motif in this result. Motifs in the same cluster can count overlapping intervals separately, so the bars are not unique genomic sites.</p>
+<p>Stage: motif. Method: Sort the bound-count column of overview/bindetect_results.txt and plot the highest rows. Sources: bindetect_results.txt name, motif_id, *_bound.</p>
+<p>Limitations: This figure does not use footprint_tf_annotations.tsv. A missing annotation table does not remove it. The ranking covers only the chromosomes in this run.</p>
+<figure><img src="motif_bound_rank.png" alt="Bound-footprint counts for the motifs with the highest counts in the BINDetect table."><figcaption>Bound-footprint counts for the motifs with the highest counts in the BINDetect table.</figcaption></figure>
+<h3>Bound-count distribution across motifs</h3>
+<p>Histogram of the bound-footprint count, with one observation per motif.</p>
+<p>The shape shows whether bound footprints concentrate in a few motifs or spread across many. It is not a second drawing of the top-ranked bars.</p>
+<p>Stage: motif. Method: Histogram of the bound-count column after the rank chart, and only when the table has more motifs than that chart shows. Sources: bindetect_results.txt *_bound.</p>
+<p>Limitations: Each motif contributes one count, including motifs that overlap the same bases. The histogram is omitted when it would repeat the rank chart.</p>
+<figure><img src="motif_bound_distribution.png" alt="Histogram of the bound-footprint count, with one observation per motif."><figcaption>Histogram of the bound-footprint count, with one observation per motif.</figcaption></figure>
+<h3>Representative motif sequence logo</h3>
+<p>Sequence logo for one high-count motif. Letter height is the motif model&#x27;s sequence preference.</p>
+<p>The logo is the position-weight matrix. It is not insertion depth and it is not evidence that the motif is bound.</p>
+<p>Stage: motif. Method: Use the logo PNG already written under TFBS/&lt;motif&gt;/. The summary does not draw a new logo. Sources: TFBS/KLF8_MA2681.1/*.png.</p>
+<p>Limitations: A TFBS directory without a logo file is not a logo. The panel is omitted unless a PNG for that motif is present.</p>
+<figure><img src="KLF8_MA2681.1.png" alt="Sequence logo for one high-count motif. Letter height is the motif model&#x27;s sequence preference."><figcaption>Sequence logo for one high-count motif. Letter height is the motif model&#x27;s sequence preference.</figcaption></figure>
+<h3>Highest-scoring footprint, 50 bp each side</h3>
+<p>Insertion counts at the single highest-scoring footprint, with 50 bp on each side. Other footprint intervals in that window are marked.</p>
+<p>The trace is insertion depth at this one locus. A marked interval is another called footprint in the same window. This is not the average shape of all footprints.</p>
+<p>Stage: motif. Method: Take the first interval in the score ranking, clip its existing depth track to 50 bp on each side, and mark other intervals from footprints.bed that overlap the window. Sources: footprints.bed, top footprint depth.</p>
+<p>Limitations: Several intervals can tie for the highest score; the one shown is the first in the ranking. Depth is the existing profile clipped to the window, not a new alignment. The mean of thousands of footprints is a different figure and is not shown here.</p>
+<figure><img src="top_footprint_50bp.png" alt="Insertion counts at the single highest-scoring footprint, with 50 bp on each side. Other footprint intervals in that window are marked."><figcaption>Insertion counts at the single highest-scoring footprint, with 50 bp on each side. Other footprint intervals in that window are marked.</figcaption></figure>
+</body>
+</html>

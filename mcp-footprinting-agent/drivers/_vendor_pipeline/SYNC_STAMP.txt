@@ -1,0 +1,36 @@
+commit: 57f8191e7af7efda12dc9a15a0849f8e28a0ad9a
+applied_at: 2026-10-08T13:12:45Z
+partial_refresh: 2026-11-19T01:34:16Z pipelines/benchmark_step_progress.py from pipeline fa2921f
+held_back:
+  pipelines/benchmark_evaluate/evaluate.py  MCP keeps motif allowlist; pipeline gt_cache passes it but pipeline evaluate.py dropped the argument
+  pipelines/footprint_motif/evaluate_bed.py  MCP stores Wellington's negated rank in footprints_scored.bed via emit_score; pipeline working tree has the same parameter and is uncommitted
+replace:
+  pipelines/benchmark_step_progress.py
+  pipelines/benchmark_evaluate/__init__.py
+  pipelines/benchmark_evaluate/denovo_overlap.py
+  pipelines/benchmark_evaluate/evaluate.py
+  pipelines/benchmark_evaluate/evaluate_denovo_worker.py
+  pipelines/benchmark_evaluate/evaluate_global_worker.py
+  pipelines/benchmark_evaluate/evaluate_motif_worker.py
+  pipelines/benchmark_evaluate/evaluate_per_tf_worker.py
+  pipelines/benchmark_evaluate/global_overlap.py
+  pipelines/benchmark_evaluate/gt_cache.py
+  pipelines/benchmark_evaluate/metric_keys.py
+  pipelines/benchmark_evaluate/motif_region_cache.py
+  pipelines/benchmark_evaluate/peak_filter.py
+  pipelines/benchmark_evaluate/tf_footprint_shards.py
+  pipelines/footprint_motif/__init__.py
+  pipelines/footprint_motif/batch_annotate.py
+  pipelines/footprint_motif/evaluate_bed.py
+  pipelines/footprint_motif/fimo_bed_cache.py
+  pipelines/footprint_motif/interval_intersect.py
+  pipelines/footprint_motif/sample_annotation.py
+  pipelines/trace/in_container/__init__.py
+  pipelines/trace/in_container/motif_tf.py
+  pipelines/trace/tf_list.py
+  utils/__init__.py
+  utils/auprc.py
+pin:
+  pipelines/footprint_motif/prep_footprints.py
+  pipelines/__init__.py
+  pipelines/trace/__init__.py

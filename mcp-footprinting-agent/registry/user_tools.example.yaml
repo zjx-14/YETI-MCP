@@ -1,0 +1,41 @@
+# Example user-method overlay. Copy to registry/user_tools.yaml (or point
+# FOOTPRINT_MCP_USER_REGISTRY at it) to register your own caller.
+#
+# A user method is a COMPLETE, RUNNABLE registry entry: it declares the standard
+# input (bam), must write {outdir}/footprints.bed, names its container image, and
+# uses only placeholders the renderer supplies. It is merged over tools.yaml at
+# load time; shipped entries are never modified.
+#
+# Validate before running:  validate_custom_method(name, definition)
+# Register programmatically: register_custom_method(name, definition, confirm=True)
+# or just hand-edit this file and call check_registry / user_method_status.
+#
+# User methods are NOT auto-recommended (recommend_caller excludes them unless
+# include_custom=True). They ARE runnable by name and appear in compare_methods.
+
+MyFootprinter:
+  task: [footprinting]
+  assays: [ATAC-seq, DNase-seq]
+  strategy: motif-agnostic
+  compute: cpu
+  maturity: experimental
+  in_ranking: false
+  notes: "Example: a complete user-provided footprint caller."
+  # Either inline the container spec, or reuse a named image from
+  # registry/user_images.yaml:  container: {from_manifest: MyFootprinter}
+  container:
+    docker: {image: "myorg/myfootprinter:latest"}
+    apptainer: {sif: myfootprinter.sif, pull: "docker://myorg/myfootprinter:latest"}
+  inputs: {required: [bam, peaks], optional: [genome, assay]}
+  outputs: {footprints: footprints.bed}
+  command_status: user
+  commands:
+    # Step 1 (optional but recommended): shared BAM/peak normalisation in biotools.
+    - {image: biotools, run: "bash {drivers}/_lib/run_prepare_inputs.sh --bam {bam} --peaks {peaks} --ref-fasta {genome_fasta} --outdir {outdir} --sample {sample} --assay {assay} --macs-genome {genome_size}"}
+    # Step 2: your caller, inside your image. It must write {outdir}/footprints.bed.
+    - "myfootprinter call --bam {bam} --peaks {peaks} --outdir {outdir} --threads {threads}"
+    # Step 3 (optional): invert any chromosome rename and validate the BED.
+    - {image: biotools, run: "python3 {drivers}/_lib/finalize_outputs.py --outdir {outdir} --caller myfootprinter"}
+  # Optional: expose tuning keys through plan_method_config. Omit for none.
+  # method_knobs:
+  #   - {key: fdr, shell: FDR, default: "0.01", help: "Emitted footprint FDR."}

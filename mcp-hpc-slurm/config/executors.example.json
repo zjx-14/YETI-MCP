@@ -1,0 +1,29 @@
+{
+  "default_executor": null,
+  "executors": {
+    "local": {
+      "label": "This machine",
+      "transport": "local",
+      "scheduler": "none",
+      "work_dir": "",
+      "capabilities": ["bash"]
+    },
+    "cluster-a": {
+      "label": "SSH alias A, Slurm",
+      "transport": "ssh",
+      "ssh_host": "ssh-alias-a",
+      "scheduler": "slurm",
+      "partition": "partition-a",
+      "work_dir": "/path/on/cluster-a/work",
+      "capabilities": ["bash", "slurm", "apptainer"]
+    },
+    "cluster-b": {
+      "label": "SSH alias B, no scheduler",
+      "transport": "ssh",
+      "ssh_host": "ssh-alias-b",
+      "scheduler": "none",
+      "work_dir": "/path/on/cluster-b/work",
+      "capabilities": ["bash"]
+    }
+  }
+}

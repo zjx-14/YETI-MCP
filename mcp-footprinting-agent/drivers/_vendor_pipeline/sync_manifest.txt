@@ -1,0 +1,40 @@
+# Vendor sync manifest for drivers/_vendor_pipeline.
+#
+# replace  Copied verbatim from benchmark/pipeline by scripts/sync_vendor_pipeline.py --apply.
+# pin      MCP-owned. --apply never overwrites these.
+#
+# Paths are relative to _vendor_pipeline/ and to the pipeline repo root.
+
+# --- pin: do not replace ---------------------------------------------------
+# MAIN_CHR filter + build_footprints_3; ldsc_cli still calls the helper.
+pin pipelines/footprint_motif/prep_footprints.py
+# Package markers. The pipeline tree does not contain these files.
+pin pipelines/__init__.py
+pin pipelines/trace/__init__.py
+
+# --- replace: safe to overwrite from benchmark/pipeline --------------------
+replace pipelines/benchmark_step_progress.py
+replace pipelines/benchmark_evaluate/__init__.py
+replace pipelines/benchmark_evaluate/denovo_overlap.py
+replace pipelines/benchmark_evaluate/evaluate.py
+replace pipelines/benchmark_evaluate/evaluate_denovo_worker.py
+replace pipelines/benchmark_evaluate/evaluate_global_worker.py
+replace pipelines/benchmark_evaluate/evaluate_motif_worker.py
+replace pipelines/benchmark_evaluate/evaluate_per_tf_worker.py
+replace pipelines/benchmark_evaluate/global_overlap.py
+replace pipelines/benchmark_evaluate/gt_cache.py
+replace pipelines/benchmark_evaluate/metric_keys.py
+replace pipelines/benchmark_evaluate/motif_region_cache.py
+replace pipelines/benchmark_evaluate/peak_filter.py
+replace pipelines/benchmark_evaluate/tf_footprint_shards.py
+replace pipelines/footprint_motif/__init__.py
+replace pipelines/footprint_motif/batch_annotate.py
+replace pipelines/footprint_motif/evaluate_bed.py
+replace pipelines/footprint_motif/fimo_bed_cache.py
+replace pipelines/footprint_motif/interval_intersect.py
+replace pipelines/footprint_motif/sample_annotation.py
+replace pipelines/trace/in_container/__init__.py
+replace pipelines/trace/in_container/motif_tf.py
+replace pipelines/trace/tf_list.py
+replace utils/__init__.py
+replace utils/auprc.py

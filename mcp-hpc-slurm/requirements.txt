@@ -1,0 +1,3 @@
+# HPC MCP uses the same shared core environment as Footprint MCP.
+# The install set is mcp-footprinting-agent/requirements-runtime-core.lock.
+mcp==2.3.0

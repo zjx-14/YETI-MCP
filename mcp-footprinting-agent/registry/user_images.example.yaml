@@ -1,0 +1,22 @@
+# Example user image manifest. Copy to registry/user_images.yaml (or point
+# FOOTPRINT_MCP_USER_IMAGES at it) to use your own images without editing
+# config.yaml. Loaded at server start and merged over execution.sif_aliases /
+# docker_aliases; an explicit env/config value still wins for the mirror.
+
+# Docker Hub mirror used for apptainer pull / docker pull when registry-1.docker.io
+# is blocked. Overrides execution.docker_registry_mirror unless that is set via env.
+docker_mirror: ""
+
+# Named containers a method can reference with: container: {from_manifest: <name>}
+images:
+  MyFootprinter:
+    docker: {image: "myorg/myfootprinter:latest"}
+    apptainer: {sif: myfootprinter.sif, pull: "docker://myorg/myfootprinter:latest"}
+
+# registry ref -> ref that actually exists on THIS host (as in execution.sif_aliases
+# / docker_aliases). Useful when your registry names differ from your local tags.
+aliases:
+  apptainer:
+    myfootprinter.sif: /data/images/myfootprinter_v2.sif
+  docker:
+    myorg/myfootprinter:latest: myfootprinter:local

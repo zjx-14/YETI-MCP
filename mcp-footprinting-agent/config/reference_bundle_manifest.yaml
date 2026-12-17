@@ -1,0 +1,339 @@
+# Reference staging manifest — fill HTTPS url + sha256 so a fresh host can bootstrap
+# without a site-specific pre-staged overlay.
+#
+# Two install modes (often combined):
+#   1. Monolith: set reference_bundle.url + sha256 → install_reference_bundle()
+#      Extracts top-level dirs/files into paths.reference_cache_dir (see layout).
+#   2. À la carte: set references.<key>.url in config/config.yaml (or urls here)
+#      → ensure_references(names=[...]) on a networked login/build node.
+#
+# NOT covered by reference_bundle (separate manifests / tools):
+#   - Apptainer .sif images → registry/images.yaml + ensure_image
+#   - ENCODE benchmark BAMs/peaks → benchmark_datasets.*.url + fetch_benchmark_data
+#   - GWAS sumstats → user-supplied; LD plink bundle → ldsc_ref_root (Zenodo below)
+#
+# Build a tar or zip from a populated cache, publish it, and copy the checksum
+# into reference_bundle.sha256.
+
+schema_version: 1
+
+monolith:
+  config_key: reference_bundle
+  install_tool: install_reference_bundle
+  cache_dir: "{reference_cache_dir}"
+  url: ""
+  sha256: ""
+  notes: >
+    Tar or zip whose *top-level* entries become children of reference_cache_dir
+    (see reference_cache.py install_bundle). Include MANIFEST.sha256 if built with
+    dev/build_reference_bundle.py.
+
+optional_ground_truth_archive:
+  config_key: benchmark_ground_truth
+  install_tool: install_reference_bundle
+  url: ""
+  sha256: ""
+  notes: >
+    Smaller tar with chip_gt/ (and optional FIMO snippets). Overlaps monolith;
+    prefer references.chip_bed.*.url once Zenodo files are published.
+
+# FIMO∩ChIP Reference Set (evaluate / MPBS labels) — config/benchmark_reference_set in config.yaml.
+benchmark_reference_set:
+  doi: 10.5281/zenodo.23171650
+  record_url: https://zenodo.org/records/23171650
+  zenodo_token_env: FOOTPRINT_ZENODO_TOKEN_23171650
+  access_note: >
+    Restricted deposit (302 to login without token). Set zenodo_token_env on the
+    execution host; reference_cache.py appends ?token= on fetch/bundle.
+
+benchmark_chip_unions:
+  doi: 10.5281/zenodo.23060054
+  record_url: https://zenodo.org/records/23060054
+  zenodo_token_env: FOOTPRINT_ZENODO_TOKEN_23060054
+
+benchmark_fimo_cache:
+  doi: 10.5281/zenodo.23171620
+  record_url: https://zenodo.org/records/23171620
+  zenodo_token_env: FOOTPRINT_ZENODO_TOKEN_23171620
+
+# Relative paths below are under reference_cache_dir after install or ensure_references.
+recommended_bundle_layout:
+  - chip_gt/K562_TF_chipseq.bed
+  - chip_gt/GM12878_TF_chipseq.bed
+  - reference_set/   # FIMO∩ChIP Reference Set (Zenodo 23171650)
+  - reference_set/per_TF_K562/
+  - reference_set/per_TF_GM12878/
+  - JASPAR2026/JASPAR2026_CORE_vertebrates_non-redundant_pfms_jaspar.txt
+  - JASPAR2026/JASPAR2026_CORE_vertebrates_non-redundant_pfms_meme.txt
+  - JASPAR2026/JASPAR2026_CORE_vertebrates_non-redundant_pfms_transfac.txt
+  - JASPAR2026/ultimate_metadata_table_CORE.tsv
+  - fimo_hg38_jaspar2026_1e-4/   # optional; large — or use ensure_fimo
+  - fimo_mm39_jaspar2026_1e-4/
+  - fimo_hg19_jaspar2026_1e-4/
+  - fimo_mm10_jaspar2026_1e-4/
+  - rgtdata/                     # optional; or ensure_hint_rgtdata
+  - scprinter_cache/             # optional; or ensure_scprinter_cache
+  - hg38/chr/                    # optional; or build_peakseq_mapdir
+  - peakseq_mappability/hg38/    # optional; or build_peakseq_mapdir
+  - mm39.excluderanges.bed       # optional; hg38 blacklist via ensure_references
+
+components:
+  # --- Genome (hg38) ---
+  - id: genome_fasta
+    config_key: references.genome_fasta
+    cache_relpath: hg38.fa
+    url: https://hgdownload.soe.ucsc.edu/goldenPath/hg38/bigZips/hg38.fa.gz
+    unpack: gzip
+    sha256: c1dd87068c254eb53d944f71e51d1311964fce8de24d6fc0effc9c61c01527d4
+    obtain: ensure_references
+    notes: UCSC GRCh38; also used by scPrinter cache (gzip link).
+
+  - id: chrom_sizes
+    config_key: references.chrom_sizes
+    cache_relpath: hg38.chrom.sizes
+    url: https://hgdownload.soe.ucsc.edu/goldenPath/hg38/bigZips/hg38.chrom.sizes
+    unpack: none
+    sha256: e1d9152418038457a959e949d99c9caf7ae3e4f87cfbb4ffe7d8b9a54ba1202b
+    obtain: ensure_references
+
+  - id: blacklist_hg38
+    config_key: references.blacklist
+    cache_relpath: hg38-blacklist.v2.bed
+    url: https://github.com/Boyle-Lab/Blacklist/raw/master/lists/hg38-blacklist.v2.bed.gz
+    unpack: gzip
+    sha256: c92e763af17271446194991e71917ac220593a5a3d40a06667be24178ef08cf2
+    obtain: ensure_references
+
+  # --- Genome (mm39) ---
+  - id: genome_fasta_mm39
+    config_key: references.genome_fasta_mm39
+    cache_relpath: mm39.fa
+    url: https://hgdownload.soe.ucsc.edu/goldenPath/mm39/bigZips/mm39.fa.gz
+    unpack: gzip
+    sha256: e558d498b49ee50b2ae14262f65c55b0feae733e833d1f4f0da0c0b789fffe59
+    obtain: ensure_references
+
+  - id: chrom_sizes_mm39
+    config_key: references.chrom_sizes_mm39
+    cache_relpath: mm39.chrom.sizes
+    url: https://hgdownload.soe.ucsc.edu/goldenPath/mm39/bigZips/mm39.chrom.sizes
+    unpack: none
+    sha256: acd0edeab2409fe5e112444846dd89c4f8873df1f8ee4ca616aed6cf75be2a05
+    obtain: ensure_references
+
+  - id: blacklist_mm39
+    config_key: references.blacklist_mm39
+    cache_relpath: mm39.excluderanges.bed
+    url: ""
+    sha256: ""
+    obtain: ensure_references
+    notes: >
+      Convert from https://zenodo.org/records/21480958 (mm39.excluderanges.rds) or
+      ship in reference_bundle; sha256 108884d65172e3e8f09803c31f81dd80eae4a43de38ada2af717c22103ff1c11.
+
+  # --- Genome (hg19) ---
+  - id: genome_fasta_hg19
+    config_key: references.genome_fasta_hg19
+    cache_relpath: hg19.fa
+    url: https://hgdownload.soe.ucsc.edu/goldenPath/hg19/bigZips/hg19.fa.gz
+    unpack: gzip
+    sha256: 92b96d16b307d824f3b6b9dc63feb237a75226f82ca2166d51ecec039bee4449
+    obtain: ensure_references
+
+  - id: chrom_sizes_hg19
+    config_key: references.chrom_sizes_hg19
+    cache_relpath: hg19.chrom.sizes
+    url: https://hgdownload.soe.ucsc.edu/goldenPath/hg19/bigZips/hg19.chrom.sizes
+    unpack: none
+    sha256: b404927655a4aada254ea94ad4da0c8901ed0737e67a0dcabedf673354b1f505
+    obtain: ensure_references
+
+  - id: blacklist_hg19
+    config_key: references.blacklist_hg19
+    cache_relpath: hg19-blacklist.v2.bed
+    url: https://github.com/Boyle-Lab/Blacklist/raw/master/lists/hg19-blacklist.v2.bed.gz
+    unpack: gzip
+    sha256: 1f614b9c1c39a0ef8a7a16891dff4171aacdf8fc62835b6546559d4765a27edf
+    obtain: ensure_references
+
+  # --- Genome (mm10) ---
+  - id: genome_fasta_mm10
+    config_key: references.genome_fasta_mm10
+    cache_relpath: mm10.fa
+    url: https://hgdownload.soe.ucsc.edu/goldenPath/mm10/bigZips/mm10.fa.gz
+    unpack: gzip
+    sha256: db16cb4633191754f1d9cc70e73d2a1f60d03fdf62bcf4902a31a4717a3d2de7
+    obtain: ensure_references
+
+  - id: chrom_sizes_mm10
+    config_key: references.chrom_sizes_mm10
+    cache_relpath: mm10.chrom.sizes
+    url: https://hgdownload.soe.ucsc.edu/goldenPath/mm10/bigZips/mm10.chrom.sizes
+    unpack: none
+    sha256: 55463d59f400b2c8260d100f4b521800ee773fa9711fe3f6dad9c7887db2574f
+    obtain: ensure_references
+
+  - id: blacklist_mm10
+    config_key: references.blacklist_mm10
+    cache_relpath: mm10-blacklist.v2.bed
+    url: https://github.com/Boyle-Lab/Blacklist/raw/master/lists/mm10-blacklist.v2.bed.gz
+    unpack: gzip
+    sha256: 9638bbeb4be8d99ddf56f1b70700f6a9336ce7f54d87032bd262465ecf3bfac7
+    obtain: ensure_references
+
+  # --- JASPAR 2026 motifs ---
+  - id: motif_db_jaspar
+    config_key: references.motif_db_jaspar
+    cache_relpath: JASPAR2026/JASPAR2026_CORE_vertebrates_non-redundant_pfms_jaspar.txt
+    url: https://jaspar.elixir.no/download/data/2026/CORE/JASPAR2026_CORE_vertebrates_non-redundant_pfms_jaspar.txt
+    unpack: none
+    sha256: 4005b5449ba07d9b58495f51143186e7e3959efd0ad670770fbddf57bf941e8f
+    obtain: ensure_references
+
+  - id: motif_db_meme
+    config_key: references.motif_db_meme
+    cache_relpath: JASPAR2026/JASPAR2026_CORE_vertebrates_non-redundant_pfms_meme.txt
+    url: https://jaspar.elixir.no/download/data/2026/CORE/JASPAR2026_CORE_vertebrates_non-redundant_pfms_meme.txt
+    unpack: none
+    sha256: ae4f77a17256c7b8b7b73402810c1ecf4fc411e9ad7832cdc87d586dee9a4a15
+    obtain: ensure_references
+
+  - id: motif_db_transfac
+    config_key: references.motif_db_transfac
+    cache_relpath: JASPAR2026/JASPAR2026_CORE_vertebrates_non-redundant_pfms_transfac.txt
+    url: https://jaspar.elixir.no/download/data/2026/CORE/JASPAR2026_CORE_vertebrates_non-redundant_pfms_transfac.txt
+    unpack: none
+    sha256: 4bb7efb6f82e9e5d1228d2cdd493f3c774fab73130b5bba90e3c0488255b99f5
+    obtain: ensure_references
+
+  - id: jaspar_metadata
+    config_key: references.jaspar_metadata
+    cache_relpath: JASPAR2026/ultimate_metadata_table_CORE.tsv
+    url: ""
+    sha256: ""
+    obtain: ensure_references
+    notes: >
+      No Elixir flat TSV; export from
+      https://jaspar.elixir.no/download/database/JASPAR2026.sql.gz via
+      benchmark/pipeline/scripts/export_jaspar_core_metadata.py or bundle.
+
+  # --- FIMO trees (large) ---
+  - id: fimo_root_hg38
+    config_key: references.fimo_root
+    cache_relpath: fimo_hg38_jaspar2026_1e-4
+    url: ""
+    sha256: ""
+    obtain: ensure_fimo
+    notes: Cluster name jaspar2026_1e-4_new; bundle or Slurm ensure_fimo on hg38.
+
+  - id: fimo_root_mm39
+    config_key: references.fimo_root_mm39
+    cache_relpath: fimo_mm39_jaspar2026_1e-4
+    url: ""
+    sha256: ""
+    obtain: ensure_fimo
+    notes: ensure_fimo(..., genome=mm39).
+
+  - id: fimo_root_hg19
+    config_key: references.fimo_root_hg19
+    cache_relpath: fimo_hg19_jaspar2026_1e-4
+    url: ""
+    sha256: ""
+    obtain: ensure_fimo
+    notes: ensure_fimo(..., genome=hg19).
+
+  - id: fimo_root_mm10
+    config_key: references.fimo_root_mm10
+    cache_relpath: fimo_mm10_jaspar2026_1e-4
+    url: ""
+    sha256: ""
+    obtain: ensure_fimo
+    notes: ensure_fimo(..., genome=mm10).
+
+  # --- Evaluate ground truth (Zenodo — user fills) ---
+  - id: chip_bed_k562
+    config_key: references.chip_bed.K562
+    cache_relpath: chip_gt/K562_TF_chipseq.bed
+    url: ""
+    sha256: ""
+    obtain: ensure_references
+    notes: Merged ENCODE TF union; parity with pipeline chip_seq/K562_TF_chipseq.bed.
+
+  - id: chip_bed_gm12878
+    config_key: references.chip_bed.GM12878
+    cache_relpath: chip_gt/GM12878_TF_chipseq.bed
+    url: ""
+    sha256: ""
+    obtain: ensure_references
+
+  # --- HINT ---
+  - id: rgtdata
+    config_key: references.rgtdata
+    cache_relpath: rgtdata
+    url: ""
+    sha256: ""
+    obtain: ensure_hint_rgtdata
+    notes: >
+      RGT setupGenomicData inside hint.sif (network). Optional pre-built tree in bundle.
+      After job, path recorded in references.rgtdata.
+
+  # --- DNase2TF / PeakSeq ---
+  - id: assemseqdir
+    config_key: references.assemseqdir
+    cache_relpath: hg38/chr
+    url: ""
+    sha256: ""
+    obtain: build_peakseq_mapdir
+    notes: Per-chrom FASTA shards from shared genome_fasta.
+
+  - id: mapdir
+    config_key: references.mapdir
+    cache_relpath: peakseq_mappability/hg38
+    url: ""
+    sha256: ""
+    obtain: build_peakseq_mapdir
+    notes: PeakSeq mappability; long CPU job.
+
+  # --- scPrinter cache ---
+  - id: scprinter_offline_bootstrap
+    config_key: references.scprinter_data
+    cache_relpath: scprinter_cache
+    url: ""
+    sha256: ""
+    obtain: bootstrap_scprinter_offline_cache
+    notes: >
+      Cold start: full offline cache download + indexes. Requires network and scprinter.sif on disk.
+
+  - id: scprinter_cache
+    config_key: references.scprinter_data
+    cache_relpath: scprinter_cache
+    url: ""
+    sha256: ""
+    obtain: ensure_scprinter_cache
+    auxiliary_urls:
+      gencode_gff3: https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_41/gencode.v41.annotation.gff3.gz
+      bias_h5: https://zenodo.org/record/15224770/files/hg38_bias_v2.h5
+    notes: >
+      TFBS/nucleosome/dispersion weights copied from scprinter.sif; GFF + bias downloaded.
+
+  # --- LDSC / finemap (not under reference_cache_dir by default) ---
+  - id: ldsc_ref_root
+    config_key: references.ldsc_ref_root
+    cache_relpath: ""
+    url: https://zenodo.org/records/10515792/files/1000G_Phase3_plinkfiles.tgz
+    sha256: ""
+    obtain: manual
+    notes: >
+      Extract plink_files_GRCh38/; set ldsc_ref_root + ld_reference_template in site overlay.
+      Full bundle also includes baselineLD, weights, etc. — see Zenodo record.
+
+external_staging:
+  - id: apptainer_images
+    manifest: registry/images.yaml
+    obtain: ensure_image
+    notes: Compute nodes have no outbound network; stage on submit host.
+
+  - id: benchmark_encode_bams
+    config_key: benchmark_datasets
+    doc: docs/dependency_inventory.md#3-benchmark-input-data-public-downloads
+    obtain: fetch_benchmark_data

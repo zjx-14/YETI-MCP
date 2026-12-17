@@ -1,0 +1,15 @@
+Run footprint calling on this BMMC scATAC-seq example, then finish analyse and report. The report must include comparison figures across these three cell types.
+
+The data are BM_CD34 fragments from Zenodo 6383269, chr19 only, cell types Ery, Mono, and HSC. Aggregate by cell type into three pseudo-bulk BAMs, then call chr19 peaks separately for each cell type with MACS2. The assembly is GRCh38 (hg38). The reference is the installed Mini Reference v2, the same full chr19 as the bulk and scATAC examples. This is aggregated pseudo-bulk, not a per-cell footprint.
+
+Run two versions. `recommend_caller` chooses the caller for both. Do not switch to another method:
+
+- motif-agnostic: strategy=motif-agnostic, CPU, no GPU, goal=balanced. Run each of the three cell types once.
+- motif-informed: strategy=motif-informed, CPU, no GPU, goal=balanced. Each cell type uses the same three TFs: CTCF (MA0139.2), CEBPB (MA0466.4), and BCL11A (MA2324.1). CTCF is present in all three. CEBPB matches myeloid cells (Mono). BCL11A matches erythroid cells (Ery). HSC uses the same list.
+
+Tn5 shift: the fragments are Cell Ranger style, pre_shifted=4/-5.
+Genome scope: analyze chr19 only.
+Peaks: MACS2, effective genome length 58617616 for chr19.
+After collect, each cell type must finish analyze_footprints and summarize_run. After all three cell types finish, run summarize_run once on the three footprint sets and write cell-type counts, lengths, chromosome distribution, and Jaccard. Classify cell types from cell_class.tsv in the data package. Do not invent classes from name prefixes.
+Do not run evaluate, LDSC, fine-mapping, g-chromVAR, or other GWAS enrichment. GWAS summary statistics can be split by phenotype and chromosome, but LDSC also needs a published baseline LD. That LD reference cannot be built from this chr19 FASTA, so this example does not run that analysis.
+Work directory: demo/minimal/output.

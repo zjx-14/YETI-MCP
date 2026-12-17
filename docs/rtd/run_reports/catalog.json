@@ -1,0 +1,10 @@
+{
+  "reports": [
+    {
+      "notebook": "example_complete/report.ipynb",
+      "run_id": "example_complete",
+      "source": "fixture",
+      "title": "Example complete run"
+    }
+  ]
+}

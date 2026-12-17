@@ -1,0 +1,30 @@
+# Full-library input scale totals used ONLY to derive per-run primary counts
+# from benchmark down_sampling_pct. These are not training labels.
+#
+# methods_section: numbers already cited in depth_match._REFERENCES.
+# benchmark_recorded: cut-site totals from benchmark prep (set when verified).
+
+scale_reference:
+  DNase-seq:
+    unit: reads
+    K562: 328000000
+    GM12878: 38600000
+    provenance: methods_section
+  ATAC-seq:
+    unit: reads
+    K562: 229000000
+    GM12878: 47000000
+    provenance: methods_section
+  scATAC:
+    unit: cells
+    K562: 12621
+    GM12878: 67418
+    provenance: methods_section
+  deaminase:
+    unit: reads
+    K562: 105000000
+    GM12878: 250000000
+    provenance: methods_section
+    note: >
+      Methods-section full-library read totals. A benchmark downsample percent
+      is that fraction of these totals. Cut-site totals are not the scale.

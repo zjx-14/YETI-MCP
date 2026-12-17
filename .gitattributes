@@ -1,0 +1,5 @@
+# Shell drivers are bind-mounted into the caller containers and `source`d.
+# A stray CR (CRLF checkout) breaks them:
+#   /opt/mcp_drivers/.../_lib/pipeline_root.sh: line 4: $'\r': command not found
+# Keep shell scripts LF regardless of how the working tree is populated.
+*.sh text eol=lf

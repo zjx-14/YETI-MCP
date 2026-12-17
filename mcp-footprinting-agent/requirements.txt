@@ -1,0 +1,5 @@
+# Direct runtime requirements. Versions match requirements.lock.
+# The release installer installs the lock. runtime_pin compares these two
+# packages with that lock and does not treat transitive pins as direct pins.
+mcp==2.3.0
+PyYAML==6.0.3

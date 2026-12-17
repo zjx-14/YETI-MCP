@@ -1,0 +1,140 @@
+# MCP-owned runtime and reference resources.
+# Checksums for the reference rows are the values already recorded in
+# config/download.yaml. Versions are explicit. A missing row is an error;
+# nothing in the installer substitutes another version.
+schema_version: 1
+resources:
+  - name: mcp_execution_entry
+    type: runtime_script
+    version: t5.1
+    source: packaged:runtime/mcp_execution_entry.sh
+    filename: mcp_execution_entry.sh
+    destination: bin/mcp_execution_entry.sh
+    sha256: 173691850b12e12e9bd19de739f4a93e6691089e9f47699de4426cd9b6968b30
+    md5: 63cd9dc3eadd19de9fe865d98a35b75d
+    bytes: 668
+    genomes: []
+    dependencies: []
+    mandatory: true
+    validation: sha256
+
+  - name: mcp_prep_entry
+    type: runtime_script
+    version: t5.2
+    source: packaged:runtime/mcp_prep_entry.sh
+    filename: mcp_prep_entry.sh
+    destination: bin/mcp_prep_entry.sh
+    sha256: 9992ab39dff28f34fc83326d747bfa874b93957594f733f3520e1099bbfbac80
+    md5: 41658619a32b98e602a32aad1ef9b97d
+    bytes: 5757
+    genomes: []
+    dependencies: [mcp_execution_entry]
+    mandatory: true
+    validation: sha256
+
+  - name: chrom_sizes_hg38
+    type: reference
+    version: hg38
+    source: https://hgdownload.soe.ucsc.edu/goldenPath/hg38/bigZips/hg38.chrom.sizes
+    filename: hg38.chrom.sizes
+    destination: resources/chrom_sizes_hg38/hg38/hg38.chrom.sizes
+    sha256: e1d9152418038457a959e949d99c9caf7ae3e4f87cfbb4ffe7d8b9a54ba1202b
+    md5: c42e9f75fff906c6a7143cb2fac86602
+    bytes: 11672
+    genomes: [hg38]
+    dependencies: []
+    mandatory: false
+    validation: sha256
+
+  - name: blacklist_hg38
+    type: reference
+    version: hg38-v2
+    source: https://github.com/Boyle-Lab/Blacklist/raw/master/lists/hg38-blacklist.v2.bed.gz
+    filename: hg38-blacklist.v2.bed.gz
+    destination: resources/blacklist_hg38/hg38-v2/hg38-blacklist.v2.bed.gz
+    sha256: c92e763af17271446194991e71917ac220593a5a3d40a06667be24178ef08cf2
+    md5: 83fe6bf8187a64dee8079b80f75ba289
+    bytes: 5867
+    genomes: [hg38]
+    dependencies: []
+    mandatory: false
+    validation: sha256
+
+  - name: genome_fasta_hg38
+    type: reference
+    version: hg38
+    source: https://hgdownload.soe.ucsc.edu/goldenPath/hg38/bigZips/hg38.fa.gz
+    filename: hg38.fa.gz
+    destination: resources/genome_fasta_hg38/hg38/hg38.fa.gz
+    sha256: c1dd87068c254eb53d944f71e51d1311964fce8de24d6fc0effc9c61c01527d4
+    md5: 1c9dcaddfa41027f17cd8f7a82c7293b
+    bytes: 983659424
+    genomes: [hg38]
+    dependencies: []
+    mandatory: false
+    validation: sha256
+
+  # Published companions on Zenodo 6383269 (SEACells BMMC multiome).
+  # The record lists md5 and size only; sha256 is omitted rather than invented.
+  # genomes is empty because the record does not state an assembly.
+  # These are downloadable indexes, not locally generated TBI files, and they
+  # are not members of the MCP default-dataset catalog.
+  - name: bmmc_cd34_rep1_fragments_tbi
+    type: fragments_index
+    version: "6383269"
+    source: https://zenodo.org/records/6383269/files/BM_CD34_Rep1_atac_fragments.tsv.gz.tbi?download=1
+    filename: BM_CD34_Rep1_atac_fragments.tsv.gz.tbi
+    destination: resources/bmmc_zenodo_6383269/BM_CD34_Rep1_atac_fragments.tsv.gz.tbi
+    md5: 3bb061c8a24bbc23bff0b29e6c3c7f69
+    bytes: 1078544
+    genomes: []
+    dependencies: []
+    mandatory: false
+    validation: md5
+    sample: BM_CD34_Rep1
+    fragments: BM_CD34_Rep1_atac_fragments.tsv.gz
+
+  - name: bmmc_cd34_rep2_fragments_tbi
+    type: fragments_index
+    version: "6383269"
+    source: https://zenodo.org/records/6383269/files/BM_CD34_Rep2_atac_fragments.tsv.gz.tbi?download=1
+    filename: BM_CD34_Rep2_atac_fragments.tsv.gz.tbi
+    destination: resources/bmmc_zenodo_6383269/BM_CD34_Rep2_atac_fragments.tsv.gz.tbi
+    md5: a7e852358bad8836cfea16fe97f7180b
+    bytes: 1130071
+    genomes: []
+    dependencies: []
+    mandatory: false
+    validation: md5
+    sample: BM_CD34_Rep2
+    fragments: BM_CD34_Rep2_atac_fragments.tsv.gz
+
+  - name: bmmc_tcelldep_rep1_fragments_tbi
+    type: fragments_index
+    version: "6383269"
+    source: https://zenodo.org/records/6383269/files/BM_Tcelldep_Rep1_atac_fragments.tsv.gz.tbi?download=1
+    filename: BM_Tcelldep_Rep1_atac_fragments.tsv.gz.tbi
+    destination: resources/bmmc_zenodo_6383269/BM_Tcelldep_Rep1_atac_fragments.tsv.gz.tbi
+    md5: fe38d82e372e7462265b2e1e02d111b8
+    bytes: 1353461
+    genomes: []
+    dependencies: []
+    mandatory: false
+    validation: md5
+    sample: BM_Tcelldep_Rep1
+    fragments: BM_Tcelldep_Rep1_atac_fragments.tsv.gz
+
+  - name: bmmc_tcelldep_rep2_fragments_tbi
+    type: fragments_index
+    version: "6383269"
+    source: https://zenodo.org/records/6383269/files/BM_Tcelldep_Rep2_atac_fragments.tsv.gz.tbi?download=1
+    filename: BM_Tcelldep_Rep2_atac_fragments.tsv.gz.tbi
+    destination: resources/bmmc_zenodo_6383269/BM_Tcelldep_Rep2_atac_fragments.tsv.gz.tbi
+    md5: 2864d267bad6b9a89d3d8834703925bd
+    bytes: 1206819
+    genomes: []
+    dependencies: []
+    mandatory: false
+    validation: md5
+    sample: BM_Tcelldep_Rep2
+    fragments: BM_Tcelldep_Rep2_atac_fragments.tsv.gz

@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+config/confirmation_policy.json
+config/agent_session.json
+config/mcp_session_record.json
+config/active_workspace_binding.json
+config/workspace_snapshot.json
+config/site/workstation-local.yaml
+config/site/demo-remote-009c.yaml
+config/site/launcher.local.env
+vendor/benchmark_pipeline/
+execution_logs/

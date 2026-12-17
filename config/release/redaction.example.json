@@ -1,0 +1,13 @@
+{
+  "description": "Copy to a path outside the release tree and pass it as YETI_REDACTION_MAP. This example has no site addresses. Put real find/replace pairs only in the local copy, which is not part of the release.",
+  "replacements": [
+    {
+      "find": "internal-host.example",
+      "replace": "hpc.example.invalid"
+    },
+    {
+      "find": "/internal/example/home",
+      "replace": "/srv/yeti-demo"
+    }
+  ]
+}

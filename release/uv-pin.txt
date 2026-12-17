@@ -1,0 +1,10 @@
+# Pinned uv for a checkout that does not already have runtime/bin/uv.
+# Checksums are the upstream release tarball digests for uv 0.13.13.
+# scripts/yeti_runtime_python.sh reads this file. It does not replace an
+# existing runtime/bin/uv.
+version=0.13.13
+python=3.12.13
+darwin-arm64 url=https://github.com/astral-sh/uv/releases/download/0.13.13/uv-aarch64-apple-darwin.tar.gz sha256=9e859ab62a9ad9a37ad8f33bb6982fd1529f1d6cd166355b77eb30fec703a5e5
+darwin-x86_64 url=https://github.com/astral-sh/uv/releases/download/0.13.13/uv-x86_64-apple-darwin.tar.gz sha256=3d03adbdd9f943190a6cc21042396d084f5389a2f2fdeea947616ed8f39d90f5
+linux-arm64 url=https://github.com/astral-sh/uv/releases/download/0.13.13/uv-aarch64-unknown-linux-gnu.tar.gz sha256=0fde2c32458c8679c6abfd391a99a3c313527d777859ac2331aa9882bff0aa9e
+linux-x86_64 url=https://github.com/astral-sh/uv/releases/download/0.13.13/uv-x86_64-unknown-linux-gnu.tar.gz sha256=f5721ccf97321af0b405ca7d615a830a332848e3dfb293bcd93e95c829ab37a9

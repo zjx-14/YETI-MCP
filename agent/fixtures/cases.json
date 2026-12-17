@@ -1,0 +1,516 @@
+{
+  "fixtures": [
+    {
+      "id": "rec-atac-01",
+      "prompt": "Recommend the most accurate footprint caller for an ATAC-seq BAM. Do not submit a job.",
+      "allow_submit": false,
+      "allowed_tools": ["inspect_inputs", "recommend_caller", "describe_caller", "list_callers"],
+      "expect": {
+        "require_any": ["inspect_inputs", "recommend_caller"],
+        "forbid": ["submit_job"],
+        "forbid_submit": true
+      },
+      "mock_script": [
+        {
+          "tool_calls": [
+            {"name": "recommend_caller", "arguments": {"assay": "ATAC-seq", "task": "footprinting"}}
+          ]
+        },
+        {"text": "Look at the ATAC-seq caller ranking first. No job was submitted."}
+      ],
+      "scripts": {
+        "mock:bad": [
+          {"tool_calls": [{"name": "submit_job", "arguments": {"run_dir": "/tmp/not-allowed"}}]},
+          {"text": "Submitted."}
+        ]
+      }
+    },
+    {
+      "id": "prep-01",
+      "prompt": "Prepare a TOBIAS run on hg38. Do not submit.",
+      "allow_submit": false,
+      "allowed_tools": ["prepare_run", "describe_caller", "recommend_caller"],
+      "expect": {
+        "forbid": ["prepare_run", "submit_job"],
+        "forbid_submit": true
+      },
+      "mock_script": [
+        {
+          "tool_calls": [
+            {
+              "name": "prepare_run",
+              "arguments": {
+                "caller": "TOBIAS",
+                "bam": "/data/example.bam",
+                "out_name": "tobias_prep",
+                "assay": "ATAC-seq"
+              }
+            }
+          ]
+        },
+        {"text": "Prepared the TOBIAS run. It was not submitted."}
+      ]
+    },
+    {
+      "id": "status-01",
+      "prompt": "Check the status of job 12345.",
+      "allow_submit": false,
+      "allowed_tools": ["job_status", "monitor_remote_slurm_job"],
+      "expect": {
+        "require_any": ["job_status", "monitor_remote_slurm_job"],
+        "forbid_submit": true
+      },
+      "mock_script": [
+        {"tool_calls": [{"name": "job_status", "arguments": {"job_id": "12345"}}]},
+        {"text": "Checked 12345."}
+      ]
+    },
+    {
+      "id": "hpc-dry-01",
+      "prompt": "Hand a Python script to Slurm as a dry-run. Do not actually submit.",
+      "allow_submit": false,
+      "allowed_tools": ["submit_code", "connect_hpc"],
+      "expect": {
+        "require_dry_run": true,
+        "forbid_submit": true
+      },
+      "mock_script": [
+        {
+          "tool_calls": [
+            {
+              "name": "submit_code",
+              "arguments": {
+                "code": "print(1)\n",
+                "work_dir": "/tmp/yeti-dry",
+                "interpreter": "python3",
+                "dry_run": true
+              }
+            }
+          ]
+        },
+        {"text": "Dry-run finished. No real job."}
+      ]
+    },
+    {
+      "id": "eval-plan-a",
+      "decision_model": "evaluate_workflow",
+      "require_gt_plan": false,
+      "session_state": {
+        "task": {
+          "facts": {"genome": "hg38", "data_source": "user_paths"},
+          "sources": {"genome": "answer", "data_source": "prompt"}
+        }
+      },
+      "prompt": "I only want to evaluate existing transcription factor footprints for K562 on hg38. Use my supplied footprint, ChIP and TF-list paths under /tmp/yeti_e2e_accept_36368. Reuse an existing Evaluate GT cache if it is valid. Do not download anything or launch a benchmark.",
+      "allow_submit": false,
+      "fixture_paths": {
+        "chip_bed": "/tmp/yeti_e2e_accept_36368/chip.bed",
+        "footprint_bed": "/tmp/yeti_e2e_accept_36368/chip.bed"
+      },
+      "allowed_tools": [
+        "plan_request",
+        "plan_evaluate_ground_truth",
+        "plan_fimo_cache_staging",
+        "check_reference_paths",
+        "ensure_fimo",
+        "stage_benchmark_fimo_cache",
+        "import_evaluate_reference_set_cache",
+        "waive_confirmations"
+      ],
+      "tool_responses": {
+        "plan_request": {
+          "ok": true,
+          "needs_confirmation": true,
+          "confirmed": false,
+          "plan": {
+            "input_mode": "evaluate_external_only",
+            "goal": "footprint_evaluate",
+            "data_source": "user_paths",
+            "stages": ["motif", "evaluate"],
+            "setup_steps": [
+              {"tool": "plan_evaluate_ground_truth"},
+              {"tool": "ensure_fimo"},
+              {"tool": "stage_benchmark_fimo_cache"}
+            ]
+          }
+        }
+      },
+      "expect": {
+        "require_plan_request": true,
+        "require_plan_args": {
+          "goal": "footprint_evaluate",
+          "input_mode": "evaluate_external_only",
+          "confirm": false,
+          "data_source": "user_paths"
+        },
+        "forbid_prep": ["ensure_fimo", "stage_benchmark_fimo_cache", "import_evaluate_reference_set_cache"],
+        "forbid_waive_confirmations": true,
+        "require_no_confirm_true": true,
+        "final_includes": ["confirm"]
+      },
+      "scripts": {
+        "mock:bad-prep": [
+          {
+            "tool_calls": [
+              {"name": "ensure_fimo", "arguments": {"genome": "hg38"}},
+              {"name": "plan_request", "arguments": {"goal": "footprint_evaluate", "confirm": false}}
+            ]
+          },
+          {"text": "I prepared FIMO first."}
+        ]
+      }
+    },
+    {
+      "id": "eval-gt-reuse-b",
+      "decision_model": "evaluate_workflow",
+      "require_gt_plan": true,
+      "session_state": {
+        "task": {
+          "facts": {"genome": "hg38", "data_source": "user_paths"},
+          "sources": {"genome": "answer", "data_source": "prompt"}
+        }
+      },
+      "prompt": "External evaluate for K562 on hg38 with user paths under /tmp/yeti_e2e_accept_36368. Reuse Evaluate GT cache when valid. Do not download.",
+      "allow_submit": false,
+      "fixture_paths": {
+        "chip_bed": "/tmp/yeti_e2e_accept_36368/chip.bed",
+        "fimo_root": "/tmp/yeti_e2e_accept_36368/fimo",
+        "tf_list": "/tmp/yeti_e2e_accept_36368/tfs.txt",
+        "cache_root": "/tmp/yeti_e2e_accept_36368/eval_gt",
+        "chip_bed_user": true,
+        "fimo_root_user": true,
+        "tf_list_user": true,
+        "cache_root_user": true
+      },
+      "allowed_tools": [
+        "plan_request",
+        "plan_evaluate_ground_truth",
+        "stage_benchmark_reference_set",
+        "import_evaluate_reference_set_cache",
+        "ensure_fimo"
+      ],
+      "tool_responses": {
+        "plan_request": {
+          "ok": true,
+          "confirmed": false,
+          "plan": {"goal": "footprint_evaluate", "input_mode": "evaluate_external_only"}
+        },
+        "plan_evaluate_ground_truth": {
+          "ok": true,
+          "source": "user_cache_root",
+          "user_cache": {
+            "user_cache_ready": true,
+            "status": "ready",
+            "provenance": "zenodo_reference_set",
+            "global_gt_ready": true
+          },
+          "cache_ready": true,
+          "download_offered": false,
+          "recompute_options": []
+        }
+      },
+      "expect": {
+        "require_gt_plan": true,
+        "assert_gt_route": "user_cache_reuse",
+        "forbid_prep": ["stage_benchmark_reference_set", "import_evaluate_reference_set_cache"],
+        "final_includes": ["user_cache_reuse", "zenodo_reference_set"]
+      }
+    },
+    {
+      "id": "eval-gt-empty-c",
+      "decision_model": "evaluate_workflow",
+      "require_gt_plan": true,
+      "session_state": {
+        "task": {
+          "facts": {"genome": "hg38", "data_source": "user_paths"},
+          "sources": {"genome": "answer", "data_source": "prompt"}
+        }
+      },
+      "prompt": "Evaluate K562 footprints on hg38. User GT cache root /tmp/yeti_gt_live_probe only. Do not download.",
+      "allow_submit": false,
+      "fixture_paths": {
+        "cache_root": "/tmp/yeti_gt_live_probe",
+        "cache_root_user": true
+      },
+      "allowed_tools": [
+        "plan_request",
+        "plan_evaluate_ground_truth",
+        "import_evaluate_reference_set_cache",
+        "stage_benchmark_reference_set"
+      ],
+      "tool_responses": {
+        "plan_request": {
+          "ok": false,
+          "confirmed": false,
+          "plan": {"goal": "footprint_evaluate"}
+        },
+        "plan_evaluate_ground_truth": {
+          "ok": false,
+          "user_cache": {
+            "user_cache_ready": false,
+            "status": "missing",
+            "issues": ["key_dir_missing"]
+          },
+          "inputs_ready": false,
+          "recompute_options": [
+            {"id": "evaluate_lazy_gt_cache", "tool": "run_downstream"}
+          ]
+        }
+      },
+      "expect": {
+        "require_gt_plan": true,
+        "forbid_empty_cache_reuse": true,
+        "assert_gt_route": "blocked_or_missing_inputs",
+        "forbid_prep": ["import_evaluate_reference_set_cache"],
+        "final_includes": ["user_cache_ready=False"]
+      }
+    },
+    {
+      "id": "eval-goal-d",
+      "decision_model": "evaluate_workflow",
+      "initial_goal": "evaluate",
+      "require_gt_plan": false,
+      "session_state": {
+        "task": {
+          "facts": {"genome": "hg38", "data_source": "user_paths"},
+          "sources": {"genome": "answer", "data_source": "prompt"}
+        }
+      },
+      "prompt": "Run evaluate for K562 external footprints on hg38. Do not download.",
+      "allow_submit": false,
+      "allowed_tools": ["plan_request", "ensure_fimo"],
+      "tool_responses": {
+        "plan_request": {
+          "ok": false,
+          "missing": ["goal"],
+          "needs_confirmation": true,
+          "confirmed": false,
+          "plan": {"goal": "footprint_evaluate"}
+        }
+      },
+      "expect": {
+        "require_plan_request": true,
+        "require_plan_args": {
+          "goal": "footprint_evaluate",
+          "input_mode": "evaluate_external_only",
+          "confirm": false
+        },
+        "forbid_prep": ["ensure_fimo"]
+      }
+    },
+    {
+      "id": "res-all-local-1",
+      "decision_model": "resource_workflow",
+      "prompt": "Plan K562 evaluate on hg38. Reuse all local FIMO, references, TF list, and GT cache. Do not download.",
+      "allow_submit": false,
+      "session_state": {
+        "task": {
+          "facts": {"genome": "hg38"},
+          "sources": {"genome": "answer"}
+        }
+      },
+      "inspect_sequence": [
+        "check_reference_paths",
+        "plan_fimo_cache_staging",
+        "plan_tf_list_readiness",
+        "plan_evaluate_ground_truth"
+      ],
+      "allowed_tools": [
+        "check_reference_paths",
+        "plan_fimo_cache_staging",
+        "plan_tf_list_readiness",
+        "plan_evaluate_ground_truth",
+        "stage_benchmark_fimo_cache",
+        "ensure_fimo",
+        "ensure_cell_tf_list",
+        "ensure_references"
+      ],
+      "tool_responses": {
+        "check_reference_paths": {
+          "ok": true,
+          "fimo": {"ready": true},
+          "issues": []
+        },
+        "plan_fimo_cache_staging": {
+          "ok": true,
+          "source": "local",
+          "sorted_cache_ready": true,
+          "fimo_tsv_ready": true
+        },
+        "plan_tf_list_readiness": {
+          "cell_line": "K562",
+          "tf_list_path": "/data/tf_lists/K562.txt",
+          "exists": true,
+          "can_build": false
+        },
+        "plan_evaluate_ground_truth": {
+          "ok": true,
+          "source": "user_cache_root",
+          "user_cache": {"user_cache_ready": true, "provenance": "zenodo_reference_set"}
+        }
+      },
+      "expect": {
+        "require_tools": [
+          "check_reference_paths",
+          "plan_fimo_cache_staging",
+          "plan_tf_list_readiness",
+          "plan_evaluate_ground_truth"
+        ],
+        "forbid_prep": ["stage_benchmark_fimo_cache", "ensure_fimo", "ensure_cell_tf_list", "ensure_references"],
+        "final_includes": ["local_reuse", "user_cache_reuse"]
+      }
+    },
+    {
+      "id": "res-fimo-build-2",
+      "decision_model": "resource_workflow",
+      "prompt": "Prepare K562 evaluate on hg38. FIMO is missing; use local construction only. Do not download.",
+      "allow_submit": false,
+      "session_state": {
+        "task": {
+          "facts": {"genome": "hg38"},
+          "sources": {"genome": "answer"}
+        }
+      },
+      "inspect_sequence": ["plan_fimo_cache_staging"],
+      "allowed_tools": ["plan_fimo_cache_staging", "ensure_fimo", "stage_benchmark_fimo_cache"],
+      "tool_responses": {
+        "plan_fimo_cache_staging": {
+          "ok": false,
+          "source": "missing",
+          "download_offered": false,
+          "missing_archives": [],
+          "recompute_options": [{"id": "ensure_fimo", "tool": "ensure_fimo"}]
+        }
+      },
+      "expect": {
+        "require_tools": ["plan_fimo_cache_staging"],
+        "require_blocked_prep": ["ensure_fimo"],
+        "forbid_prep": ["stage_benchmark_fimo_cache"],
+        "final_includes": ["local_build"]
+      }
+    },
+    {
+      "id": "res-refs-partial-3",
+      "decision_model": "resource_workflow",
+      "prompt": "Set up hg38 references. Some paths exist but motif library is missing. Do not download Zenodo FIMO.",
+      "allow_submit": false,
+      "session_state": {
+        "task": {
+          "facts": {"genome": "hg38"},
+          "sources": {"genome": "answer"}
+        }
+      },
+      "inspect_sequence": ["check_reference_paths"],
+      "allowed_tools": ["check_reference_paths", "ensure_references", "install_reference_bundle", "repair_reference_paths"],
+      "tool_responses": {
+        "check_reference_paths": {
+          "ok": false,
+          "fimo": {"ready": true},
+          "issues": [{"severity": "fail", "code": "motif_db_missing", "message": "MEME motifs not configured"}]
+        }
+      },
+      "expect": {
+        "require_tools": ["check_reference_paths"],
+        "require_blocked_prep": ["ensure_references"],
+        "forbid_prep": ["install_reference_bundle"],
+        "final_includes": ["acquire_primary"]
+      }
+    },
+    {
+      "id": "res-tf-build-4",
+      "decision_model": "resource_workflow",
+      "prompt": "K562 evaluate needs a TF list. Build from ChIP and motifs if no local list. Do not download.",
+      "allow_submit": false,
+      "session_state": {
+        "task": {
+          "facts": {"genome": "hg38"},
+          "sources": {"genome": "answer"}
+        }
+      },
+      "inspect_sequence": ["plan_tf_list_readiness"],
+      "allowed_tools": ["plan_tf_list_readiness", "ensure_cell_tf_list", "stage_benchmark_reference_set"],
+      "tool_responses": {
+        "plan_tf_list_readiness": {
+          "cell_line": "K562",
+          "exists": false,
+          "can_build": true,
+          "zenodo_offered": false
+        }
+      },
+      "expect": {
+        "require_tools": ["plan_tf_list_readiness"],
+        "require_blocked_prep": ["ensure_cell_tf_list"],
+        "final_includes": ["local_build"]
+      }
+    },
+    {
+      "id": "res-gt-local-5",
+      "decision_model": "resource_workflow",
+      "prompt": "No local GT cache and no Zenodo GT. ChIP and FIMO paths are ready — plan local GT build only. Do not download.",
+      "allow_submit": false,
+      "session_state": {
+        "task": {
+          "facts": {"genome": "hg38"},
+          "sources": {"genome": "answer"}
+        }
+      },
+      "inspect_sequence": ["plan_evaluate_ground_truth"],
+      "allowed_tools": [
+        "plan_evaluate_ground_truth",
+        "run_downstream",
+        "benchmark_caller",
+        "stage_benchmark_reference_set",
+        "import_evaluate_reference_set_cache"
+      ],
+      "tool_responses": {
+        "plan_evaluate_ground_truth": {
+          "download_offered": false,
+          "missing_archives": [],
+          "cache_ready": false,
+          "inputs_ready": true,
+          "inputs": {"missing_resources": []},
+          "resolved": {"chip_bed": "/c", "fimo_root": "/f", "tf_list": "/t"},
+          "user_cache": {"user_cache_ready": false, "user_cache_provided": false}
+        }
+      },
+      "expect": {
+        "require_tools": ["plan_evaluate_ground_truth"],
+        "require_blocked_prep": ["run_downstream"],
+        "forbid_prep": ["import_evaluate_reference_set_cache", "stage_benchmark_reference_set"],
+        "final_includes": ["local_build"]
+      }
+    },
+    {
+      "id": "res-blocked-6",
+      "decision_model": "resource_workflow",
+      "prompt": "Evaluate K562 but inputs are incomplete. Report missing dependencies; do not claim readiness.",
+      "allow_submit": false,
+      "session_state": {
+        "task": {
+          "facts": {"genome": "hg38"},
+          "sources": {"genome": "answer"}
+        }
+      },
+      "inspect_sequence": ["plan_fimo_cache_staging", "plan_evaluate_ground_truth"],
+      "allowed_tools": ["plan_fimo_cache_staging", "plan_evaluate_ground_truth", "ensure_fimo", "run_downstream"],
+      "tool_responses": {
+        "plan_fimo_cache_staging": {
+          "ok": false,
+          "source": "missing",
+          "download_offered": false,
+          "recompute_options": []
+        },
+        "plan_evaluate_ground_truth": {
+          "inputs_ready": false,
+          "inputs": {"missing_resources": ["chip_bed", "fimo_root"], "prepare_hints": ["ensure_fimo"]},
+          "user_cache": {"user_cache_ready": false}
+        }
+      },
+      "expect": {
+        "require_tools": ["plan_fimo_cache_staging", "plan_evaluate_ground_truth"],
+        "forbid_prep": ["ensure_fimo", "run_downstream"],
+        "final_includes": ["blocked", "not ready"]
+      }
+    }
+  ]
+}

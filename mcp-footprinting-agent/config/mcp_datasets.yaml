@@ -1,0 +1,117 @@
+# Predefined benchmark datasets. URLs, md5, and sizes are copied from
+# config/download.yaml. genome is declared here; resolution does not infer it.
+schema_version: 1
+datasets:
+  - id: K562_ATAC
+    cell_line: K562
+    assay: ATAC-seq
+    genome: hg38
+    sample: K562
+    files:
+      - role: bam
+        file_type: bam
+        filename: ENCFF534DCE.bam
+        source: https://www.encodeproject.org/files/ENCFF534DCE/@@download/ENCFF534DCE.bam
+        md5: 4bd9c1e48617afea2a2cf4834eed961b
+        bytes: 10012174956
+        required: true
+      - role: peaks
+        file_type: bed_gz
+        filename: ENCFF855PCP.bed.gz
+        source: https://www.encodeproject.org/files/ENCFF855PCP/@@download/ENCFF855PCP.bed.gz
+        md5: bee81b0efe50b144c24d2060a87aa843
+        bytes: 4047527
+        required: true
+      - role: bam_index
+        file_type: bai
+        filename: ENCFF534DCE.bam.bai
+        source: ""
+        md5: ""
+        bytes: null
+        required: true
+        acquisition: generate
+        derived_from: bam
+        generator: samtools_index_bai
+        index_format: bai
+    preprocessing:
+      coordinate_system: hg38
+      notes: >
+        BAM index has no published URL. It is planned as samtools index -b
+        from ENCFF534DCE.bam and is not validated until that command is run.
+
+  - id: GM12878_ATAC
+    cell_line: GM12878
+    assay: ATAC-seq
+    genome: hg38
+    sample: GM12878
+    files:
+      - role: bam
+        file_type: bam
+        filename: ENCFF415FEC.bam
+        source: https://www.encodeproject.org/files/ENCFF415FEC/@@download/ENCFF415FEC.bam
+        md5: aca6bde5b395777573e7cf94a04c2024
+        bytes: 2515550487
+        required: true
+      - role: peaks
+        file_type: bed_gz
+        filename: ENCFF346CZA.bed.gz
+        source: https://www.encodeproject.org/files/ENCFF346CZA/@@download/ENCFF346CZA.bed.gz
+        md5: 2cf377c1abc07dc99d7b9767fa965792
+        bytes: 3214602
+        required: true
+      - role: bam_index
+        file_type: bai
+        filename: ENCFF415FEC.bam.bai
+        source: ""
+        md5: ""
+        bytes: null
+        required: true
+        acquisition: generate
+        derived_from: bam
+        generator: samtools_index_bai
+        index_format: bai
+    preprocessing:
+      coordinate_system: hg38
+      notes: >
+        BAM index has no published URL. It is planned as samtools index -b
+        from ENCFF415FEC.bam and is not validated until that command is run.
+
+  - id: K562_scATAC_1
+    cell_line: K562
+    assay: scATAC
+    genome: hg38
+    sample: K562
+    files:
+      - role: fragments
+        file_type: fragments_tsv_gz
+        filename: GSM8780558_K562_DMSO_ATAC_1_atac_fragments.tsv.gz
+        source: https://ftp.ncbi.nlm.nih.gov/geo/samples/GSM8780nnn/GSM8780558/suppl/GSM8780558_K562_DMSO_ATAC_1_atac_fragments.tsv.gz
+        sha256: 1e11870878e169cac217454a9d4bde08769ba43411cab360014b8c26f7470f2f
+        md5: 358e0cf38c3c265d808adf2cc93593dc
+        bytes: 2654349395
+        required: true
+      - role: barcodes
+        file_type: barcodes_tsv_gz
+        filename: GSM8780558_K562_DMSO_ATAC_1_barcodes.tsv.gz
+        source: https://ftp.ncbi.nlm.nih.gov/geo/samples/GSM8780nnn/GSM8780558/suppl/GSM8780558_K562_DMSO_ATAC_1_barcodes.tsv.gz
+        sha256: 470e65307f6cdedc7d6fb1e0c858e877d3de09b0fdd4923fcb23358cbedc8d3d
+        md5: 42dad36c1ef6ee9ce572ae91ff2a1877
+        bytes: 62115
+        required: true
+      - role: fragments_index
+        file_type: tbi
+        filename: GSM8780558_K562_DMSO_ATAC_1_atac_fragments.tsv.gz.tbi
+        source: ""
+        md5: ""
+        bytes: null
+        required: true
+        acquisition: generate
+        derived_from: fragments
+        generator: tabix_bed_tbi
+        index_format: tbi
+    preprocessing:
+      coordinate_system: hg38
+      notes: >
+        Fragment index has no published URL. It is planned as tabix -p bed
+        after BGZF and coordinate-sort checks. The fragments file is not
+        sorted or rewritten here. mode is not defaulted.

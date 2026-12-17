@@ -1,0 +1,15 @@
+Run footprint calling on this GM12878 scATAC-seq example, then finish analyse and report.
+
+The data are chr19 rows from GEO GSM4156592 (GSE140203) fragments. Aggregate them in library mode into one pseudo-bulk BAM, then call chr19 peaks on that BAM with MACS2. The assembly is GRCh38 (hg38). The reference is the installed Mini Reference v2, the same full chr19 as the bulk example. Do not download another genome.
+
+Run two versions. `recommend_caller` chooses the caller for both. Do not switch to another method:
+
+- motif-agnostic: strategy=motif-agnostic, CPU, no GPU, goal=balanced.
+- motif-informed: strategy=motif-informed, CPU, no GPU, goal=balanced. Use only these three TFs from the Mini Reference: CTCF (MA0139.2), CEBPB (MA0466.4), and BCL11A (MA2324.1).
+
+Tn5 shift: the fragments are Cell Ranger style, pre_shifted=4/-5.
+Genome scope: analyze chr19 only.
+Peaks: MACS2, peaks_source=macs2, effective genome length 58617616 for chr19, not the whole-genome hs size.
+After collect, each version must finish analyze_footprints and summarize_run. Stop if any step fails.
+Do not run evaluate, LDSC, fine-mapping, g-chromVAR, or other GWAS enrichment. GWAS summary statistics can be split by phenotype and chromosome, but LDSC also needs a published baseline LD. That LD reference cannot be built from this chr19 FASTA, so this example does not run that analysis.
+Work directory: demo/minimal/output.

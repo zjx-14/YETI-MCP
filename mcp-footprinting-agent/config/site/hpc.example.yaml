@@ -1,0 +1,42 @@
+# Opt-in HPC example. Not loaded unless FOOTPRINT_MCP_CONFIG points here.
+# Placeholders only: no credentials, no private keys, no live data paths.
+# Replace the host, partitions, image aliases, and runs_root for your site.
+# Historical names from one deployment (hygon, gpu31, docker.1ms.run) are
+# examples of explicit settings, not application defaults.
+
+server:
+  name: mcp-footprinting-agent
+  log_level: INFO
+
+execution:
+  mode: ssh
+  # Passed to yeti-hpc-slurm. This process does not open SSH.
+  executor_id: example-hpc
+  # Legacy executor id, used only when executor_id is empty. Not an SSH destination.
+  ssh_host: hpc
+  scheduler: slurm
+  container_runtime: apptainer
+  containers_dir: "{runs_root}/_workspace/containers"
+  sif_suffix: "_docker"
+  docker_aliases: {}
+  docker_registry_mirror: docker.1ms.run
+  sif_aliases:
+    hint.sif: rgt-hint_docker.sif
+    neph.sif: fp2012_docker.sif
+    footprint_tools.sif: vierstra_docker.sif
+    scprinter.sif: scprinter_docker_cudnn.sif
+    finemo.sif: finemo_docker.sif
+  binds: []
+  drivers_mount: /opt/mcp_drivers
+  slurm:
+    partition: hygon
+    cpus: 4
+    mem: 32G
+    time: "3-00:00:00"
+    gpu_partition: gpu31
+    user_cpu_cap: 100
+  group_writable: true
+
+paths:
+  runs_root: /path/on/hpc/runs
+  reference_cache_dir: "{runs_root}/resources"

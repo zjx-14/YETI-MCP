@@ -1,0 +1,21 @@
+{
+  "mcpServers": {
+    "yeti-hpc-slurm": {
+      "command": "${workspaceFolder}/scripts/run_yeti_hpc_mcp.sh",
+      "args": [],
+      "env": {
+        "HPC_MCP_TOOLSET_REV": "10-20261202b"
+      }
+    },
+    "yeti-footprint": {
+      "command": "${workspaceFolder}/scripts/run_yeti_mcp.sh",
+      "args": [],
+      "env": {
+        "FOOTPRINT_MCP_TOOLSET_REV": "55-20261203b",
+        "FOOTPRINT_MCP_CONFIG": "${workspaceFolder}/mcp-footprinting-agent/config/site/workstation.example.yaml",
+        "FOOTPRINT_MCP_MODE": "local",
+        "FOOTPRINT_MCP_SCHEDULER": "none"
+      }
+    }
+  }
+}

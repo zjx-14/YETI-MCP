@@ -1,0 +1,4 @@
+# Optional local BAM helper. Not installed into the MCP core environment.
+# numpy, pandas, and caller dependencies stay in container images.
+# Version matches Main's footprint virtualenv on 2026-12-10.
+pysam==0.24.1

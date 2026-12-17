@@ -1,0 +1,4 @@
+# Optional command-line client. Not installed by scripts/setup_mcp_venv.sh.
+# Direct versions match the footprint server. Transitive packages are not locked.
+mcp==2.3.0
+PyYAML==6.0.3

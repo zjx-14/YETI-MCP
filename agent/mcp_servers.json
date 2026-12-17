@@ -1,0 +1,19 @@
+{
+  "servers": {
+    "yeti-footprint": {
+      "command": "{root}/scripts/run_yeti_mcp.sh",
+      "args": [],
+      "env": {
+        "PYTHONPATH": "{root}/mcp-footprinting-agent"
+      }
+    },
+    "yeti-hpc-slurm": {
+      "command": "{root}/scripts/run_yeti_hpc_mcp.sh",
+      "args": [],
+      "env": {
+        "HPC_TRANSPORT": "local",
+        "HPC_SCHEDULER": "none"
+      }
+    }
+  }
+}

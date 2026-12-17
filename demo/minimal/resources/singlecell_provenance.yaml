@@ -1,0 +1,50 @@
+schema_version: 1
+demo: minimal-singlecell
+reference: yeti-mini-reference-v2
+assembly: GRCh38
+region: chr19:0-58617616
+pre_shifted: "4/-5"
+tfs:
+  - {name: CTCF, accession: MA0139.2, chr19_fimo_hits_1e-4: 34960}
+  - {name: CEBPB, accession: MA0466.4, chr19_fimo_hits_1e-4: 6688}
+  - {name: BCL11A, accession: MA2324.1, chr19_fimo_hits_1e-4: 22669}
+fimo_root: "{your fimo cache}"
+fimo_package: https://zenodo.org/records/24527093/files/yeti-demo-fimo-chr19-v1.tar.gz?download=1
+fimo_note: >
+  Hit counts are from the cache named by fimo_root. That cache was sliced to
+  chr19 rows of CTCF, CEBPB, and BCL11A and published as
+  yeti-demo-fimo-chr19-v1.tar.gz on Zenodo record 24527093. setup and the
+  single-cell runner download that package to resources/fimo_chr19. The runner
+  copies those rows into output/singlecell/fimo_chr19 and does not modify the
+  published tree or the original cache. Motif-informed calling scans the three
+  MEME entries in the Mini Reference. Motif-agnostic calling does not name TFs;
+  the motif stage intersects its footprints with this scan.
+datasets:
+  scatac:
+    source: "{your fragments file}"
+    barcodes: "{your barcodes file}"
+    accession: GSM4156592
+    n_fragments: 1912206
+    n_barcodes: 64119
+    fragments_sha256: 69b9cfba870b4d86a9a2db8bec3131d84773ecac249f0fd362a94241c63789fa
+    barcodes_sha256: fbd1806a6a754bffdcbd2915bb1b8230bdbfcb0b25a1a39d8bcf0333c0c03fa0
+  bmmc:
+    source_fragments: "{your fragment directory}/{Ery,Mono,HSC}.frag.tsv"
+    barcode_map_source: derived from chr19 rows of those fragment files
+    record: Zenodo 6383269
+    replicate: BM_CD34_Rep1
+    cell_types:
+      Ery: {class: erythroid, barcodes: 326, fragments: 558265}
+      Mono: {class: myeloid, barcodes: 521, fragments: 991050}
+      HSC: {class: progenitor, barcodes: 994, fragments: 1364005}
+    n_fragments: 2913320
+    n_barcodes: 1841
+    fragments_sha256: e5b67ba1c36a98a3bdaf139827fef0f0ca76b1bb7267f70c13c6b157ce96ae66
+    barcode_map_sha256: 164f22a1493ad8f43afb867b9bf745a1b225278c662417d47204780db4232404
+    cell_class_sha256: 5381632adc8cc4606375af12ff1a37c47e3da2a82ecbeeaf4f2f61d99fbb70f4
+    slice_job: "Slurm {your job id} on {your host}, partition {your partition}"
+notes:
+  - Kept chr19 fragment archives are demo/minimal/dist/yeti-demo-scatac-v1.tar.gz and yeti-demo-bmmc-v1.tar.gz. Unpack into data/scatac and data/bmmc. Those data directories stay gitignored.
+  - The chr19 FIMO slice is demo/minimal/dist/yeti-demo-fimo-chr19-v1.tar.gz. These three archives are not on Zenodo record 24452059. The v1 in the filename is the first edition of each package.
+  - Rebuild with scripts/build_singlecell_resources.py from the paths above when the original fragments are on the machine.
+  - BMMC analysis uses pseudo-bulk aggregation of these fragments. It is not a per-cell footprint.

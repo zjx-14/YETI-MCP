@@ -1,0 +1,17 @@
+{
+  "diagram": "assets/diagrams/workflow.svg",
+  "diagram_error": null,
+  "execution_id": "example_complete:2026-01-01T00:00:00Z",
+  "figures": [
+    "assets/figures/demo_footprint_count.png"
+  ],
+  "generated_at": "2026-12-13T18:41:37Z",
+  "notebook": "report.ipynb",
+  "notebook_sha256": "8d7394773323139254b32a4c180644327006356ba767fbfcd0035389e8bdf0af",
+  "notebook_status": "generated",
+  "redaction": "absolute paths, addresses, and credential-like values are removed",
+  "template_version": "1",
+  "volatile_fields": [
+    "generated_at"
+  ]
+}

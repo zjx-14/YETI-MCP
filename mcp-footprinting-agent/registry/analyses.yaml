@@ -1,0 +1,544 @@
+# Self-contained downstream-analysis registry (same schema as tools.yaml).
+#
+# As in tools.yaml, the executables named in `commands` (fimo, bedtools, make_annot.py,
+# ldsc.py, Rscript /opt/.../x.R, ...) are provided BY THE CONTAINER IMAGE, not by this
+# repo. The MCP renders the command and runs it via `apptainer exec`/`docker run`.
+#
+# Each stage carries its own container + command templates. Placeholders:
+#   {footprint_bed} {outdir} {threads} {genome} {motif_db}
+#   {chip_bed} {tf} {pip_bed} {sumstats} {annotation}
+# command_status: verified | template  (template = adjust to YOUR published image)
+
+peaks:
+  compute: cpu
+  default_mem: 32G
+  notes: "Call peaks with MACS2, then filter/subset them."
+  caveats:
+    - "MACS2 lives in biotools (2.2.9.1). The scprinter image ships macs3 only, so this stage is pinned to biotools rather than run in a caller's own image."
+    - "Recipe from access_atac_prep/pipeline.py: --nomodel --shift -100 --extsize 200 -q 0.05. The Tn5 --shift/--extsize window is dropped for DNase, where the read 5' end already is the cut."
+    - "MACS2 -g follows the run genome: hs for hg38/hg19, mm for mm39/mm10. Override with genome_size."
+    - "-f BAMPE only when the BAM really has paired reads; MACS2 errors on BAMPE with single-end input."
+    - "This is an UPSTREAM stage: its peaks.narrowPeak feeds prepare_run(peaks=...), unlike the other entries here which consume a footprint BED."
+  inputs:
+    required: [bam]
+    optional: [assay, blacklist, genome_size, qvalue, macs_args, chroms, min_width, max_width, resize, top_n, max_regions]
+  outputs:
+    peaks: "peaks.narrowPeak"
+    peaks_bed: "peaks.bed"
+    macs_dir: "peaks/"
+  container:
+    apptainer: {sif: biotools.sif, pull: "docker://yetifootprint/biotools:latest"}
+    docker: {image: "yetifootprint/biotools:latest"}
+  # Ported from pipelines/access_atac_prep/pipeline.py step3 (macs2 callpeak) +
+  # runners/run_scatac_pseudobulk.py's blacklist/chrom filtering, with the filter
+  # step generalized into drivers/peaks/filter_peaks.py so any caller can reuse it.
+  command_status: ported
+  commands:
+    - {image: biotools, run: "bash {drivers}/_lib/run_prepare_inputs.sh --bam {bam} --ref-fasta {genome_fasta} --outdir {outdir} --sample {sample} --assay {assay} --macs-genome {genome_size} --needs-peaks 0"}
+    - "bash {drivers}/peaks/run_peak_calling.sh --bam {bam} --outdir {outdir} --sample {sample} --assay {assay} --genome-size {genome_size} --qvalue {qvalue} --macs-args {macs_args} --blacklist {blacklist} --chroms {chroms} --min-width {min_width} --max-width {max_width} --resize {resize} --top-n {top_n} --max-regions {max_regions} --threads {threads}"
+
+motif:
+  compute: cpu
+  default_mem: 32G
+  notes: "Motif-agnostic path: build footprints_scored.bed then annotate via FIMO∩."
+  caveats:
+    - "Needs a FIMO tree ({fimo_root}: <root>/<TF>/<MOTIF_AC>/fimo.tsv) and a TF list."
+    - "For motif-informed callers (TOBIAS/PIQ/CENTIPEDE/msCentipede/BinDNase) use the motif_import stage instead — do not run a second FIMO pass."
+  inputs: {required: [footprint_bed, fimo_root, motif_db, tf_list], optional: [caller]}
+  outputs:
+    annotations: "footprint_tf_annotations.tsv"
+    # Evaluate must use THIS BED (row-aligned with annotations), not the caller's original.
+    footprints_scored: "footprints_scored.bed"
+    footprints_3: "footprints_3.bed"  # BED3 alias of scored coords (legacy name)
+  container:
+    # Pure Python + numpy — biotools already provides both, so no separate image.
+    apptainer: {sif: biotools.sif, pull: "docker://yetifootprint/biotools:latest"}
+    docker: {image: "yetifootprint/biotools:latest"}
+  # Ported from pipelines/footprint_motif/worker.py (annotation path). The intersect
+  # and motif-id resolution modules are vendored verbatim under drivers/_vendor_pipeline.
+  command_status: ported
+  commands:
+    # {caller} selects the column-5 direction when collapsing duplicate intervals to
+    # one representative score. Wellington's col5 is a log p-value (more negative =
+    # stronger), so the default "keep the larger score" would keep its weakest call.
+    # Pass it via run_downstream(..., extra={"caller": "wellington"}); an
+    # unsubstituted {caller} is blanked by run_motif.sh.
+    - "bash {drivers}/motif/run_motif.sh --footprint-bed {footprint_bed} --fimo-root {fimo_root} --motif-db {motif_db_transfac} --tf-list {tf_list} --outdir {outdir} --threads {threads} --caller {caller} --motif-accessions {motif_accessions}"
+
+motif_import:
+  compute: cpu
+  default_mem: 8G
+  notes: "Motif-informed native import: map caller BED col4 (motif/TF label) → footprint_tf_annotations without a second FIMO pass."
+  caveats:
+    - "Caller footprints.bed must keep a motif or TF label in column 4 (TOBIAS/PIQ/CENTIPEDE/msCentipede/BinDNase drivers do)."
+    - "MILLIPEDE and FLR stay on the FIMO motif stage (catalog parity)."
+  inputs: {required: [footprint_bed, tf_list], optional: [fimo_root, label_mode, caller]}
+  outputs:
+    annotations: "footprint_tf_annotations.tsv"
+    footprints_scored: "footprints_scored.bed"
+    footprints_3: "footprints_3.bed"
+  container:
+    apptainer: {sif: biotools.sif, pull: "docker://yetifootprint/biotools:latest"}
+    docker: {image: "yetifootprint/biotools:latest"}
+  command_status: ported
+  commands:
+    - "bash {drivers}/motif/run_motif_import.sh --footprint-bed {footprint_bed} --fimo-root {fimo_root} --tf-list {tf_list} --outdir {outdir} --label-mode {label_mode} --caller {caller}"
+
+annotation:
+  compute: cpu
+  default_mem: 8G
+  notes: "Normalize finished caller outputs into motif association links and, when TF symbols are resolved, footprint_tf_annotations.tsv. Does not rerun the caller."
+  caveats:
+    - "Writes under the caller directory in annotation/. A missing motif table is not_applicable, not a caller failure."
+    - "FIMO-only callers produce TF symbols only after the motif stage's motif_summary.json is present."
+    - "Completion is annotation/annotation_manifest.json, not the mere presence of a TSV filename."
+  inputs: {required: [footprint_bed], optional: [caller]}
+  outputs:
+    manifest: "annotation/annotation_manifest.json"
+    links: "annotation/motif_footprint_links.tsv"
+    annotations: "annotation/footprint_tf_annotations.tsv"
+  container:
+    apptainer: {sif: biotools.sif, pull: "docker://yetifootprint/biotools:latest"}
+    docker: {image: "yetifootprint/biotools:latest"}
+  command_status: implemented
+  commands:
+    - "python3 {drivers}/_lib/run_annotation.py --caller {caller} --footprint-bed {footprint_bed}"
+
+footprint_consensus:
+  compute: cpu
+  default_mem: 16G
+  notes: "Vote across multiple registry footprint callers; emit a convinced-footprint BED for motif, evaluate, and GWAS stages."
+  caveats:
+    - "Each input run must be the same sample, assay, and genome build."
+    - "Pass footprint_bed or a completed caller run_dir (footprints.bed). Optional common_peaks restricts intervals to that universe."
+    - "Default mode=cluster unions cross-method overlaps (benchmark convince-footprint rule); coverage and cluster_transitive are also available."
+  inputs: {required: [consensus_manifest], optional: []}
+  outputs:
+    footprints: "consensus_footprints.bed"
+    footprints_alias: "footprints.bed"
+    details: "consensus_footprints.tsv"
+    summary: "analysis_summary.json"
+  container:
+    apptainer: {sif: biotools.sif, pull: "docker://yetifootprint/biotools:latest"}
+    docker: {image: "yetifootprint/biotools:latest"}
+  command_status: implemented
+  commands:
+    - "python3 {drivers}/consensus/run_caller_consensus.py --manifest {consensus_manifest} --outdir {outdir}"
+
+unannotated_consensus:
+  compute: cpu
+  default_mem: 32G
+  notes: "Audit the supplied JASPAR/FIMO panel, then find unannotated footprint cores supported by multiple motif-independent callers."
+  caveats:
+    - "Candidate regions are unexplained footprints, not validated new motifs or TF identities."
+    - "Every input must use the same sample, assay, genome build and common accessible-region universe."
+    - "Incomplete or malformed FIMO coverage produces no accepted candidate BED."
+  inputs: {required: [consensus_manifest], optional: []}
+  outputs:
+    candidates: "unannotated_consensus_footprints.bed"
+    details: "unannotated_consensus_footprints.tsv"
+    summary: "analysis_summary.json"
+    annotation_coverage: "annotation_coverage.json"
+  container:
+    apptainer: {sif: biotools.sif, pull: "docker://yetifootprint/biotools:latest"}
+    docker: {image: "yetifootprint/biotools:latest"}
+  command_status: implemented
+  commands:
+    - "python3 {drivers}/consensus/run_consensus.py --manifest {consensus_manifest} --outdir {outdir}"
+
+evaluate:
+  compute: cpu
+  default_mem: 32G
+  notes: "AUPRC of footprints vs a ChIP ground truth (per-TF and global). Consumes footprints_scored.bed."
+  caveats:
+    - "Per-TF AUPRC needs {annotations} from the motif stage; without it only the global AUPRC is produced."
+    - "When passing {annotations}, {footprint_bed} MUST be the motif stage's footprints_scored.bed (or footprints_3.bed), not the caller's original BED."
+    - "Default filters (catalog parity): Neph/FLR → --filter-peaks with sample peaks; PIQ → --min-score 0.7; CENTIPEDE/msCentipede → --min-score 0.5."
+    - "ChIP BED must carry the TF name in column 4."
+  inputs:
+    required: [footprint_bed, chip_bed, fimo_root, tf_list]
+    optional: [annotations, cache_root, peaks, filter_peaks, min_score, caller]
+  outputs:
+    metrics: "metrics.json"
+    per_tf: "motif_metrics_per_tf.tsv"
+    eval_inputs: "eval_inputs/"  # filtered scored BED + annotations when filters apply
+  container:
+    # mltools, NOT biotools — this is the one stage that needs scikit-learn, and
+    # the biotools image does not ship it (its dockerfile never installed it; the
+    # HPC .sif that does was built from something newer). Without sklearn,
+    # utils/auprc.py silently falls back to a manual average precision that
+    # disagrees on tied scores by up to 0.22, so the driver refuses to run there.
+    #
+    # This mirrors the upstream pipeline, which routes the same stage away from
+    # its default image via `evaluate_sif = "trace"`. mltools is a pinned
+    # python 3.7.16 / numpy 1.17 / sklearn 0.21.3 stack; the vendored evaluate
+    # code runs on it unchanged, and it returns an average precision identical to
+    # sklearn 1.7.2. Move this back to biotools once that image ships sklearn
+    # (software/BioTools/dockerfile now installs it — needs a rebuild).
+    apptainer: {sif: mltools.sif, pull: "docker://yetifootprint/mltools:latest"}
+    docker: {image: "yetifootprint/mltools:latest"}
+  # Calls pipelines.benchmark_evaluate.evaluate.run_evaluation unmodified (vendored
+  # verbatim). sklearn is optional — utils/auprc.py falls back to a deterministic
+  # manual average precision.
+  command_status: ported
+  commands:
+    # --cache-root matters more than it looks. Without it run_evaluation falls back
+    # to gt_cache.build_merged_global_gt, which walks every TF SERIALLY and
+    # re-parses its genome-wide FIMO files to build the merged global GT — measured
+    # at ~5-8 min per heavy TF, so hours for a 200-TF list. With it, the parallel
+    # per-TF pass writes each TF's bound GT and that serial pass becomes a read
+    # (load_or_build_merged_global_gt). It also matches the benchmark, which runs
+    # with use_motif_region_cache = true. The cached GT is the same FIMO∩ChIP data,
+    # so this changes runtime, not results. Supply it via
+    # run_downstream(..., extra={"cache_root": "<dir>"}).
+    - "bash {drivers}/evaluate/run_evaluate.sh --footprint-bed {footprint_bed} --chip-bed {chip_bed} --fimo-root {fimo_root} --tf-list {tf_list} --motif-annotations {annotations} --outdir {outdir} --threads {threads} --peaks {peaks} --filter-peaks {filter_peaks} --min-score {min_score} --caller {caller} --cache-root {cache_root}"
+
+mpbs_peak:
+  compute: cpu
+  default_mem: 32G
+  notes: >
+    Secondary metric: AUPRC on FIMO motif sites that overlap sample peaks.
+    When metrics.json is missing, build it from peaks, the FIMO tree, ChIP, and this run's footprint BED.
+  caveats:
+    - "Primary published axis remains the evaluate stage (footprint AUPRC → metrics.json)."
+    - "An existing metrics.json with status ok is left unchanged. Pass force=1 to rebuild."
+    - "Scores come from this run's wig, bigWig, or bedGraph when the caller wrote one (HINT calling_signal.wig → method RGT-HINT-MPBS-TC; Wellington wig; ChromBPNet/TOBIAS/ACCESS/scPrinter bigWig; Footprint-tools bedGraph). Site-table callers use the footprint BED."
+    - "Pass motif_accessions= (cell-line MA allowlist) to filter FIMO subdirs. Use plan_mpbs_backend for literature vs track labels, then run_downstream(stage=mpbs_peak)."
+    - "Do not treat evaluate AUPRC as peak MPBS. The ranked objects are FIMO sites inside peaks, not footprint intervals."
+  inputs:
+    required: [peaks, fimo_root, chip_bed, tf_list, footprint_bed]
+    optional: [caller, sample, force, motif_accessions, calling_signal_wig]
+  outputs:
+    metrics: "metrics.json"
+  container:
+    # Same image as footprint evaluate: sklearn AUPRC lives in mltools, not biotools.
+    apptainer: {sif: mltools.sif, pull: "docker://yetifootprint/mltools:latest"}
+    docker: {image: "yetifootprint/mltools:latest"}
+  command_status: ported
+  commands:
+    - "bash {drivers}/mpbs/run_mpbs_peak.sh --peaks {peaks} --fimo-root {fimo_root} --chip-bed {chip_bed} --tf-list {tf_list} --footprint-bed {footprint_bed} --outdir {outdir} --caller {caller} --sample {sample} --force {force} --motif-accessions {motif_accessions} --calling-signal-wig {calling_signal_wig}"
+
+ldsc:
+  compute: cpu
+  default_mem: 32G
+  notes: "Partitioned heritability of a footprint annotation (no PIP required)."
+  caveats:
+    - "Needs the LDSC reference bundle ({ldsc_ref_root}): 1000G plink, baselineLD, weights, frq, w_hm3.snplist."
+    - "Raw sumstats are munged first; pass --n <GWAS sample size> (or a pre-munged *.sumstats.gz)."
+    - "Runs all 22 autosomes (annot + LD scores) — hours, not minutes."
+  inputs: {required: [footprint_bed, sumstats, ldsc_ref_root], optional: [trait_id, ldsc_chroms]}
+  outputs: {results: "results/", summary: "ldsc_summary.json"}
+  container:
+    # {ldsc_chroms} restricts the run to ONE autosome (e.g. "22") for a smoke test.
+  # LDSC can partition one chromosome or all 22, not an arbitrary subset: its
+  # --ref-ld-chr always iterates 1..22, and a comma list in the singular --ref-ld
+  # means separate annotation CATEGORIES, not concatenated chromosomes. The driver
+  # switches to --ref-ld/--w-ld/--frqfile for a single chromosome and refuses a
+  # 2-21 subset rather than mis-model the annotation.
+  # A chr22 slice of the reference bundle is ~64MB against ~3.2GB for the full set,
+  # which makes a smoke test practical. The resulting h2 is partial-genome and NOT
+  # comparable to a full run — the driver says so on stderr.
+  # LDSC lives at /opt/ldsc in biotools; there is no separate ldsc image.
+    apptainer: {sif: biotools.sif, pull: "docker://yetifootprint/biotools:latest"}
+    docker: {image: "yetifootprint/biotools:latest"}
+  # Ported from utils/gwas_ldsc.py: bed3(+flank) -> patched py3 LDSC tree ->
+  # munge_sumstats -> per-chr make_anno.R + merge_annot.py + ldsc --l2 -> ldsc --h2.
+  command_status: ported
+  # Column defaults match BM_sc_data/gwas_trait_validation/traits.tsv (Vuckovic UKB).
+  commands:
+    - "bash {drivers}/ldsc/run_ldsc.sh --footprint-bed {footprint_bed} --sumstats {sumstats} --ldsc-ref-root {ldsc_ref_root} --outdir {outdir} --threads {threads} --chroms {ldsc_chroms} --trait-id {trait_id} --n {gwas_n} --extend-bp {gwas_extend_bp} --munged-root {munged_root} --snp-col {snp_col} --a1-col {a1_col} --a2-col {a2_col} --frq-col {frq_col} --beta-col {beta_col} --p-col {p_col}"
+
+gchromvar:
+  compute: cpu
+  default_mem: 32G
+  notes: "Trait enrichment across cell types via g-chromVAR — REQUIRES a finemapping PIP BED."
+  caveats:
+    - "Compares CELL TYPES: {footprint_dir} must hold >= 2 BEDs, one per cell type (basename = name)."
+    - "Needs {peaks} and an indexed {genome_fasta} (.fai) to build the counts SummarizedExperiment."
+    - "PIP BED comes from the finemapping stage; g-chromVAR cannot run without it."
+  inputs:
+    required: [footprint_dir, peaks, genome_fasta, pip_bed]
+    optional: [trait_id, counts_rds]
+  outputs: {results: "gchromvar.tsv", counts_se: "ct_counts_se.rds"}
+  container:
+    apptainer: {sif: biotools.sif, pull: "docker://yetifootprint/biotools:latest"}
+    docker: {image: "yetifootprint/biotools:latest"}
+  # build_ct_counts_se.R (footprint mode) + run_gchromvar_trait.R, both vendored verbatim.
+  command_status: ported
+  commands:
+    - "bash {drivers}/gchromvar/run_gchromvar.sh --footprint-dir {footprint_dir} --peaks {peaks} --genome-fasta {genome_fasta} --pip-bed {pip_bed} --outdir {outdir} --trait-id {trait_id} --counts-rds \"{counts_rds}\""
+
+finemapping:
+  compute: cpu
+  default_mem: 32G
+  notes: "SuSiE PIPs from GWAS summary statistics — produces the PIP BED g-chromVAR consumes."
+  caveats:
+    - "Needs a per-chromosome plink LD reference ({ld_reference_template} with {chr}) and the GWAS sample size."
+    - "Loci default to genome-wide-significant leads +/- flank; the plink --blocks LD partition is not ported."
+    - "{threads} is the number of loci in flight. susie_rss uses one core per locus."
+    - "Each locus needs about 6.2G. The Slurm request is that much memory per locus, and extra CPUs are left idle when a locus exceeds the node's memory per CPU."
+  inputs: {required: [sumstats, ld_reference_template, gwas_n], optional: [loci]}
+  outputs: {pip_bed: "pip.bed", pip_tsv: "genome_susie_pip.tsv"}
+  container:
+    apptainer: {sif: biotools.sif, pull: "docker://yetifootprint/biotools:latest"}
+    docker: {image: "yetifootprint/biotools:latest"}
+  # Ported from utils/finemapping.py per-locus path + finemapping/{run_block.sh,susie_rss.R}.
+  command_status: ported
+  commands:
+    - "bash {drivers}/finemapping/run_finemapping.sh --sumstats {sumstats} --ld-reference-template {ld_reference_template} --n {gwas_n} --outdir {outdir} --threads {threads}"
+
+pseudocutsite:
+  compute: cpu
+  default_mem: 32G
+  notes: "deaminase BAM -> pseudo-cutsite BAM, so cut-site callers can read deaminase data."
+  caveats:
+    - "UPSTREAM of the callers, like `peaks`: its pseudo_cutsite.bam is what you then pass to prepare_run(bam=..., assay='pseudo-cutsite')."
+    - "The source BAM must carry MD tags — without them the reference base is unknown and no C->T edit can be identified. The stage refuses rather than reporting zero edits."
+    - "ACCESS-ATAC does NOT need this: it reads edit fractions from the raw deaminase BAM itself."
+  container:
+    apptainer: {sif: biotools.sif, pull: "docker://yetifootprint/biotools:latest"}
+    docker: {image: "yetifootprint/biotools:latest"}
+  inputs: {required: [bam, peaks], optional: [chrom_sizes, min_coverage, max_regions, paired_end]}
+  outputs: {bam: "pseudo_cutsite.paired.bam", bed: "pseudo_cutsite.bed"}
+  command_status: ported
+  commands:
+    - {image: biotools, run: "bash {drivers}/_lib/run_prepare_inputs.sh --bam {bam} --ref-fasta {genome_fasta} --outdir {outdir} --sample {sample} --assay {assay} --macs-genome {genome_size} --needs-peaks 0"}
+    - "bash {drivers}/deaminase/run_pseudocutsite.sh --bam {bam} --peaks {peaks} --chrom-sizes {chrom_sizes} --outdir {outdir} --min-coverage {min_coverage} --max-regions {max_regions} --paired-end {paired_end} --threads {threads}"
+
+deaminase_prep:
+  compute: cpu
+  default_mem: 64G
+  notes: "Deaminase FASTQ pair → filtered BAM (fastp + bwa mem + markdup)."
+  caveats:
+    - "UPSTREAM of pseudocutsite / ACCESS-ATAC: pass filtered.bam to run_pseudocutsite or prepare_run(assay='deaminase')."
+    - "Needs a BWA index under {bwa_index} (same prefix as genome_fasta by default)."
+    - "Optional {publish_bam}: hardlink/copy the filtered BAM to a durable path (pipeline foodie_data equivalent)."
+  container:
+    apptainer: {sif: biotools.sif, pull: "docker://yetifootprint/biotools:latest"}
+    docker: {image: "yetifootprint/biotools:latest"}
+  inputs: {required: [fastq_r1, fastq_r2, bwa_index], optional: [mapq_min, publish_bam]}
+  outputs: {bam: "filtered.bam", summary: "summary.json"}
+  command_status: ported
+  commands:
+    - "bash {drivers}/deaminase/run_deaminase_prep.sh --fastq-r1 {fastq_r1} --fastq-r2 {fastq_r2} --bwa-index {bwa_index} --outdir {outdir} --sample {sample} --mapq-min {mapq_min} --threads {threads} --publish-bam {publish_bam}"
+
+liftover_fragments:
+  compute: cpu
+  default_mem: 16G
+  notes: "Lift scATAC fragment file (hg19 BED/tsv) to hg38 for pseudo-bulk (SHARE-seq GM12878)."
+  caveats:
+    - "UPSTREAM of scatac_pseudobulk when benchmark_datasets post_process=liftover_shareseq_fragments_hg38."
+    - "Needs UCSC liftOver and hg19→hg38 chain ({liftover_chain})."
+    - "Optional {publish_fragments}: copy fragments.hg38.tsv.gz beside the GEO download."
+  container:
+    apptainer: {sif: biotools.sif, pull: "docker://yetifootprint/biotools:latest"}
+    docker: {image: "yetifootprint/biotools:latest"}
+  inputs: {required: [fragments, liftover_chain], optional: [publish_fragments]}
+  outputs: {fragments: "fragments.hg38.tsv.gz", summary: "summary.json"}
+  command_status: ported
+  commands:
+    - "bash {drivers}/scatac/run_liftover_fragments.sh --fragments {fragments} --chain {liftover_chain} --outdir {outdir} --sample {sample} --publish {publish_fragments}"
+
+scatac_pseudobulk:
+  compute: cpu
+  default_mem: 64G
+  notes: "scATAC fragments.tsv.gz → pseudo-bulk BAM (merge-all / library / by-celltype)."
+  caveats:
+    - "UPSTREAM of callers: pass pseudo_bulk.bam (+ optional peaks.narrowPeak) to prepare_run."
+    - "library mode needs {barcodes}; by-celltype needs {barcode_map} (barcode\\tcell_type)."
+    - "{cell_types} is forwarded to the driver. A named list writes only those types. all keeps every type passing min_cells. Autopilot does not treat a missing list as all."
+    - "{chrom_sizes} is required for bedtobam/bedpetobam. Default paired_end=1 (pseudo_bulk.paired.bam); confirm bam_layout before submit."
+    - "Set call_peaks=1 to run MACS2 via the peaks driver."
+  container:
+    apptainer: {sif: biotools.sif, pull: "docker://yetifootprint/biotools:latest"}
+    docker: {image: "yetifootprint/biotools:latest"}
+  inputs:
+    required: [fragments, chrom_sizes]
+    optional: [mode, barcodes, barcode_map, cell_types, min_cells, max_fragment_lines, call_peaks, assay, paired_end, genome_size]
+  outputs: {bam: "pseudo_bulk.paired.bam", bed: "pseudo_bulk.bed", summary: "summary.json"}
+  command_status: ported
+  commands:
+    - "bash {drivers}/scatac_pseudobulk/run_scatac_pseudobulk.sh --fragments {fragments} --outdir {outdir} --mode {mode} --barcodes {barcodes} --barcode-map {barcode_map} --chrom-sizes {chrom_sizes} --min-cells {min_cells} --max-fragment-lines {max_fragment_lines} --call-peaks {call_peaks} --cell-types {cell_types} --genome-size {genome_size} --sample {sample} --assay {assay} --paired-end {paired_end} --threads {threads}"
+
+bedpe_pseudobulk:
+  compute: cpu
+  default_mem: 64G
+  notes: "snATAC BEDPE fragments (+ nucleus annotation) → per-cell-type or library pseudo-bulk BAM + MACS2 peaks."
+  caveats:
+    - "UPSTREAM of callers: pass pseudo_bulk.paired.bam (+ peaks.narrowPeak) to prepare_run."
+    - "by-celltype needs {ann_table} (sample TAB barcode TAB celltype); library needs only {bedpe}."
+    - "{chrom_sizes} is required for bedpetobam. by-celltype writes one pseudo-bulk per cell type under <outdir>/<slug>/."
+    - "Route B: keeps BOTH mate blocks (original BEDPE). Use for datasets shipped as BEDPE (e.g. GSE244618); scatac_pseudobulk is the fragments.tsv.gz path."
+  container:
+    apptainer: {sif: biotools.sif, pull: "docker://yetifootprint/biotools:latest"}
+    docker: {image: "yetifootprint/biotools:latest"}
+  inputs:
+    required: [bedpe, chrom_sizes, sample]
+    optional: [ann_table, mode, min_cells, call_peaks, assay, genome_size]
+  outputs: {bam: "pseudo_bulk.paired.bam", peaks: "peaks.narrowPeak"}
+  command_status: ported
+  commands:
+    - "bash {drivers}/scatac_pseudobulk/run_bedpe_pseudobulk.sh --bedpe {bedpe} --ann-table {ann_table} --sample {sample} --outdir {outdir} --chrom-sizes {chrom_sizes} --mode {mode} --min-cells {min_cells} --call-peaks {call_peaks} --genome-size {genome_size} --assay {assay} --threads {threads}"
+
+downsample:
+  compute: cpu
+  default_mem: 16G
+  notes: "Subsample an aligned BAM to ~pct% of reads (samtools --subsample)."
+  caveats:
+    - "UPSTREAM of callers / peak calling: pass downsampled.bam onward."
+    - "pct>=100 links/copies the source BAM unchanged."
+  container:
+    apptainer: {sif: biotools.sif, pull: "docker://yetifootprint/biotools:latest"}
+    docker: {image: "yetifootprint/biotools:latest"}
+  inputs: {required: [bam, pct], optional: [seed]}
+  outputs: {bam: "downsampled.bam", summary: "summary.json"}
+  command_status: ported
+  commands:
+    - {image: biotools, run: "bash {drivers}/_lib/run_prepare_inputs.sh --bam {bam} --ref-fasta {genome_fasta} --outdir {outdir} --sample {sample} --assay {assay} --macs-genome {genome_size} --needs-peaks 0"}
+    - "bash {drivers}/downsample/run_downsample.sh --bam {bam} --outdir {outdir} --pct {pct} --seed {seed} --sample {sample} --threads {threads}"
+
+peaks_fimo:
+  compute: cpu
+  default_mem: 32G
+  notes: "Peaks ∩ FIMO → footprints.bed (PWM-in-OCR baseline, no footprint caller)."
+  caveats:
+    - "Needs a FIMO tree ({fimo_root}: <root>/<TF>/<MOTIF_AC>/fimo.tsv) and a TF list."
+    - "Output is evaluate-ready (footprints.bed + footprint_tf_annotations.tsv), not a caller BAM."
+  container:
+    apptainer: {sif: biotools.sif, pull: "docker://yetifootprint/biotools:latest"}
+    docker: {image: "yetifootprint/biotools:latest"}
+  inputs: {required: [peaks, fimo_root, tf_list], optional: []}
+  outputs:
+    footprints: "footprints.bed"
+    annotations: "footprint_tf_annotations.tsv"
+    meta: "run_meta.json"
+  command_status: ported
+  commands:
+    - "bash {drivers}/peaks_fimo/run_peaks_fimo.sh --peaks {peaks} --fimo-root {fimo_root} --tf-list {tf_list} --outdir {outdir} --sample {sample}"
+
+# ---------------------------------------------------------------------------
+# Shared reference caches (REFERENCE_STAGES). No BAM. Prefer dedicated MCP tools
+# build_peakseq_mapdir / ensure_hint_rgtdata over run_downstream.
+# ---------------------------------------------------------------------------
+
+peakseq_mapdir:
+  compute: cpu
+  default_mem: 64G
+  notes: "Build PeakSeq mappability mapdir (chrNb.out) for DNase2TF."
+  caveats:
+    - "Targets {runs_root}/_references. If chr1.fa is missing, the shared genome FASTA is split into assemseqdir first."
+    - "If peakseq_mappability_readlen_<N>.ok exists, PeakSeq is not rebuilt."
+    - "readlen (PeakSeq merlen) must match the sequencing read length of the BAMs you will call."
+  inputs:
+    required: [assemseqdir, mapdir, readlen, genome_fasta]
+    optional: [keep_work]
+  outputs:
+    mapdir: "{mapdir} (chr*b.out + peakseq_mappability_readlen_<N>.ok)"
+  container:
+    apptainer: {sif: dnase2tf.sif, pull: "docker://yetifootprint/dnase2tf:latest"}
+    docker: {image: "yetifootprint/dnase2tf:latest"}
+  # Ported from pipelines/dnase2tf/pipeline.py step4_peakseq + peakseq_compile.py.
+  command_status: ported
+  commands:
+    - {image: biotools, run: "python3 {drivers}/dnase2tf/split_assemseqdir.py --genome {genome_fasta} --assemseqdir {assemseqdir}"}
+    - "bash {drivers}/dnase2tf/run_peakseq_build.sh --assemseqdir {assemseqdir} --mapdir {mapdir} --readlen {readlen} --jobs {threads} --keep-work {keep_work}"
+
+cell_tf_list:
+  compute: cpu
+  default_mem: 8G
+  notes: "Build a cell-line TF list from ChIP column 4 intersect motif names."
+  caveats:
+    - "Writes a text file under the reference cache. Does not use TRACE/tf_list.txt."
+    - "A TF is kept only when its ChIP name matches a MEME motif name or a FIMO directory."
+  inputs:
+    required: [chip_bed, tf_list]
+    optional: [motif_db_meme, fimo_root, sample]
+  outputs:
+    tf_list: "{tf_list}"
+  container:
+    apptainer: {sif: biotools.sif, pull: "docker://yetifootprint/biotools:latest"}
+    docker: {image: "yetifootprint/biotools:latest"}
+  command_status: ported
+  commands:
+    - "python3 {drivers}/tf_list/build_cell_tf_list.py --chip-bed {chip_bed} --out {tf_list} --motif-db {motif_db_meme} --fimo-root {fimo_root} --cell-line {sample}"
+
+fimo_scan:
+  compute: cpu
+  default_mem: 64G
+  notes: "When fimo_root has no fimo.tsv, scan the reference genome with the MEME motif file."
+  caveats:
+    - "Skipped when any fimo.tsv already exists under fimo_root."
+    - "Default threshold 1e-4 matches FIMO_result/jaspar2026_1e-4_new. A full JASPAR scan is large."
+    - "Writes <fimo_root>/<TF>/<motif accession>/fimo.tsv. Needs fimo in the biotools image and a MEME motif file."
+  inputs:
+    required: [fimo_root, genome_fasta, motif_db_meme]
+    optional: [fimo_thresh]
+  outputs:
+    fimo_root: "{fimo_root}/<TF>/<accession>/fimo.tsv"
+  container:
+    apptainer: {sif: biotools.sif, pull: "docker://yetifootprint/biotools:latest"}
+    docker: {image: "yetifootprint/biotools:latest"}
+  command_status: ported
+  commands:
+    - "bash {drivers}/fimo/run_fimo_scan.sh --fimo-root {fimo_root} --genome {genome_fasta} --motif-db {motif_db_meme} --thresh {fimo_thresh} --outdir {outdir}"
+
+hint_rgtdata:
+  compute: cpu
+  default_mem: 16G
+  notes: "Download RGT-HINT rgtdata into the reference cache (data.config + organism genome)."
+  caveats:
+    - "Environment setup downloads this tree (fetch_genome=1). After submit, the directory is references.rgtdata and is what HINT calls use. A specific rgtdata path may be passed."
+    - "Default fetch_genome=1 runs setupGenomicData.py and needs network. fetch_genome=0 only extracts the skeleton from hint.sif and fails if the genome FASTA is missing."
+  inputs:
+    required: [rgtdata]
+    optional: [organism, fetch_genome]
+  outputs:
+    rgtdata: "{rgtdata} (data.config + <organism>/genome_*.fa when fetch succeeds or was pre-staged)"
+  container:
+    apptainer: {sif: hint.sif, pull: "docker://yetifootprint/hint:latest"}
+    docker: {image: "yetifootprint/hint:latest"}
+  # Ported from pipelines/hint/pipeline.py step2_prepare (extract + optional setupGenomicData).
+  command_status: ported
+  commands:
+    - "bash {drivers}/hint/run_rgtdata_bootstrap.sh --rgtdata {rgtdata} --organism {organism} --fetch-genome {fetch_genome}"
+
+scprinter_offline_bootstrap:
+  compute: cpu
+  default_mem: 128G
+  notes: "Cold-start scPrinter offline cache (network download, pooch extras, indexes). Uses scprinter image (scprinter_docker_cudnn on Apptainer sites)."
+  caveats:
+    - "Run on a networked login/build node (Slurm or FOOTPRINT_MCP_SCHEDULER=none). Compute nodes cannot download."
+    - "Target {scprinter_data} must be empty or incomplete; a complete cache exits 0 without re-downloading."
+    - "Requires scprinter.sif on disk (containers_dir → scprinter_docker_cudnn.sif). Does not install Apptainer or pull images unless ensure_image=true on submit."
+    - "Downloads ~80GB+ when fetching all species bias assets; reserve disk and walltime."
+  inputs:
+    required: [scprinter_data]
+    optional: [skip_download, skip_index, force]
+  outputs:
+    cache: "{scprinter_data}"
+  container:
+    apptainer: {sif: scprinter.sif, pull: "docker://yetifootprint/scprinter:latest"}
+    docker: {image: "yetifootprint/scprinter:latest"}
+  command_status: ported
+  commands:
+    - "SKIP_DOWNLOAD={skip_download} SKIP_INDEX={skip_index} FORCE_REBUILD={force} bash {drivers}/scprinter/bootstrap_scprinter_offline_cache.sh {scprinter_data}"
+
+scprinter_cache:
+  compute: cpu
+  default_mem: 32G
+  notes: "Fill the scPrinter cache under the reference directory when its files are missing (scprinter.sif / Hub scprinter)."
+  caveats:
+    - "Default target is {runs_root}/_references/scprinter_cache."
+    - "A complete cache (FASTA, GFF3, bias model, and the three model files) is left unchanged."
+    - "FASTA is gzipped from the shared genome. GFF3 and hg38_bias_v2.h5 are downloaded when fetch=1. Model weights are taken from the scPrinter install."
+  inputs:
+    required: [scprinter_data, genome_fasta]
+    optional: [fetch_genome]
+  outputs:
+    cache: "{scprinter_data}"
+  container:
+    apptainer: {sif: scprinter.sif, pull: "docker://yetifootprint/scprinter:latest"}
+    docker: {image: "yetifootprint/scprinter:latest"}
+  command_status: ported
+  commands:
+    - "bash {drivers}/scprinter/ensure_scprinter_cache.sh --cache {scprinter_data} --genome {genome_fasta} --fetch {fetch_genome}"

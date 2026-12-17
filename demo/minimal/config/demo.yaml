@@ -1,0 +1,75 @@
+# Isolated demo configuration. This file is not config/config.yaml.
+# Production benchmark settings are not loaded when FOOTPRINT_MCP_CONFIG
+# points here. Reference entries are local paths only: setup must not fetch
+# a full genome.
+
+server:
+  name: mcp-footprinting-agent
+  log_level: INFO
+
+execution:
+  # Same switch as config/config.yaml. These are the defaults used when the
+  # process does not set FOOTPRINT_MCP_MODE, FOOTPRINT_MCP_SSH_HOST, or
+  # FOOTPRINT_MCP_SCHEDULER. The launch file does not pin them.
+  mode: local
+  ssh_host: ""
+  scheduler: none
+  container_runtime: apptainer
+  # Shared by every peer. A per-peer runs_root must not move the image directory.
+  containers_dir: demo/minimal/images
+  sif_suffix: ""
+  sif_aliases: {}
+  docker_aliases: {}
+  # Same mirror recorded in registry/image-lock.yaml. Empty string disables it.
+  docker_registry_mirror: docker.1ms.run
+  binds: []
+  drivers_mount: /opt/mcp_drivers
+  group_writable: false
+  slurm:
+    partition: ""
+    cpus: 16
+    mem: 32G
+    time: "02:00:00"
+    gpu_partition: ""
+
+# Shared helper image. Caller images are not listed here; the confirmed
+# plan pulls them. The digest matches registry/image-lock.yaml.
+helper_images:
+  biotools:
+    apptainer:
+      sif: biotools.sif
+      pull: "docker://docker.io/yetifootprint/biotools@sha256:6c5ff8825337d38cb47a5dc75eac8a56459c0267383dffc4b76600211cca32f1"
+    docker:
+      image: "docker.io/yetifootprint/biotools@sha256:6c5ff8825337d38cb47a5dc75eac8a56459c0267383dffc4b76600211cca32f1"
+
+paths:
+  # Resolved against FOOTPRINT_MCP_WORKDIR (integration repo root via run_yeti_mcp.sh).
+  runs_root: demo/minimal/output
+  reference_cache_dir: demo/minimal/reference
+  # Local drivers are already in the checkout. sync_drivers is gated until
+  # plan_request confirms a caller, and inspect_inputs has to run before that.
+  drivers_dir: mcp-footprinting-agent/drivers
+  # The TOBIAS registry bind expects pipelines/tobias/wilson.snake under
+  # pipeline_repo. The file shipped with the driver is linked there.
+  pipeline_repo: demo/minimal/pipeline
+
+genome: hg38
+
+references:
+  genome_fasta:
+    path: "{reference_cache_dir}/genome.fa"
+  chrom_sizes:
+    path: "{reference_cache_dir}/genome.sizes"
+  motif_db:
+    path: "{reference_cache_dir}/motifs/jaspar2026_mini.meme"
+  motif_db_meme:
+    path: "{reference_cache_dir}/motifs/jaspar2026_mini.meme"
+  blacklist:
+    path: "{reference_cache_dir}/annotation/blacklist.bed"
+  assemseqdir:
+    path: "{reference_cache_dir}/assemseq"
+  mapdir:
+    path: "{reference_cache_dir}/mapdir"
+  # fimo_root is intentionally unset. Bulk TOBIAS does not use a FIMO tree.
+  # Motif-agnostic passes the chr19 package through extra.fimo_root, and that
+  # explicit path is kept when genome=hg38 re-resolves references.

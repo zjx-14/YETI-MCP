@@ -1,0 +1,680 @@
+# MCP Footprint server configuration.
+#
+# This server is SELF-CONTAINED: per-tool container images + command templates
+# live in registry/tools.yaml, not in any external pipeline. `execution` decides
+# WHERE commands run and HOW they are containerized.
+#
+# Portable defaults below do not select SSH, Slurm, or a container runtime.
+# Opt in with environment variables or a site file:
+#   config/site/docker.example.yaml   local Docker
+#   config/site/hpc.example.yaml      SSH + Slurm + Apptainer (not loaded automatically)
+
+server:
+  name: mcp-footprinting-agent
+  log_level: INFO
+
+execution:
+  # local = run commands on this machine.
+  # ssh = delegate those commands to yeti-hpc-slurm. Override: FOOTPRINT_MCP_MODE.
+  # ssh requires executor_id, or a legacy ssh_host used only as that executor id.
+  mode: local
+  executor_id: ""
+  ssh_host: ""
+
+  # slurm = submit via sbatch (requires slurm.partition); none = run detached (nohup).
+  # Override: FOOTPRINT_MCP_SCHEDULER=none (alias: local) or slurm.
+  scheduler: none
+
+  # docker or apptainer. Empty means unset: jobs that need a container refuse
+  # until one is chosen. Override: FOOTPRINT_MCP_CONTAINER_RUNTIME.
+  container_runtime: ""
+
+  # Directory holding local .sif images when container_runtime is apptainer.
+  containers_dir: "{runs_root}/_workspace/containers"
+
+  # Registry .sif name -> filename on this host. Empty unless a site file sets them.
+  sif_suffix: ""
+  # Registry image ref -> ref that exists on this host. Empty when Hub names match.
+  docker_aliases: {}
+
+  # Optional Docker Hub mirror. Empty uses the registry URL as written.
+  # Override: FOOTPRINT_MCP_DOCKER_REGISTRY_MIRROR.
+  docker_registry_mirror: ""
+  sif_aliases: {}
+
+  # Extra bind-mount roots (site-specific). Job inputs outside this list mount by parent dir.
+  # runs_root, reference_cache_dir, benchmark_data_dir, and drivers_dir merge automatically.
+  binds: []
+
+  # Repo driver scripts are bind-mounted (read-only) at this path inside every
+  # container, so commands call {drivers}/<tool>/... instead of code baked into
+  # the image. Keeps the images environment-only and unchanged.
+  drivers_mount: /opt/mcp_drivers
+
+  slurm:
+    # Used only when scheduler is slurm. Empty partition is rejected in that case.
+    partition: ""
+    # Floor for every Slurm job. Caller jobs raise CPU, memory, and wall time from
+    # the baked catalog for that method and library size.
+    cpus: 4
+    mem: 32G
+    time: "3-00:00:00"
+    gpu_partition: ""
+    # 0 disables the per-user CPU cap.
+    user_cpu_cap: 0
+
+  group_writable: false
+
+# Helper images for multi-container tools (steps in registry commands can set
+# `image: <name>`). e.g. BinDNase runs prep in biotools (pysam) + model in its own image.
+helper_images:
+  biotools:
+    # The tag is only the discovery name. Execution uses image-lock.yaml's digest.
+    cleanenv: true
+    no_home: true
+    apptainer: {sif: biotools.sif, pull: "docker://yetifootprint/biotools:latest"}
+    docker: {image: "yetifootprint/biotools:latest"}
+  # Fi-NeMo hit calling for ChromBPNet: separate image because it needs torch cu124
+  # (the chrombpnet image cannot host it). GPU step.
+  finemo:
+    compute: gpu
+    cleanenv: true
+    no_home: true
+    apptainer: {sif: finemo.sif, pull: "docker://yetifootprint/finemo:latest"}
+    docker: {image: "yetifootprint/finemo:latest"}
+references:
+  # Optional local `path:` under reference_cache_dir; `url` + sha256 for ensure_references().
+  genome: hg38
+  # hg19 → hg38 for GM12878 SHARE-seq scATAC fragments (post_process in benchmark_datasets).
+  liftover_hg19_hg38_chain:
+    path: ""
+    url: https://hgdownload.soe.ucsc.edu/goldenPath/hg19/liftOver/hg19ToHg38.over.chain.gz
+    unpack: none
+  # hg38 (GRCh38) — UCSC goldenPath/hg38/bigZips/
+  # https://hgdownload.soe.ucsc.edu/goldenPath/hg38/bigZips/
+  genome_fasta:
+    path: "{reference_cache_dir}/genome/hg38.fa"
+    url: https://hgdownload.soe.ucsc.edu/goldenPath/hg38/bigZips/hg38.fa.gz
+    unpack: gzip
+    sha256: c1dd87068c254eb53d944f71e51d1311964fce8de24d6fc0effc9c61c01527d4
+  # Motif databases. TWO ARE NEEDED because the callers disagree on format:
+  # PIQ reads JASPAR PFM text, TOBIAS reads MEME, and the motif stage reads
+  # TRANSFAC (motif_annotate_cli passes it as motif_transfac). A single {motif_db} cannot
+  # serve both — whichever format it holds, the other caller is handed a file it
+  # cannot parse. Upstream keeps them apart too (config.global.toml: jaspar_pfms
+  # vs meme_motifs). {motif_db} remains as the generic fallback for either.
+  # PFM mirrors: https://jaspar.elixir.no/download/data/2026/CORE/
+  motif_db:
+    path: "{reference_cache_dir}/motifs/JASPAR2026_CORE_vertebrates_non-redundant_pfms_meme.txt"
+    url: https://jaspar.elixir.no/download/data/2026/CORE/JASPAR2026_CORE_vertebrates_non-redundant_pfms_meme.txt
+    unpack: none
+    sha256: ae4f77a17256c7b8b7b73402810c1ecf4fc411e9ad7832cdc87d586dee9a4a15
+  motif_db_jaspar:
+    path: "{reference_cache_dir}/motifs/JASPAR2026_CORE_vertebrates_non-redundant_pfms_jaspar.txt"
+    url: https://jaspar.elixir.no/download/data/2026/CORE/JASPAR2026_CORE_vertebrates_non-redundant_pfms_jaspar.txt
+    unpack: none
+    sha256: 4005b5449ba07d9b58495f51143186e7e3959efd0ad670770fbddf57bf941e8f
+  motif_db_meme:
+    path: "{reference_cache_dir}/motifs/JASPAR2026_CORE_vertebrates_non-redundant_pfms_meme.txt"
+    url: https://jaspar.elixir.no/download/data/2026/CORE/JASPAR2026_CORE_vertebrates_non-redundant_pfms_meme.txt
+    unpack: none
+    sha256: ae4f77a17256c7b8b7b73402810c1ecf4fc411e9ad7832cdc87d586dee9a4a15
+  motif_db_transfac:
+    path: "{reference_cache_dir}/motifs/JASPAR2026_CORE_vertebrates_non-redundant_pfms_transfac.txt"
+    url: https://jaspar.elixir.no/download/data/2026/CORE/JASPAR2026_CORE_vertebrates_non-redundant_pfms_transfac.txt
+    unpack: none
+    sha256: 4bb7efb6f82e9e5d1228d2cdd493f3c774fab73130b5bba90e3c0488255b99f5
+  # hg38 FIMO tree (must match benchmark_fimo_cache.default_root and Zenodo extract_to).
+  # Legacy names fimo_jaspar2026_1e-4 / jaspar2026_1e-4_new: check_reference_paths(repair).
+  fimo_root:
+    path: "{reference_cache_dir}/fimo_hg38_jaspar2026_1e-4"
+  # hg19 FIMO tree (empty until ensure_fimo(..., genome=hg19, fimo_root=...)).
+  fimo_root_hg19:
+    path: "{reference_cache_dir}/fimo_hg19_jaspar2026_1e-4"
+  # mm39 FIMO tree (empty until ensure_fimo(..., genome=mm39, fimo_root=...)).
+  fimo_root_mm39:
+    path: "{reference_cache_dir}/fimo_mm39_jaspar2026_1e-4"
+  # mm10 FIMO tree (empty until ensure_fimo(..., genome=mm10, fimo_root=...)).
+  fimo_root_mm10:
+    path: "{reference_cache_dir}/fimo_mm10_jaspar2026_1e-4"
+  # Flat CORE metadata TSV is not on the Elixir CORE pfms mirror (404). Regenerate from
+  # https://jaspar.elixir.no/download/database/JASPAR2026.sql.gz via
+  # benchmark/pipeline/scripts/export_jaspar_core_metadata.py, or ship in reference_bundle.
+  jaspar_metadata:
+    path: "{reference_cache_dir}/motifs/ultimate_metadata_table_CORE.tsv"
+    url: ""
+  # HINT rgtdata. Configuring the environment must download this tree
+  # (ensure_hint_rgtdata, fetch_genome on). A specific directory may be passed.
+  # After that job is submitted, its path is written here and HINT calls use it.
+  rgtdata: {filename: rgtdata, url: ""}
+  # chrom.sizes beside the shared hg38 FASTA, not a PRINT copy.
+  chrom_sizes:
+    path: "{reference_cache_dir}/genome/hg38.chrom.sizes"
+    url: https://hgdownload.soe.ucsc.edu/goldenPath/hg38/bigZips/hg38.chrom.sizes
+    unpack: none
+    sha256: e1d9152418038457a959e949d99c9caf7ae3e4f87cfbb4ffe7d8b9a54ba1202b
+  # mm39 (GRCm39) mouse — UCSC goldenPath/mm39/bigZips/
+  # https://hgdownload.soe.ucsc.edu/goldenPath/mm39/bigZips/
+  genome_fasta_mm39:
+    path: "{reference_cache_dir}/genome/mm39.fa"
+    url: https://hgdownload.soe.ucsc.edu/goldenPath/mm39/bigZips/mm39.fa.gz
+    unpack: gzip
+    sha256: e558d498b49ee50b2ae14262f65c55b0feae733e833d1f4f0da0c0b789fffe59
+  chrom_sizes_mm39:
+    path: "{reference_cache_dir}/genome/mm39.chrom.sizes"
+    url: https://hgdownload.soe.ucsc.edu/goldenPath/mm39/bigZips/mm39.chrom.sizes
+    unpack: none
+    sha256: acd0edeab2409fe5e112444846dd89c4f8873df1f8ee4ca616aed6cf75be2a05
+  # hg19 (GRCh37) — UCSC goldenPath/hg19/bigZips/
+  genome_fasta_hg19:
+    path: "{reference_cache_dir}/genome/hg19.fa"
+    url: https://hgdownload.soe.ucsc.edu/goldenPath/hg19/bigZips/hg19.fa.gz
+    unpack: gzip
+    sha256: 92b96d16b307d824f3b6b9dc63feb237a75226f82ca2166d51ecec039bee4449
+  chrom_sizes_hg19:
+    path: "{reference_cache_dir}/genome/hg19.chrom.sizes"
+    url: https://hgdownload.soe.ucsc.edu/goldenPath/hg19/bigZips/hg19.chrom.sizes
+    unpack: none
+    sha256: b404927655a4aada254ea94ad4da0c8901ed0737e67a0dcabedf673354b1f505
+  # mm10 (GRCm38) — UCSC goldenPath/mm10/bigZips/
+  genome_fasta_mm10:
+    path: "{reference_cache_dir}/genome/mm10.fa"
+    url: https://hgdownload.soe.ucsc.edu/goldenPath/mm10/bigZips/mm10.fa.gz
+    unpack: gzip
+    sha256: db16cb4633191754f1d9cc70e73d2a1f60d03fdf62bcf4902a31a4717a3d2de7
+  chrom_sizes_mm10:
+    path: "{reference_cache_dir}/genome/mm10.chrom.sizes"
+    url: https://hgdownload.soe.ucsc.edu/goldenPath/mm10/bigZips/mm10.chrom.sizes
+    unpack: none
+    sha256: 55463d59f400b2c8260d100f4b521800ee773fa9711fe3f6dad9c7887db2574f
+  # DNase2TF. build_peakseq_mapdir splits the shared FASTA here, then builds PeakSeq.
+  assemseqdir: {filename: hg38/chr, url: ""}
+  mapdir: {filename: peakseq_mappability/hg38, url: ""}
+  # ENCODE / Amemiya 2019 hg38 exclusion list (Boyle-Lab mirror bed.gz).
+  blacklist:
+    path: "{reference_cache_dir}/genome/hg38-blacklist.v2.bed"
+    url: https://github.com/Boyle-Lab/Blacklist/raw/master/lists/hg38-blacklist.v2.bed.gz
+    unpack: gzip
+    sha256: c92e763af17271446194991e71917ac220593a5a3d40a06667be24178ef08cf2
+  # mm39 exclusion (Boyle-Lab/Blacklist software on GRCm39; excluderanges package).
+  # Provenance: https://zenodo.org/records/21480958 → mm39.excluderanges.rds (md5 31fb783…).
+  blacklist_hg19:
+    path: "{reference_cache_dir}/genome/hg19-blacklist.v2.bed"
+    url: https://github.com/Boyle-Lab/Blacklist/raw/master/lists/hg19-blacklist.v2.bed.gz
+    unpack: gzip
+    sha256: 1f614b9c1c39a0ef8a7a16891dff4171aacdf8fc62835b6546559d4765a27edf
+  blacklist_mm39:
+    path: "{reference_cache_dir}/genome/mm39.excluderanges.bed"
+  blacklist_mm10:
+    path: "{reference_cache_dir}/genome/mm10-blacklist.v2.bed"
+    url: https://github.com/Boyle-Lab/Blacklist/raw/master/lists/mm10-blacklist.v2.bed.gz
+    unpack: gzip
+    sha256: 9638bbeb4be8d99ddf56f1b70700f6a9336ce7f54d87032bd262465ecf3bfac7
+  # ---------------------------------------------------------------------------
+  # TF lists
+  # ---------------------------------------------------------------------------
+  # Cell-line lists only. K562 and GM12878 ship in the repo. Any other
+  # cell line is built by ensure_cell_tf_list into the reference cache
+  # (ChIP column 4 intersect motif names). Do not use TRACE/tf_list.txt.
+  tf_list: ""
+  tf_list_by_cell_line:
+    K562: data/tf_lists/chip_k562.txt
+    GM12878: data/tf_lists/chip_gm12878.txt
+    # JASPAR CORE tax_id=10090 symbols — motif scope smoke; not ChIP∩FIMO curated.
+    mouse_jaspar: data/tf_lists/mouse_jaspar_core.txt
+  # Genome → JASPAR species TF lists (scope_mode=genome_species in plan_tf_scope).
+  tf_list_by_genome:
+    hg38: data/tf_lists/human_jaspar_core.txt
+    hg19: data/tf_lists/human_jaspar_core.txt
+    mm39: data/tf_lists/mouse_jaspar_core.txt
+    mm10: data/tf_lists/mouse_jaspar_core.txt
+  # JASPAR MA allowlist per cell line (pipeline [chip_motif] / motif_accessions.chip_*).
+  # Filters FIMO subdirs by accession folder name in motif + MPBS stages.
+  motif_accessions_by_cell_line:
+    K562: data/motif_lists/motif_accessions.chip_k562.txt
+    GM12878: data/motif_lists/motif_accessions.chip_gm12878.txt
+  # ChIP ground truth per cell line (col4 = TF symbol). Merged ENCODE TF unions used
+  # for benchmark evaluate (not raw ENCODE downloads). Publish on Zenodo, then set
+  # url + sha256; ensure_references(names=["chip_bed.K562", "chip_bed.GM12878"]).
+  chip_bed:
+    K562:
+      filename: chip_gt/K562_TF_chipseq.bed
+      url: ""
+      sha256: ""
+    GM12878:
+      filename: chip_gt/GM12878_TF_chipseq.bed
+      url: ""
+      sha256: ""
+  # Zenodo 23171650 checksum manifest (optional; also inside reference_set archives).
+  reference_set_manifest:
+    filename: reference_set/reference_set_MANIFEST.tsv
+    url: https://zenodo.org/records/23171650/files/reference_set_MANIFEST.tsv?download=1
+    sha256: 102d07c640cfa0c414d3e41d9c8c83bd03cee8ca4b4a1d35ca788cfc4e13d9f2
+  # scPrinter cache. Greenfield: bootstrap_scprinter_offline_cache. Top-up: ensure_scprinter_cache.
+  scprinter_data: {filename: scprinter_cache, url: ""}
+  summit_flank: ""
+  # LDSC / SuSiE refs — reuse kanghe LDSCore_file (same as pipeline config.global.toml).
+  ldsc_ref_root:
+    path: "{reference_cache_dir}/ldsc/LDSCore_file"
+  ld_reference_template:
+    path: "{reference_cache_dir}/ldsc/LDSCore_file/plink_files_GRCh38/1000G.EUR.hg38.{chr}"
+
+# Optional archive containing the directory references above. Publish this as a
+# GitHub Release or Zenodo asset, then set both fields. The MCP refuses non-HTTPS
+# URLs and verifies sha256 before extracting it into reference_cache_dir.
+reference_bundle:
+  url: ""
+  sha256: ""
+  # Link catalog for off-cluster bootstrap (copy url/sha256 into references.* when stable).
+  manifest: config/reference_bundle_manifest.yaml
+
+# ---------------------------------------------------------------------------
+# Benchmark datasets — the SAME inputs the published comparison was run on.
+#
+# This is what makes a new caller comparable rather than merely measured. An
+# AUPRC computed on different reads, different peaks, or a different ground truth
+# is not on the same axis as the existing numbers however carefully it was
+# computed. benchmark_caller() pins all three from here.
+#
+# EVERY DATASET IS PUBLIC ENCODE DATA, addressed by accession and permanent
+# ENCODE download URL. Users may add a local path in a site-specific config.
+#
+# ChIP ground-truth BEDs are staged via references.chip_bed (Zenodo HTTPS + sha256)
+# and ensure_references — same axis as the published AUPRC comparison. FIMO may
+# still be built locally or bundled separately. Until chip_bed url/sha256 are set,
+# list_benchmark_datasets reports scoring_possible=false rather than silent mismatch.
+# ---------------------------------------------------------------------------
+benchmark_datasets:
+  # Optional site overlay: `local:` skips fetch when the path exists on the execution host.
+  # profile: main (default) | scbenchmark | naked
+  K562_DNase:
+    profile: main
+    assay: DNase-seq
+    sample: K562
+    chip_bed: K562
+    bam:
+      accession: ENCFF257HEE
+      url: https://www.encodeproject.org/files/ENCFF257HEE/@@download/ENCFF257HEE.bam
+      md5: 3fadee5dae3506f27215940fccb728b8
+    peaks:
+      accession: ENCFF274YGF
+      url: https://www.encodeproject.org/files/ENCFF274YGF/@@download/ENCFF274YGF.bed.gz
+      md5: 9262ab2b89cd60d05deb831cdd6b509e
+  GM12878_DNase:
+    profile: main
+    assay: DNase-seq
+    sample: GM12878
+    chip_bed: GM12878
+    bam:
+      accession: ENCFF729UYK
+      url: https://www.encodeproject.org/files/ENCFF729UYK/@@download/ENCFF729UYK.bam
+      md5: 622bc1e169996ba8b5410e2e616c46fc
+    peaks:
+      accession: ENCFF759OLD
+      url: https://www.encodeproject.org/files/ENCFF759OLD/@@download/ENCFF759OLD.bed.gz
+      md5: 72e37cbf02fc8958a73a3b8fe20c8cf6
+  K562_ATAC:
+    profile: main
+    assay: ATAC-seq
+    sample: K562
+    chip_bed: K562
+    bam:
+      accession: ENCFF534DCE
+      url: https://www.encodeproject.org/files/ENCFF534DCE/@@download/ENCFF534DCE.bam
+      md5: 4bd9c1e48617afea2a2cf4834eed961b
+    peaks:
+      accession: ENCFF855PCP
+      url: https://www.encodeproject.org/files/ENCFF855PCP/@@download/ENCFF855PCP.bed.gz
+      md5: bee81b0efe50b144c24d2060a87aa843
+  GM12878_ATAC:
+    profile: main
+    assay: ATAC-seq
+    sample: GM12878
+    chip_bed: GM12878
+    bam:
+      accession: ENCFF415FEC
+      url: https://www.encodeproject.org/files/ENCFF415FEC/@@download/ENCFF415FEC.bam
+      md5: aca6bde5b395777573e7cf94a04c2024
+    peaks:
+      accession: ENCFF346CZA
+      url: https://www.encodeproject.org/files/ENCFF346CZA/@@download/ENCFF346CZA.bed.gz
+      md5: 2cf377c1abc07dc99d7b9767fa965792
+  # Cell-line scATAC (main matrix) — GEO fragments. The peaks accession below is the
+  # bulk ATAC ENCODE track (same file as K562_ATAC / GM12878_ATAC), not the
+  # benchmark caller peaks. Footprint runs use MACS2 on the pseudo-bulk BAM
+  # (peaks_source=macs2 / call_peaks=1). Do not pass these ENCODE peaks unless
+  # the user explicitly confirms peaks_source=supply.
+  K562_scATAC_1:
+    profile: scATAC
+    assay: scATAC
+    sample: K562
+    chip_bed: K562
+    geo: GSM8780558
+    gse: GSE288996
+    peaks:
+      accession: ENCFF855PCP
+      url: https://www.encodeproject.org/files/ENCFF855PCP/@@download/ENCFF855PCP.bed.gz
+      md5: bee81b0efe50b144c24d2060a87aa843
+    fragments:
+      accession: GSM8780558_K562_DMSO_ATAC_1_atac_fragments.tsv.gz
+      url: https://ftp.ncbi.nlm.nih.gov/geo/samples/GSM8780nnn/GSM8780558/suppl/GSM8780558_K562_DMSO_ATAC_1_atac_fragments.tsv.gz
+    barcodes:
+      accession: GSM8780558_K562_DMSO_ATAC_1_barcodes.tsv.gz
+      url: https://ftp.ncbi.nlm.nih.gov/geo/samples/GSM8780nnn/GSM8780558/suppl/GSM8780558_K562_DMSO_ATAC_1_barcodes.tsv.gz
+  GM12878_scATAC:
+    profile: scATAC
+    assay: scATAC
+    sample: GM12878
+    chip_bed: GM12878
+    geo: GSM4156592
+    gse: GSE140203
+    post_process: liftover_shareseq_fragments_hg38
+    peaks:
+      accession: ENCFF346CZA
+      url: https://www.encodeproject.org/files/ENCFF346CZA/@@download/ENCFF346CZA.bed.gz
+      md5: 2cf377c1abc07dc99d7b9767fa965792
+    fragments:
+      accession: GSM4156592_GM12878.rep3.atac.fragments.bed.gz
+      url: https://ftp.ncbi.nlm.nih.gov/geo/samples/GSM4156nnn/GSM4156592/suppl/GSM4156592_GM12878.rep3.atac.fragments.bed.gz
+    barcodes:
+      accession: GSM4156592_GM12878.rep3.barcodes.txt.gz
+      url: https://ftp.ncbi.nlm.nih.gov/geo/samples/GSM4156nnn/GSM4156592/suppl/GSM4156592_GM12878.rep3.barcodes.txt.gz
+  # FOODIE bulk deaminase (ACCESS) — paired FASTQ from http://foodie.sunneyxielab.org (PNAS 2024).
+  # After deaminase_prep, bam lives under foodie_dir. Peaks: MACS2 on deaminase BAM (see peaks_plan / ACCESS-ATAC gate).
+  K562_deaminase:
+    profile: deaminase
+    assay: deaminase
+    sample: K562
+    chip_bed: K562
+    source_portal: http://foodie.sunneyxielab.org
+    obtain_note: Download bulk K562/GM12878 paired FASTQ from the FOODIE web server; then run_deaminase_prep.
+    fastq_r1:
+      accession: K562_fresh_R1
+      url: https://foodie.sunneyxielab.org/data/human/raw/cell_line/K562_fresh_R1.fastq.gz
+      expected_bytes: 28519510485
+    fastq_r2:
+      accession: K562_fresh_R2
+      url: https://foodie.sunneyxielab.org/data/human/raw/cell_line/K562_fresh_R2.fastq.gz
+      expected_bytes: 29211417644
+  GM12878_deaminase:
+    profile: deaminase
+    assay: deaminase
+    sample: GM12878
+    chip_bed: GM12878
+    source_portal: http://foodie.sunneyxielab.org
+    obtain_note: Download bulk K562/GM12878 paired FASTQ from the FOODIE web server; then run_deaminase_prep.
+    fastq_r1:
+      accession: GM12878_fresh_R1
+      url: https://foodie.sunneyxielab.org/data/human/raw/cell_line/GM12878_fresh.R1.fastq.gz
+      expected_bytes: 35951512014
+    fastq_r2:
+      accession: GM12878_fresh_R2
+      url: https://foodie.sunneyxielab.org/data/human/raw/cell_line/GM12878_fresh.R2.fastq.gz
+      expected_bytes: 38211315575
+  # BMMC scATAC fragment libraries (Zenodo 6383269) — input to scatac_pseudobulk before pe_bulk BAMs.
+  scbenchmark_BM_CD34_Rep1:
+    profile: scbenchmark
+    assay: scATAC
+    sample: BM_CD34_Rep1
+    geo: GSM6005303
+    fragments:
+      accession: BM_CD34_Rep1_atac_fragments.tsv.gz
+      url: https://zenodo.org/records/6383269/files/BM_CD34_Rep1_atac_fragments.tsv.gz?download=1
+  scbenchmark_BM_CD34_Rep2:
+    profile: scbenchmark
+    assay: scATAC
+    sample: BM_CD34_Rep2
+    geo: GSM6005305
+    fragments:
+      accession: BM_CD34_Rep2_atac_fragments.tsv.gz
+      url: https://zenodo.org/records/6383269/files/BM_CD34_Rep2_atac_fragments.tsv.gz?download=1
+  scbenchmark_BM_Tcelldep_Rep1:
+    profile: scbenchmark
+    assay: scATAC
+    sample: BM_Tcelldep_Rep1
+    geo: GSM6005307
+    fragments:
+      accession: BM_Tcelldep_Rep1_atac_fragments.tsv.gz
+      url: https://zenodo.org/records/6383269/files/BM_Tcelldep_Rep1_atac_fragments.tsv.gz?download=1
+  scbenchmark_BM_Tcelldep_Rep2:
+    profile: scbenchmark
+    assay: scATAC
+    sample: BM_Tcelldep_Rep2
+    geo: GSM6005309
+    fragments:
+      accession: BM_Tcelldep_Rep2_atac_fragments.tsv.gz
+      url: https://zenodo.org/records/6383269/files/BM_Tcelldep_Rep2_atac_fragments.tsv.gz?download=1
+  # Naked-DNA controls (SRA/GEO). `bam.url` is raw FASTQ (align to hg38 for sorted BAM).
+  # Peaks default to matching K562 ENCODE peak sets (same as pipeline *_K562peaks variants).
+  naked_SRR1565781_DNase:
+    profile: naked
+    assay: DNase-seq
+    sample: naked_SRR1565781_DNase
+    chip_bed: K562
+    bam:
+      accession: SRR1565781
+      url: http://ftp.sra.ebi.ac.uk/vol1/fastq/SRR156/001/SRR1565781/SRR1565781.fastq.gz
+      md5: 664f68aa723a29f4f35869f380511a08
+    peaks:
+      accession: ENCFF274YGF
+      url: https://www.encodeproject.org/files/ENCFF274YGF/@@download/ENCFF274YGF.bed.gz
+      md5: 9262ab2b89cd60d05deb831cdd6b509e
+  naked_SRR1565782_DNase:
+    profile: naked
+    assay: DNase-seq
+    sample: naked_SRR1565782_DNase
+    chip_bed: K562
+    bam:
+      accession: SRR1565782
+      url: http://ftp.sra.ebi.ac.uk/vol1/fastq/SRR156/002/SRR1565782/SRR1565782.fastq.gz
+      md5: 495daa1bf2fd52c1dbeaf28971aa8254
+    peaks:
+      accession: ENCFF274YGF
+      url: https://www.encodeproject.org/files/ENCFF274YGF/@@download/ENCFF274YGF.bed.gz
+      md5: 9262ab2b89cd60d05deb831cdd6b509e
+  naked_SRR072187_ATAC:
+    profile: naked
+    assay: ATAC-seq
+    sample: naked_SRR072187_ATAC
+    chip_bed: K562
+    bam:
+      accession: SRR072187_1
+      url: http://ftp.sra.ebi.ac.uk/vol1/fastq/SRR072/SRR072187/SRR072187_1.fastq.gz
+      md5: d1fb4c0ed3890a9bdbb5f0d4f5adc229
+    bam_r2:
+      accession: SRR072187_2
+      url: http://ftp.sra.ebi.ac.uk/vol1/fastq/SRR072/SRR072187/SRR072187_2.fastq.gz
+      md5: 99e5478bd0eb017d39cd3e179b996d93
+    peaks:
+      accession: ENCFF855PCP
+      url: https://www.encodeproject.org/files/ENCFF855PCP/@@download/ENCFF855PCP.bed.gz
+      md5: bee81b0efe50b144c24d2060a87aa843
+
+# scbenchmark (BMMC pe_bulk): built from Zenodo fragments via pipeline scatac_pseudobulk.
+# Runtime layout after prep: {pe_bulk_root}/{replicate}/{celltype}/pseudo_bulk.paired.bam
+#                            {pe_bulk_root}/{replicate}/{celltype}/peaks_call/{celltype}_peaks.narrowPeak
+benchmark_scbenchmark:
+  pe_bulk_root: ""
+  assay: ATAC-seq
+  source_zenodo: https://zenodo.org/records/6383269
+  source_replicates:
+    BM_CD34_Rep1:
+      geo: GSM6005303
+      fragments_url: https://zenodo.org/records/6383269/files/BM_CD34_Rep1_atac_fragments.tsv.gz?download=1
+    BM_CD34_Rep2:
+      geo: GSM6005305
+      fragments_url: https://zenodo.org/records/6383269/files/BM_CD34_Rep2_atac_fragments.tsv.gz?download=1
+    BM_Tcelldep_Rep1:
+      geo: GSM6005307
+      fragments_url: https://zenodo.org/records/6383269/files/BM_Tcelldep_Rep1_atac_fragments.tsv.gz?download=1
+    BM_Tcelldep_Rep2:
+      geo: GSM6005309
+      fragments_url: https://zenodo.org/records/6383269/files/BM_Tcelldep_Rep2_atac_fragments.tsv.gz?download=1
+  replicates:
+    BM_CD34_Rep1: [CLP, Ery, HMP, HSC, MEP, Mono, cDC, pDC]
+    BM_CD34_Rep2: [CLP, Ery, HMP, HSC, MEP, Mono, cDC, pDC]
+    BM_Tcelldep_Rep1: [BcellPre, DC, Ery, EryPre, HSPC, MEP, Mono, Mono2, MonoPre, MyeloidPre]
+    BM_Tcelldep_Rep2: [BcellPre, DC, Ery, EryPre, HSPC, MEP, Mono, Mono2, MonoPre, MyeloidPre]
+
+# Cache for fetch_benchmark_data (ENCODE @@download URLs).
+benchmark_data_dir: "{runs_root}/benchmark_data"
+# fetch_benchmark_data: verify md5/checksum fields on bam/peaks/bam_r2; gunzip peaks .bed.gz → .bed
+benchmark_fetch:
+  verify_md5: true
+  decompress_peaks: true
+
+# Vuckovic Cell 2020 blood-trait GWAS (BMMC LDSC / g-chromVAR). Official per-trait
+# downloads: GWAS Catalog study pages in config/gwas_vuckovic_traits.yaml (N = 408112).
+# MCP tool: list_vuckovic_gwas_traits().
+benchmark_gwas:
+  discovery_n: 408112
+  traits_manifest: config/gwas_vuckovic_traits.yaml
+  # Optional absolute path to BM_sc_data/gwas_trait_validation (sumstats/*_subset.txt).
+  # Empty: auto-detect from workspace benchmark/BM_sc_data/… or manifest pipeline_staging.
+  gwas_validation_root: ""
+  # LDSC annotation flank: 0 = fps0 (caller core interval). Set 50 for legacy fps50 comparison.
+  extend_bp: 0
+  # Optional Zenodo tar of pipeline hg38 *_subset.txt (20 files); empty until published.
+  processed_sumstats_bundle:
+    url: ""
+    sha256: ""
+
+# Ground-truth bundle for scoring — reuse staged FIMO / TF list paths.
+benchmark_ground_truth:
+  # Optional single Zenodo tar of chip_gt/ (+ fimo snippets). Prefer per-file
+  # references.chip_bed.*.url once the record is published.
+  url: ""
+  sha256: ""
+  chip_bed_dir: ""
+  # Defaults to references.fimo_root when empty.
+  fimo_root_dir: ""
+  tf_list_file: ""
+  tf_list_file_note: "Use references.tf_list_by_cell_line, or ensure_cell_tf_list. Not TRACE."
+
+# hg38 JASPAR2026 FIMO sorted BED6 cache — Zenodo 10.5281/zenodo.23171620 (restricted, ~7.5 GiB).
+# Alternative: ensure_fimo (genome scan, Slurm) — see fimo_plan.recompute_options.
+benchmark_fimo_cache:
+  doi: 10.5281/zenodo.23171620
+  source_zenodo: https://zenodo.org/records/23171620
+  access: restricted
+  zenodo_token_env: FOOTPRINT_ZENODO_TOKEN_23171620
+  default_root: "{reference_cache_dir}/fimo_hg38_jaspar2026_1e-4"
+  archives:
+    hg38_sorted_bed6:
+      file: hg38_JASPAR2026_FIMO_1e-4_sorted_bed6_cache.tar.gz
+      url: https://zenodo.org/records/23171620/files/hg38_JASPAR2026_FIMO_1e-4_sorted_bed6_cache.tar.gz?download=1
+      md5: e7b960f962987f3e70378aee7e12a97b
+      sha256: ""
+      extract_to: "{reference_cache_dir}/fimo_hg38_jaspar2026_1e-4"
+    supplement:
+      file: FIMO_scan_supplement.tar.gz
+      url: https://zenodo.org/records/23171620/files/FIMO_scan_supplement.tar.gz?download=1
+      md5: 3fd5279375770145765046e62dc223a6
+      sha256: ""
+      extract_to: "{reference_cache_dir}/fimo_hg38_jaspar2026_1e-4"
+
+# ENCODE TF ChIP union BEDs (col4 = TF) — Zenodo 10.5281/zenodo.23060054 (restricted).
+# Plan/stage via stage_benchmark_chip_unions + import_chip_union_beds (not at evaluate).
+benchmark_chip_unions:
+  doi: 10.5281/zenodo.23060054
+  source_zenodo: https://zenodo.org/records/23060054
+  access: restricted
+  zenodo_token_env: FOOTPRINT_ZENODO_TOKEN_23060054
+  archives:
+    k562:
+      file: K562_ENCODE_TF_ChIP_peaks.tar.gz
+      url: https://zenodo.org/records/23060054/files/K562_ENCODE_TF_ChIP_peaks.tar.gz?download=1
+      extract_to: "{reference_cache_dir}/chip_gt/_zenodo_staging/k562"
+      bed_relpath: K562_narrowPeak/K562_TF_chipseq.bed
+    gm12878:
+      file: GM12878_ENCODE_TF_ChIP_peaks.tar.gz
+      url: https://zenodo.org/records/23060054/files/GM12878_ENCODE_TF_ChIP_peaks.tar.gz?download=1
+      extract_to: "{reference_cache_dir}/chip_gt/_zenodo_staging/gm12878"
+      bed_relpath: GM12878_narrowPeak/GM12878_TF_chipseq.bed
+
+# FIMO∩ChIP Reference Set ground truth (global + per-TF bound labels for evaluate / MPBS).
+# Zenodo DOI 10.5281/zenodo.23171650 — record is restricted until public release;
+# unauthenticated file GET returns 302 → login. On the execution host set
+# FOOTPRINT_ZENODO_TOKEN_23171650 (or FOOTPRINT_ZENODO_ACCESS_TOKEN) before
+# install_reference_bundle(url=...) / reference_cache fetches.
+benchmark_reference_set:
+  doi: 10.5281/zenodo.23171650
+  source_zenodo: https://zenodo.org/records/23171650
+  access: restricted
+  zenodo_token_env: FOOTPRINT_ZENODO_TOKEN_23171650
+  staging_dir: "{reference_cache_dir}/reference_set"
+  evaluate_cache_root: "{reference_cache_dir}/reference_set/evaluate_gt"
+  related_deposits:
+    chip_unions: https://doi.org/10.5281/zenodo.23060054
+    fimo_sorted_bed6: https://doi.org/10.5281/zenodo.23171620
+  archives:
+    tf_lists:
+      file: reference_set_TF_lists.tar.gz
+      url: https://zenodo.org/records/23171650/files/reference_set_TF_lists.tar.gz?download=1
+      md5: c5996c717389d868e8b5d4cd662270e4
+      sha256: 23e758585f3fd6d6b4dc58370b99a27b1a2230a6cffbe77bf61100498e073ab6
+      extract_to: reference_set
+      obtain: install_reference_bundle
+    global_merged:
+      file: reference_set_global_merged.tar.gz
+      url: https://zenodo.org/records/23171650/files/reference_set_global_merged.tar.gz?download=1
+      md5: ac0be775e51d3ae437adc46b1ad1b1a6
+      sha256: 5bf1f520bf9bb8516e7dbf8719a09a071f550994d764407ce98bbac28fa987fe
+      extract_to: reference_set
+      obtain: install_reference_bundle
+    per_tf_k562:
+      file: reference_set_per_TF_K562.tar.gz
+      url: https://zenodo.org/records/23171650/files/reference_set_per_TF_K562.tar.gz?download=1
+      md5: fd631d062f5d8a5d07f82c384f8fea4a
+      sha256: ""
+      extract_to: reference_set/per_TF_K562
+      obtain: install_reference_bundle
+    per_tf_gm12878:
+      file: reference_set_per_TF_GM12878.tar.gz
+      url: https://zenodo.org/records/23171650/files/reference_set_per_TF_GM12878.tar.gz?download=1
+      md5: 160d98dde4dd0aefa3b23b5a1c25f5f0
+      sha256: ""
+      extract_to: reference_set/per_TF_GM12878
+      obtain: install_reference_bundle
+    manifest:
+      file: reference_set_MANIFEST.tsv
+      url: https://zenodo.org/records/23171650/files/reference_set_MANIFEST.tsv?download=1
+      md5: b7b1a363287e27870545516777a81ff2
+      sha256: 102d07c640cfa0c414d3e41d9c8c83bd03cee8ca4b4a1d35ca788cfc4e13d9f2
+      filename: reference_set/reference_set_MANIFEST.tsv
+      obtain: ensure_references
+
+paths:
+  # Managed references are downloaded on the execution host. Keeping them under
+  # runs_root makes the cache visible wherever run outputs are visible, including
+  # remote compute nodes. An explicit absolute site path is also accepted.
+  # Needs tens–hundreds of GB if ensure_references pulls genome/motifs/FIMO/LDSC;
+  # do not put this under a small home-directory quota.
+  reference_cache_dir: "{runs_root}/resources"
+  # Empty until the user names an absolute directory on this machine or the
+  # execution host. plan_workdir writes that path into this conversation's
+  # config file (~/.cache/yeti-mcp/configs, or YETI_HOST_CONFIG_DIR). A relative
+  # path that resolves inside this checkout is refused. FOOTPRINT_MCP_RUNS_ROOT
+  # may set an absolute path at process start.
+  runs_root: ""
+  pipeline_runs_root: "{runs_root}/runs/pipeline"
+  # Benchmark/pipeline on the execution host. Empty → pipeline_repo_staged (bundled sync).
+  pipeline_repo: ""
+  pipeline_repo_staged: "{runs_root}/methods/pipeline"
+  pipeline_git_url: ""
+  # Prep: parity (MCP drivers ≡ shipped reference chain) | pipeline_gitlab (legacy only)
+  benchmark_prep_backend: parity
+  # benchmark_caller backend: independent (registry drivers, default) | pipeline (explicit checkout runner)
+  benchmark_runner_backend: independent
+  # Staged repo drivers/ on the exec host (bind source). Empty → sibling of runs_root.
+  drivers_dir: "{runs_root}/methods/drivers"
+  # Paper figure scripts: the benchmark repo's analysis/ tree on the execution host.
+  # Read by plot_method_overview / plot_accuracy_robustness_scalability / plot_gwas_enrichment, which
+  # run those scripts unchanged inside the biotools image (matplotlib + numpy only).
+  # Empty → those three tools refuse with a one-line setup hint.
+  # Override: FOOTPRINT_MCP_ANALYSIS_ROOT.
+  analysis_root: ""
+  registry: registry/tools.yaml
+  # Benchmark metrics that drive recommendations (placeholder until real results land).
+  benchmark_results: data/benchmark_results.json
+  benchmark_results_remote: ""

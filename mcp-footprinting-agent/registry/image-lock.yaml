@@ -1,0 +1,190 @@
+schema_version: 1
+mirror: docker.1ms.run
+platform: linux/amd64
+note: image_digest is the pinned linux/amd64 manifest. The mirror is only the first download hop.
+# bytes is the compressed config plus layers for that image_digest.
+images:
+  access_atac:
+    repository: docker.io/yetifootprint/access-atac
+    tag: latest
+    index_digest: sha256:21b7c719fb59268a960a76237af4e08dfa47225a2c907d62dd8533248cf256dc
+    image_digest: sha256:698d7b2223292312e842f7a65e915972ccc3cc95c5aa33794c1ad545661d1094
+    bytes: 309184820
+    tar: access_atac.tar
+    sif: access_atac.sif
+  bindnase:
+    repository: docker.io/yetifootprint/bindnase
+    tag: latest
+    index_digest: sha256:dc816d1d31f0c50d782b50ad94b083346c0c1c33e2f60b8d5b98239a0bb60289
+    image_digest: sha256:df5e17b248187e811224a4d3b092631c8706cbc4d7565809540c1c7fd7586041
+    bytes: 401662714
+    tar: bindnase.tar
+    sif: bindnase.sif
+  biotools:
+    repository: docker.io/yetifootprint/biotools
+    tag: latest
+    index_digest: sha256:6c5ff8825337d38cb47a5dc75eac8a56459c0267383dffc4b76600211cca32f1
+    image_digest: sha256:6c5ff8825337d38cb47a5dc75eac8a56459c0267383dffc4b76600211cca32f1
+    bytes: 2007544710
+    tar: biotools.tar
+    sif: biotools.sif
+  centipede:
+    repository: docker.io/yetifootprint/centipede
+    tag: latest
+    index_digest: sha256:b1eec625b6edcfe710e4ca90d9840c0e4e49c37cee403f1a2b5b1fb3e577433c
+    image_digest: sha256:12dff47d4d8a208511b0d91b0e5c97b88593847ec6eab4c4fd041737505cc23a
+    bytes: 2098683471
+    tar: centipede.tar
+    sif: centipede.sif
+  chrombpnet:
+    repository: docker.io/yetifootprint/chrombpnet
+    tag: latest
+    index_digest: sha256:f0e513503af7bee08da0daec1582597d27b2508507dcff22a31e9d73f97b9683
+    image_digest: sha256:14f9e085fcba3d7f6144bff98ffc1430f4802e7283fe10e7c3eeb9251eaecb00
+    bytes: 5335579532
+    tar: chrombpnet.tar
+    sif: chrombpnet.sif
+  dnase2tf:
+    repository: docker.io/yetifootprint/dnase2tf
+    tag: latest
+    index_digest: sha256:c306164fe981e9037459f892b83fa370b398f7a8816e3a9634670dacb52cddb0
+    image_digest: sha256:adf061571c64272ad445afc2a88d4ebfabe747e3d676f16ad99913722aae3fa3
+    bytes: 2131725886
+    tar: dnase2tf.tar
+    sif: dnase2tf.sif
+  finemap:
+    repository: docker.io/yetifootprint/finemap
+    tag: latest
+    index_digest: sha256:5209ce49f8acf350e87a6f2bdcce5a9f5dd641a148177fab8b00214ad99aaadb
+    image_digest: sha256:fa636ee6e02cb1fa4d74b87624965ff0e09dd7da4eba8de8e761729e8a6a62ef
+    bytes: 5530769912
+    tar: finemap.tar
+    sif: finemap.sif
+  finemo:
+    repository: docker.io/yetifootprint/finemo
+    tag: latest
+    index_digest: sha256:5209ce49f8acf350e87a6f2bdcce5a9f5dd641a148177fab8b00214ad99aaadb
+    image_digest: sha256:fa636ee6e02cb1fa4d74b87624965ff0e09dd7da4eba8de8e761729e8a6a62ef
+    bytes: 5530769912
+    tar: finemo.tar
+    sif: finemo.sif
+  flr:
+    repository: docker.io/yetifootprint/flr
+    tag: latest
+    index_digest: sha256:084b23b683f5dd52249ebf34611d87619044d376a4e1f886864004ed30f28039
+    image_digest: sha256:db1a266a8b57d9fd346a89de2b4c0432a1f5be11a7ed894a5d2200a6fded0ee5
+    bytes: 2854545457
+    tar: flr.tar
+    sif: flr.sif
+  footprint_tools:
+    repository: docker.io/yetifootprint/footprint-tools
+    tag: latest
+    index_digest: sha256:ef80d19d818a8a398c1b956c80a5d56a0491c66701c52aec4ccac051914657f4
+    image_digest: sha256:edbedb95a40544b073b5a5fc2faa4a1ce0b9eb49639c1a7eca78777f557f0490
+    bytes: 390782934
+    tar: footprint_tools.tar
+    sif: footprint_tools.sif
+  hint:
+    repository: docker.io/yetifootprint/hint
+    tag: latest
+    index_digest: sha256:3058612601b626fb1669d0970da797f8361015720836aa8d07bcb4da29022aa2
+    image_digest: sha256:e8e44d38354f06b02d30cb2f20ad1db6b2a61e2ae7557a404c882edd97e30f1b
+    bytes: 855244686
+    tar: hint.tar
+    sif: hint.sif
+  millipede:
+    repository: docker.io/yetifootprint/millipede
+    tag: latest
+    index_digest: sha256:9fd0c0ae4ce4514a6f3664bb92054e17ab2caae886ffa7b6a6cc99ea2f4ce35f
+    image_digest: sha256:64ddd74effd94f20d7d9df0381ace3983a60048a664c1de351a0a57ebcb2e57d
+    bytes: 782601531
+    tar: millipede.tar
+    sif: millipede.sif
+  mltools:
+    repository: docker.io/yetifootprint/mltools
+    tag: latest
+    index_digest: sha256:c24880d9bbd94b27836ff988e0991319feee5b9e376b8f60d15f45135d2eec75
+    image_digest: sha256:466f1af81cc1e9eb20d12482d904c72a630739d4aad1ffb72b1d5e9cab961b70
+    bytes: 540855422
+    tar: mltools.tar
+    sif: mltools.sif
+  mscentipede:
+    repository: docker.io/yetifootprint/mscentipede
+    tag: latest
+    index_digest: sha256:9c592da4c612193510f7156b36d3476f1e4695ee8870eaf00ac8c3c94d7e3ad7
+    image_digest: sha256:53644c9b60b947eb08dd68a0f8c55a348236d45bc2230ad26bcba79680a9fb7f
+    bytes: 609787765
+    tar: mscentipede.tar
+    sif: mscentipede.sif
+  mscentipede_maxiter:
+    repository: docker.io/yetifootprint/mscentipede-maxiter
+    tag: latest
+    index_digest: sha256:9c592da4c612193510f7156b36d3476f1e4695ee8870eaf00ac8c3c94d7e3ad7
+    image_digest: sha256:53644c9b60b947eb08dd68a0f8c55a348236d45bc2230ad26bcba79680a9fb7f
+    bytes: 609787765
+    tar: mscentipede_maxiter.tar
+    sif: mscentipede_maxiter.sif
+  neph:
+    repository: docker.io/yetifootprint/neph
+    tag: latest
+    index_digest: sha256:0f0a33ee7f51b300b8d8ca490e2db3bf89ca334c8ce581776df375ec900b037f
+    image_digest: sha256:1684d9e278827ad7f928fde419b5b58e5b8d940222287b8ca3b7b3b8234d606d
+    bytes: 251860892
+    tar: neph.tar
+    sif: neph.sif
+  piq:
+    repository: docker.io/yetifootprint/piq
+    tag: latest
+    index_digest: sha256:e946cd16433e4bd10d0811b210edc7d725b6a19d727c98e416aa0c2f4fb7fc9e
+    image_digest: sha256:df3305b34786b02f726bd219080ae86f7ed99e6a23dd24951c80e7fb07b60e61
+    bytes: 2075527263
+    tar: piq.tar
+    sif: piq.sif
+  romulus:
+    repository: docker.io/yetifootprint/romulus
+    tag: latest
+    index_digest: sha256:656585e8570d177e1bac0ef821573713dbae0f41fa2bc3d7a5d8713d1515e2f4
+    image_digest: sha256:d2d72ee6144830c17a1b819d748ce8b193dc977a0ddc8d4517a8f50410ab1cc0
+    bytes: 791724878
+    tar: romulus.tar
+    sif: romulus.sif
+  scprinter:
+    repository: docker.io/yetifootprint/scprinter
+    tag: latest
+    index_digest: sha256:c64b0bf5be54702d5c1b04fba2103a8581894ba6db5739453a5dce376f3acd1a
+    image_digest: sha256:37dd39e57bf315760097aa2d6b754ea911d017958bbee80180ba319f5dbad5ef
+    bytes: 12013838475
+    tar: scprinter.tar
+    sif: scprinter.sif
+  tobias:
+    repository: docker.io/yetifootprint/tobias
+    tag: latest
+    index_digest: sha256:2c83885adc6a5c01a25c888ec494ca51512553754c140afe384418beee867fca
+    image_digest: sha256:c4de0e011860d7d4325b21fc1252a17bee36aa553764c68cd8fa7d88ebb92b24
+    bytes: 4757665432
+    tar: tobias.tar
+    sif: tobias.sif
+  trace:
+    repository: docker.io/yetifootprint/trace
+    tag: latest
+    index_digest: sha256:54d207afa9a314a700d03e4a6e260bc469c3b48c89d473349ea8183160133480
+    image_digest: sha256:a8b2b41fbc5ec18cbd2ea45fd13484e473bc598a78c76803b42c1e728d60223c
+    bytes: 1338295000
+    tar: trace.tar
+    sif: trace.sif
+  tracebind:
+    repository: docker.io/yetifootprint/tracebind
+    tag: latest
+    index_digest: sha256:291f605a80c1c1a17c4b745bf784cc3c6237598c2bb32b3ddd6d9d7d3f6a6c96
+    image_digest: sha256:a2d1444d562b5adbc239826a536b766900557cc25f2b640d9cffca9ab5547c68
+    bytes: 3444163952
+    tar: tracebind.tar
+    sif: tracebind.sif
+  wellington:
+    repository: docker.io/yetifootprint/wellington
+    tag: latest
+    index_digest: sha256:9822ef2198b15fec8ef9b9c4a3e68f52fc1a534082ceb028dd42d42e7c563bcd
+    image_digest: sha256:31184f6da67928b81c8219456b0a49327524fb65a11b9d938acb74755919855e
+    bytes: 501466537
+    tar: wellington.tar
+    sif: wellington.sif

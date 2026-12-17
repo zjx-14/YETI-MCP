@@ -1,0 +1,6 @@
+# Direct dependency lock for the footprint MCP interpreter.
+# mcp==2.3.0 and PyYAML==6.0.3. Transitive SDK packages (mcp-types,
+# httpx2, opentelemetry-api) install with mcp and are not direct pins.
+# A running process fail-closes when these versions or this file change.
+mcp==2.3.0
+PyYAML==6.0.3

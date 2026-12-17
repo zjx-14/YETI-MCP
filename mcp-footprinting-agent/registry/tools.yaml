@@ -1,0 +1,663 @@
+# Self-contained footprint-caller registry.
+#
+# Each entry fully describes ONE caller: its container image(s) AND the exact
+# command(s) to run inside them. The MCP renders these templates and runs them —
+# it does NOT depend on any external pipeline. To add/fix a tool, edit this file.
+#
+# IMPORTANT: the executables named in `commands` (e.g. wellington_footprints.py,
+# rgt-hint, TOBIAS, chrombpnet, Rscript /opt/.../x.R) are provided BY THE CONTAINER
+# IMAGE — they are NOT files in this repo. The MCP only renders the command string
+# and runs it via `apptainer exec <img> bash -lc '<command>'` (or `docker run`).
+# If your published image exposes a command under a different name/path, edit the
+# `commands:` line here; do not add scripts to this directory.
+#
+# ---- Recommendation fields (used by recommend_caller) ----
+#   task, assays, strategy, compute, in_ranking, maturity, notes, caveats
+#
+# ---- Execution fields (used to actually run the tool) ----
+#   container:
+#     apptainer:
+#       sif:  local .sif filename (resolved under execution.containers_dir) or abs path
+#       pull: ref to fetch the .sif when missing — e.g. docker://ghcr.io/ORG/img:tag
+#             or an https URL to a .sif (pulled on the submit host; compute nodes have no net)
+#     docker:
+#       image: pullable docker ref, e.g. ghcr.io/ORG/img:tag
+#   inputs:
+#     required: keys that MUST be provided (bam, peaks, motifs, chip_bed, tf, ...)
+#     optional: keys that may be provided
+#   outputs:
+#     footprints: template path to the primary BED (relative to {outdir})
+#   commands: ordered shell templates run INSIDE the container. Placeholders:
+#     {bam} {peaks} {outdir} {threads} {genome} {genome_fasta} {motif_db}
+#     {chip_bed} {tf} {sample}
+#   command_status: verified | ported | template
+#     ported   = faithfully copied/adapted from the validated HPC pipeline (e.g. PIQ)
+#     template = plausible placeholder; adjust to YOUR published image before trusting
+#
+# ---- every caller is paired with biotools ----
+# The first step of every BAM-consuming caller runs _lib/run_prepare_inputs.sh in
+# the biotools image: BAM index, FASTA index, and MACS2 peaks when none are given.
+#
+# This is not per-caller tuning. Caller images carry their own tool and little
+# else — the centipede image has no samtools, access_atac has neither samtools nor
+# macs2 — and which one is missing what is not worth tracking. Upstream pairs each
+# pipeline with bio_sif for the same reason. Pairing universally removes the whole
+# class of problem, and costs one cheap container start.
+#
+# It matters because the failure depends on INPUT STATE, not on the caller: a
+# pre-indexed BAM with explicit peaks hides it completely, which is why several
+# callers passed testing and would still have failed on a fresh BAM.
+
+# ---- input normalisation, and how it reaches the caller ----
+# run_prepare_inputs.sh also runs _lib/normalize_inputs.py, which converts CRAM,
+# SAM (plain or gzipped) and CellRanger fragments.tsv.gz into a coordinate-sorted
+# indexed BAM, and any interval file — narrowPeak, broadPeak, gappedPeak, BED3+,
+# tab/comma/space separated, gzip/bzip2/xz compressed — into canonical 10-column
+# narrowPeak. It then reconciles chromosome naming between them.
+#
+# That last step is the one worth understanding. A chr1-vs-1 mismatch raises NO
+# error anywhere: every region fetch simply returns nothing and the run reports
+# zero footprints as though that were the finding. Where a prefix fix cannot
+# repair the mismatch it exits 3 rather than let that happen.
+#
+# THE TEMPLATES BELOW STILL SAY {bam} AND {peaks}, and that is deliberate: the
+# registry is rendered ONCE, before any step runs, so it cannot name a file that
+# step 1 has not created yet. Step 1 writes pointer files (bam.path, peaks.path,
+# reference.path, pre_shifted.path) into {outdir} and every driver sources
+# _lib/resolve_inputs.sh to pick them up. Without that the CRAM would be converted
+# faithfully and then ignored.
+#
+# ---- the last step of every caller is finalize_outputs.py ----
+# It inverts any chromosome rename applied to the inputs, so results come back in
+# the naming the user supplied rather than whichever one the BAM happened to use;
+# validates footprints.bed (QC: count, width, format → footprints.summary.json qc);
+# exits 3 on qc fail; and records what column 5 MEANS for that caller. No
+# two agree — Wellington's score is stronger when more negative, DNase2TF's is a
+# p-value, and footprint-tools has no score column at all — so the semantics
+# travel with the results instead of being assumed by whoever reads them.
+
+# ---- {chroms}: partial-genome subset in shared prepare_inputs ----
+# Every BAM-consuming caller runs run_prepare_inputs.sh first. Pass chroms via
+# prepare_run(chroms="chr20,chr21") or extra={"chroms": "..."}; empty / unset
+# means full genome. Prep filters peaks and samtools-subsets the BAM so callers
+# that ignore peaks (Neph, PIQ) still only see the requested chromosomes.
+#
+# ---- {assay} and the cut-site correction ----
+# Where a read's cut/insertion site sits is a property of the ASSAY, not the caller:
+# DNase I nicks at the 5'-most aligned base, while Tn5 (ATAC-seq, scATAC, and the
+# tagmented deaminase libraries) inserts 4 bp inside it on either strand. So a
+# DNase-designed caller needs the Tn5 shift APPLIED on ATAC input, and an
+# ATAC-designed caller needs its built-in shift TURNED OFF on DNase input.
+# Every caller below therefore receives {assay} and routes it through
+# drivers/_lib/assay.sh (or _lib/assay_shift.py) — read that file before touching
+# any cut-site arithmetic. Callers that read the BAM directly and expose no assay
+# switch (PIQ, Wellington) get a biotools pre-step that publishes a Tn5-corrected
+# BAM instead; it is a no-op for DNase-seq.
+# NOTE: deaminase is one assay. Pseudocutsite is its input adaptation for
+# cut-site callers (synthetic cut-site BAM), the same kind of step as
+# pseudobulk for scATAC. The execution token pseudo-cutsite names that adapted
+# BAM so assay.sh does not shift it again; it is not a second assay. Callers
+# that run on deaminase list `deaminase`. ACCESS-ATAC reads edit fractions from
+# the original deaminase BAM and also runs on DNase-seq and ATAC-seq.
+#
+# ---- {pre_shifted}: declaring a shift that was ALREADY applied ----
+# Nothing in a BAM records that a Tn5 shift was applied upstream, so shifting
+# again silently doubles it. {pre_shifted} lets the caller declare the convention
+# already in force. Pass it via prepare_run(extra={"pre_shifted": "..."}):
+#     unset / 0 / raw   the BAM is raw; we apply the full correction
+#     4/-5              standard ATAC pipeline output; already on target
+#     4/-4              PRINT/scPrinter's internal convention; walked back -1
+# scATAC DEFAULTS to 4/-5, because CellRanger-ATAC fragments arrive shifted.
+# If you are feeding a raw CellRanger possorted BAM (which is NOT shifted),
+# override with extra={"pre_shifted": "0"}.
+# Cell Ranger +4/-5 (and scATAC with the flag unset):
+#   HINT and TOBIAS reverse-shift the BAM, then let the tool apply +4/−5
+#   (TOBIAS 0.17.3 ATACorrect has no --read-shift).
+#   msCentipede keeps --protocol ATAC_seq: +4/−5 → shift 0/0, +4/−4 → 0/−1.
+#   ChromBPNet keeps -d ATAC and declares the shift already present (+4/−5).
+# {pre_shifted}=0 is a raw BAM: those tools apply +4/−5 themselves.
+
+HINT:
+  display_name: RGT-HINT
+  task: [footprinting]
+  assays: [DNase-seq, ATAC-seq, scATAC, deaminase]
+  strategy: motif-agnostic
+  compute: cpu
+  default_mem: 32G
+  maturity: stable
+  in_ranking: true
+  notes: "RGT-HINT motif-agnostic footprinting with bias correction."
+  caveats:
+    - "Environment setup must call ensure_hint_rgtdata and download the genome (fetch_genome on). Pass rgtdata to choose the directory. After that job is submitted, references.rgtdata is that directory and HINT calls use it."
+  container:
+    apptainer: {sif: hint.sif, pull: "docker://yetifootprint/hint:latest"}
+    docker: {image: "yetifootprint/hint:latest"}
+  inputs: {required: [bam, peaks], optional: [genome, assay]}
+  outputs:
+    footprints: "footprints.bed"
+    calling_signal: "*_calling_signal.wig"
+  # Ported from pipelines/hint/pipeline.py. {assay} selects DNase vs ATAC (hint-atac).
+  # Cell Ranger +4/-5 (pre_shifted=4/-5, or scATAC with the flag unset) is
+  # reverse-shifted in biotools, then rgt-hint still runs --atac-seq so the ATAC
+  # PDM is kept. Deaminase reads are Tn5 fragments and go through the ATAC mode.
+  # rgtdata genome MUST be pre-staged (or built via ensure_hint_rgtdata); compute
+  # nodes typically have no network for setupGenomicData.
+  command_status: ported
+  commands:
+    - {image: biotools, run: "bash {drivers}/_lib/run_prepare_inputs.sh --bam {bam} --peaks {peaks} --ref-fasta {genome_fasta} --outdir {outdir} --sample {sample} --assay {assay} --macs-genome {genome_size} --chroms {chroms}"}
+    - {image: biotools, run: "bash {drivers}/hint/unshift_cellranger_bam.sh --bam {bam} --outdir {outdir} --assay {assay} --pre-shifted {pre_shifted} --threads {threads}"}
+    - "bash {drivers}/hint/run_hint.sh --bam {bam} --peaks {peaks} --outdir {outdir} --assay {assay} --pre-shifted {pre_shifted} --organism {genome} --rgtdata {rgtdata} --threads {threads}"
+    - {image: biotools, run: "python3 {drivers}/_lib/finalize_outputs.py --outdir {outdir} --caller hint"}
+
+TOBIAS:
+  task: [footprinting]
+  assays: [ATAC-seq, scATAC, DNase-seq, deaminase]
+  strategy: motif-informed
+  compute: cpu
+  default_mem: 64G
+  maturity: integrated
+  in_ranking: false
+  notes: "ATAC bias correction + BINDetect motif differential binding."
+  caveats:
+    - "Needs a motif database ({motif_db})."
+    - "ATACorrect 0.17.3 always applies +4/−5 and has no --read-shift. Cell Ranger +4/−5 is reverse-shifted first; a raw BAM is left for ATACorrect."
+  container:
+    apptainer: {sif: tobias.sif, pull: "docker://yetifootprint/tobias:latest"}
+    docker: {image: "yetifootprint/tobias:latest"}
+    # Snakefile shipped with the MCP driver. The pipeline checkout is not mounted.
+    binds:
+      - "{drivers_host}/tobias/wilson.snake:/app/TOBIAS_snakemake/snakefiles/wilson.snake:ro"
+  inputs: {required: [bam, peaks, motif_db], optional: [genome_fasta, assay]}
+  outputs: {footprints: "footprints.bed"}
+  # Ported from pipelines/tobias/pipeline.py: generates the YAML config and runs the
+  # in-image TOBIAS_snakemake workflow targeting the BINDetect bound BED. Needs a
+  # motif DB ({motif_db}) and genome fasta ({genome_fasta}).
+  command_status: ported
+  commands:
+    - {image: biotools, run: "bash {drivers}/_lib/run_prepare_inputs.sh --bam {bam} --peaks {peaks} --ref-fasta {genome_fasta} --outdir {outdir} --sample {sample} --assay {assay} --macs-genome {genome_size} --chroms {chroms}"}
+    - {image: biotools, run: "bash {drivers}/hint/unshift_cellranger_bam.sh --profile tobias --bam {bam} --outdir {outdir} --assay {assay} --pre-shifted {pre_shifted} --threads {threads}"}
+    - "bash {drivers}/tobias/run_tobias.sh --bam {bam} --peaks {peaks} --motifs {motif_db_meme} --genome-fasta {genome_fasta} --outdir {outdir} --sample {sample} --assay {assay} --pre-shifted {pre_shifted} --threads {threads} --max-motifs {max_motifs}"
+    - {image: biotools, run: "python3 {drivers}/_lib/finalize_outputs.py --outdir {outdir} --caller tobias"}
+
+Wellington:
+  task: [footprinting]
+  assays: [DNase-seq, ATAC-seq, scATAC, deaminase]
+  strategy: motif-agnostic
+  compute: cpu
+  default_mem: 32G
+  maturity: stable
+  in_ranking: true
+  notes: "pyDNase Wellington motif-agnostic footprint scoring."
+  caveats:
+    - "Not bit-for-bit reproducible across identical inputs."
+    - "Designed for DNase-seq. On Tn5 assays step 1 rewrites the BAM onto the insertion centre rather than relying on a pyDNase -A flag that may not exist in the image."
+  container:
+    apptainer: {sif: wellington.sif, pull: "docker://yetifootprint/wellington:latest"}
+    docker: {image: "yetifootprint/wellington:latest"}
+  inputs: {required: [bam, peaks], optional: [assay]}
+  outputs: {footprints: "footprints.bed"}
+  # Ported from pipelines/wellington/pipeline.py + wellington_bed.py.
+  # Step 1 publishes {outdir}/assay_bam.path — the original BAM for DNase-seq, a
+  # Tn5-corrected copy otherwise — which step 2 reads instead of {bam}.
+  command_status: ported
+  commands:
+    - {image: biotools, run: "bash {drivers}/_lib/run_prepare_inputs.sh --bam {bam} --peaks {peaks} --ref-fasta {genome_fasta} --outdir {outdir} --sample {sample} --assay {assay} --macs-genome {genome_size} --chroms {chroms}"}
+    - {image: biotools, run: "bash {drivers}/_lib/run_assay_shift_bam.sh --bam {bam} --outdir {outdir} --assay {assay} --pre-shifted {pre_shifted} --threads {threads} --tag wellington"}
+    - {image: self,     run: "bash {drivers}/wellington/run_wellington.sh --bam {bam} --peaks {peaks} --outdir {outdir} --threads {threads}"}
+    - {image: biotools, run: "python3 {drivers}/_lib/finalize_outputs.py --outdir {outdir} --caller wellington"}
+
+DNase2TF:
+  task: [footprinting]
+  assays: [DNase-seq, ATAC-seq, scATAC, deaminase]
+  strategy: motif-agnostic
+  compute: cpu
+  default_mem: 32G
+  maturity: stable
+  in_ranking: true
+  notes: "DNase-specific motif-agnostic footprint detection (R), tetramer bias correction."
+  caveats:
+    - "Not bit-for-bit reproducible across identical inputs. Measured: two runs in the same runtime with the same threads and the same 40 chr22 peaks gave 6,954 and 6,871 footprints. Pin nothing on a single run, and do not read a small between-condition difference as an effect."
+    - "Built for DNase-seq. Tn5 assays get the cut-site shift, but the tetramer bias correction is still DNase I-derived — treat ATAC results as approximate."
+    - "Before calling, run build_peakseq_mapdir. It splits the shared genome FASTA into the reference cache and builds PeakSeq mapdir when the read-length marker is missing."
+  container:
+    apptainer: {sif: dnase2tf.sif, pull: "docker://yetifootprint/dnase2tf:latest"}
+    docker: {image: "yetifootprint/dnase2tf:latest"}
+  inputs: {required: [bam, peaks, assemseqdir, mapdir], optional: [assay]}
+  outputs: {footprints: "footprints.bed"}
+  # Ported from pipelines/dnase2tf/pipeline.py (precomputed-mappability path) + vendored
+  # dnase2tf_cli.R/dnase2tf_patch.R + compact.py/footprint_bed.py. TWO-CONTAINER: bam2compact
+  # + R call in the dnase2tf image (bam2compact.sh + {dnase2tf} R pkg in-image), compact split
+  # + BED5 normalize in biotools (python). PeakSeq build is a separate tool
+  # (build_peakseq_mapdir); this caller expects a ready mapdir.
+  command_status: ported
+  commands:
+    - {image: biotools, run: "bash {drivers}/_lib/run_prepare_inputs.sh --bam {bam} --peaks {peaks} --ref-fasta {genome_fasta} --outdir {outdir} --sample {sample} --assay {assay} --macs-genome {genome_size} --chroms {chroms}"}
+    - {image: self,     run: "bash {drivers}/dnase2tf/run_dnase2tf_compact.sh --bam {bam} --peaks {peaks} --outdir {outdir} --assay {assay} --pre-shifted {pre_shifted}"}
+    - {image: biotools, run: "python3 {drivers}/dnase2tf/dnase2tf_split.py {outdir}/bam2compact_work_compact.txt {outdir} bam2compact_work"}
+    - {image: self,     run: "bash {drivers}/dnase2tf/run_dnase2tf_call.sh --outdir {outdir} --assemseqdir {assemseqdir} --mapdir {mapdir} --threads {threads}"}
+    - {image: biotools, run: "python3 {drivers}/dnase2tf/dnase2tf_merge.py {outdir} {outdir}/footprints.bed"}
+    - {image: biotools, run: "python3 {drivers}/_lib/finalize_outputs.py --outdir {outdir} --caller dnase2tf"}
+
+Neph:
+  task: [footprinting]
+  assays: [DNase-seq, ATAC-seq, scATAC, deaminase]
+  strategy: motif-agnostic
+  compute: cpu
+  default_mem: 32G
+  maturity: integrated
+  in_ranking: true
+  notes: "Neph et al. 2012 (FP2012) per-base footprint detection."
+  caveats:
+    - "Validate output — many runs produce no result."
+    - "fp2012's FOS model was tuned on DNase-seq; Tn5 assays get the cut-site shift but no re-tuning."
+    - "Evaluate defaults to DHS-in-peak filter (pipeline dhs_only / evaluate_dhs) when peaks are provided."
+  container:
+    apptainer: {sif: neph.sif, pull: "docker://yetifootprint/neph:latest"}
+    docker: {image: "yetifootprint/neph:latest"}
+  inputs: {required: [bam], optional: [assay]}
+  outputs: {footprints: "footprints.bed"}
+  # Ported from pipelines/neph/pipeline.py (DNase mode) + neph_bed.py. Genome-wide
+  # fp2012 (no peak restriction). THREE steps because the fp2012 image ships only
+  # bedops + fp2012 — no bedtools, samtools or python3 — so the BAM handling and
+  # the BED merge run in biotools, which has the bedops suite as well.
+  command_status: ported
+  commands:
+    - {image: biotools, run: "bash {drivers}/_lib/run_prepare_inputs.sh --bam {bam} --peaks {peaks} --ref-fasta {genome_fasta} --outdir {outdir} --sample {sample} --assay {assay} --macs-genome {genome_size} --chroms {chroms} --needs-peaks 0"}
+    - {image: biotools, run: "bash {drivers}/neph/run_neph_prep.sh --bam {bam} --outdir {outdir} --assay {assay} --pre-shifted {pre_shifted} --threads {threads}"}
+    - {image: self,     run: "bash {drivers}/neph/run_neph_call.sh --outdir {outdir} --threads {threads}"}
+    - {image: biotools, run: "python3 {drivers}/neph/neph_merge_bed.py {outdir}/footprints {outdir}/footprints.bed"}
+    - {image: biotools, run: "python3 {drivers}/_lib/finalize_outputs.py --outdir {outdir} --caller neph"}
+
+Footprint-tools:
+  task: [footprinting]
+  assays: [DNase-seq, ATAC-seq, scATAC, deaminase]
+  strategy: motif-agnostic
+  compute: cpu
+  default_mem: 32G
+  maturity: stable
+  in_ranking: true
+  notes: "Vierstra footprint-tools; empirical expected cleavage (learn_dm)."
+  caveats: ["Needs sufficient depth for learn_dm; the pseudocutsite adaptation of deaminase is incompatible with learn_dm."]
+  container:
+    apptainer: {sif: footprint_tools.sif, pull: "docker://yetifootprint/footprint-tools:latest"}
+    docker: {image: "yetifootprint/footprint-tools:latest"}
+  inputs: {required: [bam, peaks, genome_fasta], optional: [assay]}
+  outputs: {footprints: "footprints.bed"}
+  # {assay} picks --bam_offset (DNase 0,-1 ; Tn5 4,-5) via drivers/_lib/assay.sh.
+  # Ported from pipelines/footprint_tools/pipeline.py (precomputed-bias posterior branch)
+  # + ftd_launcher.py (verbatim numpy2/genome_tools shim) + ft_bed.py. TWO-CONTAINER: ftd
+  # steps (learn_dm/detect/learn_beta/posterior) in the footprint_tools image, index/tabix/
+  # merge in biotools. Bias model shipped in-image at /app/footprint-tools/data.
+  command_status: ported
+  commands:
+    - {image: biotools, run: "bash {drivers}/_lib/run_prepare_inputs.sh --bam {bam} --peaks {peaks} --ref-fasta {genome_fasta} --outdir {outdir} --sample {sample} --assay {assay} --macs-genome {genome_size} --chroms {chroms}"}
+    - {image: biotools, run: "bash {drivers}/footprint_tools/run_ft_prep.sh --bam {bam} --peaks {peaks} --ref-fasta {genome_fasta} --outdir {outdir} --threads {threads}"}
+    - {image: self,     run: "bash {drivers}/footprint_tools/run_ft_calls.sh --bam {bam} --ref-fasta {genome_fasta} --outdir {outdir} --assay {assay} --pre-shifted {pre_shifted} --threads {threads}"}
+    - {image: biotools, run: "bash {drivers}/footprint_tools/run_ft_tabix.sh --outdir {outdir}"}
+    - {image: self,     run: "bash {drivers}/footprint_tools/run_ft_posterior.sh --outdir {outdir} --sample {sample}"}
+    - {image: biotools, run: "bash {drivers}/footprint_tools/run_ft_merge.sh --outdir {outdir}"}
+    - {image: biotools, run: "python3 {drivers}/_lib/finalize_outputs.py --outdir {outdir} --caller footprint-tools"}
+
+ChromBPNet:
+  task: [footprinting]
+  assays: [ATAC-seq, scATAC, DNase-seq]
+  strategy: motif-agnostic
+  compute: gpu
+  default_mem: 64G
+  maturity: stable
+  in_ranking: true
+  notes: "Deep-learning base-resolution bias-corrected contribution footprints."
+  caveats:
+    - "GPU (trains a bias model then the main model — hours, not minutes)."
+    - "The deaminase assay is not supported by this driver yet; it exits 3."
+    - "Compute nodes have no network: the image and all references must be pre-staged."
+  container:
+    apptainer: {sif: chrombpnet.sif, pull: "docker://yetifootprint/chrombpnet:latest"}
+    docker: {image: "yetifootprint/chrombpnet:latest"}
+    cleanenv: true
+    no_home: true
+    # chrombpnet 1.0.1 ignores --plus-shift/--minus-shift; bind the MCP driver
+    # vendor patches. Destination must match the image's chrombpnet package dir.
+    binds:
+      - "{drivers_host}/chrombpnet/vendor/pipelines.py:/scratch/chrombpnet/chrombpnet/pipelines.py:ro"
+      - "{drivers_host}/chrombpnet/vendor/parsers.py:/scratch/chrombpnet/chrombpnet/parsers.py:ro"
+  inputs:
+    required: [bam, peaks, genome_fasta, chrom_sizes, blacklist]
+    optional: [assay]
+  outputs:
+    footprints: "footprints.bed"          # Fi-NeMo hits (canonical)
+    marginal: "marginal_footprints.bed"   # marginal-footprint BigWig export (secondary)
+    hits: "hit_calling/hits.allpeaks/hits_unique.tsv"
+  # Three steps, two images:
+  #   1 train      chrombpnet   pipeline.py steps 0-8.2 + the marginal-footprint export
+  #   2 contribs   chrombpnet   contribs_bw over ALL peaks -> profile_scores.h5
+  #   3 finemo     finemo       extract-regions -> call-hits -> footprints.bed
+  # Steps 2-3 port tmp_scripts/chrombpnet_contribs_finemo.sh; step 3's BED conversion
+  # is build_finemo_bed from scripts/chrombpnet_finemo/chrombpnet_finemo_evaluate.py.
+  # {assay}: ATAC-seq/scATAC -> `-d ATAC`, DNase-seq -> `-d DNASE`. Per-assay bias
+  # thresholds (0.5 / 0.8) and the vendored motif-pair ref files are applied by step 1.
+  command_status: ported
+  commands:
+    - {image: biotools, run: "bash {drivers}/_lib/run_prepare_inputs.sh --bam {bam} --peaks {peaks} --ref-fasta {genome_fasta} --outdir {outdir} --sample {sample} --assay {assay} --macs-genome {genome_size} --chroms {chroms}"}
+    - "bash {drivers}/chrombpnet/run_chrombpnet.sh --bam {bam} --peaks {peaks} --outdir {outdir} --assay {assay} --pre-shifted {pre_shifted} --genome-fasta {genome_fasta} --chrom-sizes {chrom_sizes} --blacklist {blacklist} --threads {threads}"
+    - "bash {drivers}/chrombpnet/run_chrombpnet_contribs.sh --outdir {outdir} --genome-fasta {genome_fasta} --chrom-sizes {chrom_sizes}"
+    - image: finemo
+      run: "bash {drivers}/chrombpnet/run_finemo_hits.sh --outdir {outdir}"
+    - {image: biotools, run: "python3 {drivers}/_lib/finalize_outputs.py --outdir {outdir} --caller chrombpnet"}
+
+ACCESS-ATAC:
+  task: [footprinting]
+  assays: [DNase-seq, ATAC-seq, deaminase]
+  strategy: motif-agnostic
+  compute: cpu
+  default_mem: 32G
+  maturity: stable
+  in_ranking: true
+  notes: "ACCESS footprinting on DNase-seq, ATAC-seq, and deaminase. On deaminase it reads edit fractions from the original BAM."
+  caveats:
+    - "On deaminase, pass the original BAM. The pseudocutsite adaptation is for cut-site callers."
+  container:
+    apptainer: {sif: access_atac.sif, pull: "docker://yetifootprint/access-atac:latest"}
+    docker: {image: "yetifootprint/access-atac:latest"}
+    # Vendor Python: drivers/access_atac/vendor when that tree is staged. No pipeline bind.
+  inputs: {required: [bam, chrom_sizes, genome_fasta], optional: [peaks]}
+  outputs: {footprints: "footprints.bed"}
+  # Ported from pipelines/access_atac/pipeline.py. Vendor scripts come from the pipeline
+  # bind above (not the image copy). Needs chrom_sizes + ref fasta.
+  command_status: ported
+  commands:
+    - {image: biotools, run: "bash {drivers}/_lib/run_prepare_inputs.sh --bam {bam} --peaks {peaks} --ref-fasta {genome_fasta} --outdir {outdir} --sample {sample} --assay {assay} --macs-genome {genome_size} --chroms {chroms}"}
+    - {image: self, run: "bash {drivers}/access_atac/run_access_atac.sh --bam {bam} --peaks {peaks} --ref-fasta {genome_fasta} --chrom-sizes {chrom_sizes} --macs-genome {genome_size} --outdir {outdir} --sample {sample} --threads {threads} --pre-shifted {pre_shifted}"}
+    - {image: biotools, run: "python3 {drivers}/_lib/finalize_outputs.py --outdir {outdir} --caller access-atac"}
+
+scPrinter:
+  task: [footprinting]
+  assays: [ATAC-seq, scATAC, DNase-seq, deaminase]
+  strategy: motif-agnostic
+  compute: gpu
+  partition: gpu33
+  default_mem: 64G
+  maturity: experimental
+  in_ranking: false
+  notes: "Pipeline-parity full scPrinter unit: all three footprint modes (PRINT, seq2PRINT, step48 FiNeMo) in one job — same science as benchmark/pipeline scprinter_benchmark FOOTPRINT_MODES."
+  caveats:
+    - "Default scPrinter run computes every mode the pipeline expects (PRINT + seq2PRINT + FiNeMo hits); publish fails if any branch is missing."
+    - "Single image: Hub yetifootprint/scprinter / cluster scprinter_docker_cudnn (encode 4.1–4.7 and Step 4.8 in-container)."
+    - "Before calling: check_run_readiness. Greenfield cache → bootstrap_scprinter_offline_cache (see docs/scprinter_cold_start_orchestration.md). Six-file top-up only → ensure_scprinter_cache."
+    - "scPrinter owns its own Tn5 handling: plus_shift/minus_shift DECLARE what the input already carries. The prep step writes +4/-5 fragments and the encode step declares that — do not also route this caller through a shared read shift, or the correction lands twice."
+    - "The canonical footprints.bed is seq2PRINT; footprints.print.bed and footprints.finemo.bed are produced in the same run."
+    - "Bulk BAM+peaks path only. The single-cell fragments-in workflow is not ported."
+    - "TOY MODE for smoke tests: cap max_regions, scprinter_epochs, and scprinter_n_seqlets. Never report results from a capped run."
+  container:
+    cleanenv: true
+    no_home: true
+    login_shell: false
+    apptainer: {sif: scprinter.sif, pull: "docker://yetifootprint/scprinter:latest"}
+    docker: {image: "yetifootprint/scprinter:latest"}
+  inputs:
+    required: [bam, peaks]
+    optional: [assay, scprinter_data, blacklist, summit_flank]
+  outputs:
+    footprints: "footprints.bed"
+    print_footprints: "footprints.print.bed"
+    seq2print_footprints: "footprints.seq2print.bed"
+    finemo_footprints: "footprints.finemo.bed"
+    output_manifest: "scprinter_outputs.json"
+    regions: "seq2print/regions.bed"
+    fragments: "staging/{sample}_frags.tsv.gz"
+  # Ported from pipelines/scprinter/{pipeline.py,encode_driver.py,bulk_encode_scprinter.py}.
+  # One prep/model followed by all three authoritative result branches:
+  #   1 prep    biotools    encode_driver steps 3 (regions.bed) + 4 (BAM -> fragments,
+  #                         +4/-5 for paired Tn5, unshifted BED6 for single-end cuts)
+  #   2 encode  scprinter   vendored bulk_encode_scprinter.py, steps 4.1-4.7 (GPU)
+  #   3 seq2PRINT BED        <sample>_TFBS.bigwig -> footprints.seq2print.bed
+  #   4 PRINT                direct get_footprint_score -> footprints.print.bed
+  #   5 Step 4.8             same scprinter image — run_scprinter_finemo.sh (FiNeMo hits)
+  # bulk_encode_scprinter.py + print_multiscale.py are vendored VERBATIM under
+  # drivers/scprinter/vendor/ — see that directory's README for what was left out.
+  command_status: ported
+  commands:
+    - {image: biotools, run: "bash {drivers}/_lib/run_prepare_inputs.sh --bam {bam} --peaks {peaks} --ref-fasta {genome_fasta} --outdir {outdir} --sample {sample} --assay {assay} --macs-genome {genome_size} --chroms {chroms}"}
+    - {image: biotools,  run: "bash {drivers}/scprinter/run_scprinter_prep.sh --bam {bam} --peaks {peaks} --outdir {outdir} --sample {sample} --assay {assay} --pre-shifted {pre_shifted} --threads {threads} --summit-flank {summit_flank} --blacklist {blacklist} --max-regions {max_regions} --region-chroms {region_chroms} --top-n-peaks {top_n_peaks} --min-peak-width {min_peak_width}"}
+    - {image: self, gpu: true, run: "bash {drivers}/scprinter/run_scprinter_encode.sh --outdir {outdir} --sample {sample} --threads {threads} --scprinter-data {scprinter_data} --epochs {scprinter_epochs}"}
+    - {image: biotools, run: "python3 {drivers}/scprinter/scprinter_to_bed.py --outdir {outdir} --sample {sample} --mode seq2print --out {outdir}/footprints.seq2print.bed"}
+    - {image: self, run: "bash {drivers}/scprinter/run_scprinter_print.sh --outdir {outdir} --sample {sample} --threads {threads} --scprinter-data {scprinter_data} --out-bed {outdir}/print_footprints/{sample}_PRINT.bed"}
+    - {image: biotools, run: "python3 {drivers}/scprinter/scprinter_to_bed.py --outdir {outdir} --sample {sample} --mode print --out {outdir}/footprints.print.bed"}
+    - {image: self, gpu: true, run: "bash {drivers}/scprinter/run_scprinter_finemo.sh --outdir {outdir} --sample {sample} --scprinter-data {scprinter_data} --n-seqlets {scprinter_n_seqlets} --max-regions {max_regions} --progress-every {scprinter_progress_every}"}
+    - {image: biotools, run: "python3 {drivers}/scprinter/publish_scprinter_outputs.py --outdir {outdir}"}
+    - {image: biotools, run: "python3 {drivers}/_lib/finalize_outputs.py --outdir {outdir} --caller scprinter"}
+
+PIQ:
+  task: [footprinting]
+  assays: [DNase-seq, ATAC-seq, scATAC, deaminase]
+  strategy: motif-informed
+  compute: cpu
+  default_mem: 32G
+  maturity: integrated
+  in_ranking: false
+  notes: "Protein Interaction Quantitation; per-motif binding probability."
+  caveats:
+    - "Needs a motif database ({motif_db})."
+    - "PIQ has no assay switch, so step 1 rewrites the BAM onto the Tn5 insertion centre for ATAC/scATAC (no-op for DNase-seq)."
+    - "Default purity_cut=0.7 at caller assembly and again at evaluate (--min-score 0.7)."
+  container:
+    apptainer: {sif: piq.sif, pull: "docker://yetifootprint/piq:latest"}
+    docker: {image: "yetifootprint/piq:latest"}
+  inputs: {required: [bam, motif_db], optional: [assay]}
+  outputs: {footprints: "footprints.bed"}
+  # Ported from the validated HPC pipeline (pipeline.py + common.hg38.r + piq_bed.py).
+  # motif_db here is the JASPAR PFM file. container_root is the in-image PIQ dir.
+  # Step 1 publishes {outdir}/assay_bam.path, which step 2 reads instead of {bam}.
+  command_status: ported
+  commands:
+    - {image: biotools, run: "bash {drivers}/_lib/run_prepare_inputs.sh --bam {bam} --peaks {peaks} --ref-fasta {genome_fasta} --outdir {outdir} --sample {sample} --assay {assay} --macs-genome {genome_size} --chroms {chroms} --needs-peaks 0"}
+    - {image: biotools, run: "bash {drivers}/_lib/run_assay_shift_bam.sh --bam {bam} --outdir {outdir} --assay {assay} --pre-shifted {pre_shifted} --threads {threads} --tag piq"}
+    - image: self
+      run: "bash {drivers}/piq/run_piq.sh --bam {bam} --jaspar-pfms {motif_db_jaspar} --outdir {outdir} --threads {threads} --max-motifs {max_motifs} --tf-list {tf_list} --peaks {peaks} --container-root /app/piq-single --common-template {drivers}/piq/common.hg38.r"
+    - {image: biotools, run: "python3 {drivers}/_lib/finalize_outputs.py --outdir {outdir} --caller piq"}
+
+CENTIPEDE:
+  task: [footprinting]
+  assays: [DNase-seq, ATAC-seq, scATAC, deaminase]
+  strategy: motif-informed
+  compute: cpu
+  default_mem: 32G
+  maturity: integrated
+  in_ranking: false
+  notes: "Bayesian motif-anchored occupancy from cut-site profiles."
+  caveats:
+    - "Needs candidate motif sites ({motif_db})."
+    - "Models DNase-style cut profiles; {assay} moves the cut site onto the Tn5 insertion centre for ATAC/scATAC."
+  container:
+    apptainer: {sif: centipede.sif, pull: "docker://yetifootprint/centipede:latest"}
+    docker: {image: "yetifootprint/centipede:latest"}
+  inputs: {required: [bam, peaks, motif_db, genome_fasta], optional: [assay]}
+  outputs: {footprints: "footprints.bed"}
+  # Ported from pipelines/centipede/pipeline.py + centipede_cli.R (verbatim) + centipede_bed.py.
+  # motif_db is a MEME/JASPAR motif file. Needs samtools/bedtools/fimo/Rscript in the image.
+  command_status: ported
+  commands:
+    - {image: biotools, run: "bash {drivers}/_lib/run_prepare_inputs.sh --bam {bam} --peaks {peaks} --ref-fasta {genome_fasta} --outdir {outdir} --sample {sample} --assay {assay} --macs-genome {genome_size} --chroms {chroms}"}
+    - {image: self, run: "bash {drivers}/centipede/run_centipede.sh --bam {bam} --peaks {peaks} --motifs {motif_db_meme} --ref-fasta {genome_fasta} --outdir {outdir} --assay {assay} --pre-shifted {pre_shifted} --threads {threads} --max-motifs {max_motifs}"}
+    - {image: biotools, run: "python3 {drivers}/_lib/finalize_outputs.py --outdir {outdir} --caller centipede"}
+
+BinDNase:
+  task: [footprinting]
+  assays: [DNase-seq, ATAC-seq, scATAC, deaminase]
+  strategy: supervised
+  compute: cpu
+  default_mem: 32G
+  maturity: experimental
+  in_ranking: false
+  notes: "Supervised logistic regression on binned cut counts around motif matches."
+  caveats:
+    - "Supervised: needs ChIP labels ({chip_bed}) and a target TF ({tf})."
+    - "Bins DNase-style cut counts; {assay} moves the cut site onto the Tn5 insertion centre for ATAC/scATAC."
+  container:
+    apptainer: {sif: bindnase.sif, pull: "docker://yetifootprint/bindnase:latest"}
+    docker: {image: "yetifootprint/bindnase:latest"}
+  inputs: {required: [bam, peaks, chip_bed, tf, fimo_root], optional: [assay]}
+  outputs: {footprints: "footprints.bed"}
+  # Ported from pipelines/bindnase/in_container/{prepare_bindnase_data.py,bindnase_driver.R}
+  # + run_bindnase.py join. TWO-CONTAINER tool: prep needs pysam (biotools helper image),
+  # model needs R+pROC+BinDNase (this image, /opt/BinDNase). fimo_root: <root>/<TF>/<ACC>/fimo.tsv.
+  command_status: ported
+  commands:
+    # {train_chroms}/{test_chroms} optional — see the MILLIPEDE entry.
+    - {image: biotools, run: "bash {drivers}/_lib/run_prepare_inputs.sh --bam {bam} --peaks {peaks} --ref-fasta {genome_fasta} --outdir {outdir} --sample {sample} --assay {assay} --macs-genome {genome_size} --chroms {chroms}"}
+    - {image: biotools, run: "bash {drivers}/bindnase/run_bindnase_prep.sh --bam {bam} --peaks {peaks} --chip-bed {chip_bed} --tfs {tf} --fimo-root {fimo_root} --celltype {sample} --outdir {outdir} --assay {assay} --pre-shifted {pre_shifted} --train-chroms {train_chroms} --test-chroms {test_chroms} --chrom-mode {chrom_mode} --train-bam {train_bam} --train-peaks {train_peaks} --train-chip-bed {train_chip_bed}"}
+    # --bindnase-src defaults to in-image /opt/BinDNase; do not embed that path in the
+    # rendered command or submit_job will probe it as a host path.
+    - {image: self,     run: "bash {drivers}/bindnase/run_bindnase_model.sh --tfs {tf} --celltype {sample} --outdir {outdir} --chrom-mode {chrom_mode}"}
+    - {image: biotools, run: "python3 {drivers}/bindnase/bindnase_join.py --data-dir {outdir}/data --model-dir {outdir}/model --celltype {sample} --tfs {tf} --out {outdir}/footprints.bed"}
+    - {image: biotools, run: "python3 {drivers}/_lib/finalize_outputs.py --outdir {outdir} --caller bindnase"}
+
+MILLIPEDE:
+  task: [footprinting]
+  assays: [DNase-seq, ATAC-seq, scATAC, deaminase]
+  strategy: motif-informed
+  compute: cpu
+  default_mem: 32G
+  maturity: experimental
+  in_ranking: false
+  notes: "Paper unsupervised M2 (Luo & Hartemink 2013): FIMO∩peaks, proximal +1 / PWM +1, no ChIP fit.
+    Set mode=supervised + bin_type=M5 for the ChIP hold-out glm."
+  caveats:
+    - "Default unsupervised needs {peaks}, {tf}, {fimo_root} (no ChIP)."
+    - "Supervised (optional): also needs {chip_bed} and train/test chroms."
+    - "Coarse-bins DNase-style cut counts; {assay} moves the cut site onto the Tn5 insertion centre for ATAC/scATAC."
+  container:
+    apptainer: {sif: millipede.sif, pull: "docker://yetifootprint/millipede:latest"}
+    docker: {image: "yetifootprint/millipede:latest"}
+  inputs: {required: [bam, peaks, tf, fimo_root], optional: [assay, chip_bed]}
+  outputs: {footprints: "footprints.bed"}
+  # Ported from pipelines/millipede/in_container/{prepare_millipede_data.py,millipede_driver.R}
+  # + runners/run_millipede.py join. Defaults match config.global.toml [tools.millipede]:
+  # mode=unsupervised, bin_type=M2.
+  command_status: ported
+  commands:
+    # {train_chroms}/{test_chroms}/{chip_bed} optional (supervised only).
+    - {image: biotools, run: "bash {drivers}/_lib/run_prepare_inputs.sh --bam {bam} --peaks {peaks} --ref-fasta {genome_fasta} --outdir {outdir} --sample {sample} --assay {assay} --macs-genome {genome_size} --chroms {chroms}"}
+    - {image: biotools, run: "bash {drivers}/millipede/run_millipede_prep.sh --bam {bam} --peaks {peaks} --chip-bed {chip_bed} --tfs {tf} --fimo-root {fimo_root} --celltype {sample} --outdir {outdir} --assay {assay} --pre-shifted {pre_shifted} --train-chroms {train_chroms} --test-chroms {test_chroms}"}
+    - {image: self,     run: "bash {drivers}/millipede/run_millipede_model.sh --tfs {tf} --celltype {sample} --outdir {outdir}"}
+    - {image: biotools, run: "python3 {drivers}/millipede/millipede_join.py --data-dir {outdir}/data --model-dir {outdir}/model --celltype {sample} --tfs {tf} --out {outdir}/footprints.bed"}
+    - {image: biotools, run: "python3 {drivers}/_lib/finalize_outputs.py --outdir {outdir} --caller millipede"}
+
+msCentipede:
+  task: [footprinting]
+  assays: [DNase-seq, ATAC-seq, scATAC, deaminase]
+  strategy: motif-informed
+  compute: cpu
+  default_mem: 128G
+  maturity: experimental
+  in_ranking: false
+  notes: "Hierarchical multi-scale extension of CENTIPEDE (plain model)."
+  # Pipeline benchmark ([tools.mscentipede_benchmark] max_iter=100). MCP single job, not motif Slurm arrays.
+  benchmark_defaults:
+    max_iter: 100
+  caveats:
+    - "PLAIN model only — the flexbg background fit hangs and is intentionally not used."
+    - "Expensive per motif (~26 min/motif floor); restrict {fimo_root} to a motif subset."
+    - "Default restrict_to_peaks=true (pipeline): FIMO is filtered to {peaks} before convert."
+    - "Default postpr_min=0.5 and max_iter=100 (method_config) match pipeline mscentipede_benchmark."
+    - "max_iter>0 selects container_maxiter (Hub yetifootprint/mscentipede-maxiter); stock mscentipede image ignores --maxiter."
+    - "Pipeline runs one Slurm array task per motif; MCP runs all motifs in one caller job — parity on science knobs, not orchestration (see docs/mscentipede_benchmark_parity.md)."
+    - "{assay} selects --protocol. Cell Ranger +4/−5 keeps ATAC_seq with shift 0/0; +4/−4 uses 0/−1; a raw ATAC BAM declares +4/−5."
+  container:
+    apptainer: {sif: mscentipede.sif, pull: "docker://yetifootprint/mscentipede:latest"}
+    docker: {image: "yetifootprint/mscentipede:latest"}
+  container_maxiter:
+    apptainer: {sif: mscentipede_maxiter.sif, pull: "docker://yetifootprint/mscentipede-maxiter:latest"}
+    docker: {image: "yetifootprint/mscentipede-maxiter:latest"}
+  inputs: {required: [bam, peaks, fimo_root], optional: [assay]}
+  outputs: {footprints: "footprints.bed"}
+  # Ported from pipelines/mscentipede/{mscentipede_learn_infer.py,peaks_filter.py} +
+  # support/fimo_to_mscentipede_motifs_py2.py (verbatim converter; peaks filtered upstream).
+  command_status: ported
+  commands:
+    - {image: biotools, run: "bash {drivers}/_lib/run_prepare_inputs.sh --bam {bam} --peaks {peaks} --ref-fasta {genome_fasta} --outdir {outdir} --sample {sample} --assay {assay} --macs-genome {genome_size} --chroms {chroms}"}
+    - {image: biotools, run: "bash {drivers}/mscentipede/run_mscentipede_filter_fimo.sh --fimo {fimo_root} --peaks {peaks} --outdir {outdir}"}
+    - {image: self, run: "bash {drivers}/mscentipede/run_mscentipede.sh --bam {bam} --outdir {outdir} --assay {assay} --pre-shifted {pre_shifted} --threads {threads}"}
+    - {image: biotools, run: "python3 {drivers}/_lib/finalize_outputs.py --outdir {outdir} --caller mscentipede"}
+
+FLR:
+  task: [footprinting]
+  assays: [DNase-seq, ATAC-seq, scATAC, deaminase]
+  strategy: motif-informed
+  compute: cpu
+  default_mem: 32G
+  maturity: experimental
+  in_ranking: false
+  notes: "Footprint Likelihood Ratio — per-motif multinomial mixture model of cut profiles."
+  caveats:
+    - "Per-motif; needs {fimo_root} (a fimo.tsv or a tree of them) + genome fasta."
+    - "Models DNase-style cut profiles; {assay} moves the cut site onto the Tn5 insertion centre for ATAC/scATAC."
+    - "Evaluate defaults to DHS-in-peak filter (pipeline evaluate_filter_dhs) when peaks are provided."
+  container:
+    apptainer: {sif: flr.sif, pull: "docker://yetifootprint/flr:latest"}
+    docker: {image: "yetifootprint/flr:latest"}
+  inputs: {required: [bam, peaks, genome_fasta, fimo_root], optional: [assay]}
+  outputs: {footprints: "footprints.bed"}
+  # Ported from pipelines/flr/{flr_one_motif.py,run_env.py,r/*} (verbatim) + motif_worker
+  # orchestration + flr_benchmark _combine_flr_scores. TWO-CONTAINER: prep needs pysam/numpy
+  # (biotools helper), fit runs the R mixture (flr image). Score = llr; MixtureModel.r shipped here.
+  command_status: ported
+  commands:
+    - {image: biotools, run: "bash {drivers}/_lib/run_prepare_inputs.sh --bam {bam} --peaks {peaks} --ref-fasta {genome_fasta} --outdir {outdir} --sample {sample} --assay {assay} --macs-genome {genome_size} --chroms {chroms}"}
+    - {image: biotools, run: "bash {drivers}/flr/run_flr_prep.sh --bam {bam} --peaks {peaks} --ref-fasta {genome_fasta} --fimo-root {fimo_root} --outdir {outdir} --assay {assay} --pre-shifted {pre_shifted} --tf-list {tf_list}"}
+    - {image: self,     run: "bash {drivers}/flr/run_flr_fit.sh --outdir {outdir} --assay {assay} --pre-shifted {pre_shifted}"}
+    - {image: biotools, run: "python3 {drivers}/flr/flr_scores_to_bed.py {outdir} {outdir}/footprints.bed"}
+    - {image: biotools, run: "python3 {drivers}/_lib/finalize_outputs.py --outdir {outdir} --caller flr"}
+
+TRAIL:
+  task: [footprinting]
+  assays: [ATAC-seq, scATAC, DNase-seq, deaminase]
+  strategy: motif-agnostic
+  compute: cpu
+  default_mem: 32G
+  maturity: experimental
+  in_ranking: false
+  notes: "New method developed in this repo (../trail). Assay-conditioned k-mer bias,
+    NB emissions with EM for accessibility and protection, HSMM segmentation with an
+    explicit footprint-duration prior, and an explicit per-locus detectability report."
+  caveats:
+    - "Not validated against ChIP or motif ground truth — no sensitivity or precision is claimed."
+    - "Bias-model transferability is asserted, not demonstrated: fitted and applied on the same sample."
+  container:
+    apptainer: {sif: biotools.sif, pull: "docker://yetifootprint/biotools:latest"}
+    docker: {image: "yetifootprint/biotools:latest"}
+  inputs: {required: [bam, peaks, genome_fasta], optional: [assay, pre_shifted]}
+  outputs: {footprints: "footprints.bed"}
+  # Runs entirely in biotools — pysam/numpy/scipy are already there, so no new image.
+  # The driver vendors ../trail/trail because the drivers dir is what gets mounted.
+  command_status: verified
+  commands:
+    - {image: biotools, run: "bash {drivers}/_lib/run_prepare_inputs.sh --bam {bam} --peaks {peaks} --ref-fasta {genome_fasta} --outdir {outdir} --sample {sample} --assay {assay} --macs-genome {genome_size} --chroms {chroms}"}
+    - {image: biotools, run: "bash {drivers}/trail/run_trail.sh --bam {bam} --peaks {peaks} --ref-fasta {genome_fasta} --outdir {outdir} --assay {assay} --pre-shifted {pre_shifted} --threads {threads}"}
+    - {image: biotools, run: "python3 {drivers}/_lib/finalize_outputs.py --outdir {outdir} --caller trail"}
+
+TraceBIND:
+  task: [footprinting]
+  assays: [ATAC-seq, scATAC, DNase-seq, deaminase]
+  strategy: motif-agnostic
+  compute: cpu
+  default_mem: 256G
+  maturity: experimental
+  in_ranking: false
+  notes: "CPU TraceBIND (tracebind.sif / tracebind_docker). Mitochondrial bias finetuning,
+    mito FDR, then peak footprints. The GPU image is not registered. Published GPU
+    evaluate rows are not used as this caller's accuracy."
+  caveats:
+    - "footprints.bed has no score column (chrom, start, end, name). Effect size stays in results/footprints_per_peak.rds."
+    - "The CPU benchmark job asked for 60 days and 256G. The default Slurm wall time may be shorter."
+    - "No CPU evaluate table was in the detached catalog, so this caller is not ranked on AUPRC."
+  container:
+    apptainer: {sif: tracebind.sif, pull: "docker://yetifootprint/tracebind:latest"}
+    docker: {image: "yetifootprint/tracebind:latest"}
+  inputs: {required: [bam, peaks, genome_fasta], optional: [assay, pre_shifted]}
+  outputs: {footprints: "footprints.bed"}
+  command_status: ported
+  commands:
+    - {image: biotools, run: "bash {drivers}/_lib/run_prepare_inputs.sh --bam {bam} --peaks {peaks} --ref-fasta {genome_fasta} --outdir {outdir} --sample {sample} --assay {assay} --macs-genome {genome_size} --chroms {chroms}"}
+    - {image: self, run: "bash {drivers}/tracebind/run_tracebind.sh --bam {bam} --peaks {peaks} --ref-fasta {genome_fasta} --outdir {outdir} --threads {threads} --assay {assay} --pre-shifted {pre_shifted}"}
+    - {image: biotools, run: "python3 {drivers}/_lib/finalize_outputs.py --outdir {outdir} --caller tracebind"}

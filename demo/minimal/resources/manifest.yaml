@@ -1,0 +1,103 @@
+schema_version: 1
+demo: minimal
+objective:
+  assay: ATAC-seq
+  genome: hg38
+  goal: balanced
+  compute: cpu
+  gpu_available: false
+  cell_line: GM12878
+  region: chr19:0-58617616
+  pre_shifted: '0'
+  max_motifs: 12
+  request_file: config/request.txt
+resources:
+- name: mini_reference
+  type: reference_archive
+  version: v2
+  source: https://zenodo.org/records/24452059/files/yeti-mini-reference-v2.tar.gz?download=1
+  filename: yeti-mini-reference-v2.tar.gz
+  destination: dist/yeti-mini-reference-v2.tar.gz
+  sha256: 683ba736bc96f0b3945d65569cb54ed061d4e1b7f85b758f7a269a0018794181
+  md5: 86eb518ba616e07eac40dd1738921315
+  bytes: 16985441
+  genomes:
+  - hg38
+  dependencies: []
+  mandatory: true
+  validation: sha256
+- name: example_dataset
+  type: dataset_archive
+  version: v2
+  source: https://zenodo.org/records/24452059/files/yeti-demo-dataset-v2.tar.gz?download=1
+  filename: yeti-demo-dataset-v2.tar.gz
+  destination: dist/yeti-demo-dataset-v2.tar.gz
+  sha256: 65d2062efd2c546ce231f40990a44834517fe89edcec9a3746e94f4bd027509a
+  md5: b171d9b39a00e31a65013bc3451f06a5
+  bytes: 121111156
+  genomes:
+  - hg38
+  dependencies: []
+  mandatory: true
+  validation: sha256
+- name: scatac
+  type: dataset_archive
+  version: v1
+  source: https://zenodo.org/records/24527093/files/yeti-demo-scatac-v1.tar.gz?download=1
+  filename: yeti-demo-scatac-v1.tar.gz
+  destination: dist/yeti-demo-scatac-v1.tar.gz
+  sha256: 0f04b9eeaa0493e84633af764c775326c1da178a7cda57904b4927a25b20d29f
+  md5: 2a791c3df369ae9cb53e94c57339b101
+  bytes: 26294014
+  genomes:
+  - hg38
+  dependencies: []
+  mandatory: false
+  validation: sha256
+  top_name: scatac
+  extract_to: data/scatac
+- name: bmmc
+  type: dataset_archive
+  version: v1
+  source: https://zenodo.org/records/24527093/files/yeti-demo-bmmc-v1.tar.gz?download=1
+  filename: yeti-demo-bmmc-v1.tar.gz
+  destination: dist/yeti-demo-bmmc-v1.tar.gz
+  sha256: 75b25a05797a84b50cabc1101ee89b1b0c1933c7e0cd4a658ff3a8ecd6973c56
+  md5: 62c1ac289cfbc27a536de65d4d7a5a6d
+  bytes: 24771503
+  genomes:
+  - hg38
+  dependencies: []
+  mandatory: false
+  validation: sha256
+  top_name: bmmc
+  extract_to: data/bmmc
+- name: fimo_chr19
+  type: reference_archive
+  version: v1
+  source: https://zenodo.org/records/24527093/files/yeti-demo-fimo-chr19-v1.tar.gz?download=1
+  filename: yeti-demo-fimo-chr19-v1.tar.gz
+  destination: dist/yeti-demo-fimo-chr19-v1.tar.gz
+  sha256: aeaa0c180c9181f88257b3f9b75b35a37c6f72e7776fb02c50782e4c315c7462
+  md5: 28d5fae62232495bfc1418c71dea2824
+  bytes: 699363
+  genomes:
+  - hg38
+  dependencies: []
+  mandatory: false
+  validation: sha256
+  top_name: fimo_chr19
+  extract_to: resources/fimo_chr19
+publication:
+  location: https://zenodo.org/records/24527093
+  doi: 10.5281/zenodo.24527093
+  concept_doi: 10.5281/zenodo.24452058
+  previous: https://zenodo.org/records/24452059
+  note: Anonymous downloads use the public Zenodo record. setup verifies SHA256
+    before extraction and does not substitute demo/minimal/dist. A developer
+    diagnostic can set YETI_DEMO_ALLOW_LOCAL_ARCHIVE=1; that is not a release install.
+    Record 24527093 is the current version and contains the two v2 archives plus
+    yeti-demo-scatac-v1.tar.gz, yeti-demo-bmmc-v1.tar.gz, and
+    yeti-demo-fimo-chr19-v1.tar.gz. Record 24452059 still serves the two v2
+    archives. The 600 kb packages are not kept. The v1 in the three new
+    filenames is their first edition, not that old demo.

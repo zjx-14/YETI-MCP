@@ -1,0 +1,1067 @@
+# Download catalog — checksums for artifacts the MCP agent fetches.
+#
+# Verification uses publisher checksums (ENCODE, Zenodo, UCSC, …) or one-time
+# `computed` hashes. Optional on-site mirror paths are **not** stored in this
+# repo; maintain them in a private site overlay if needed.
+#
+# verified_by values:
+#   publisher_encode_api, publisher_zenodo_api, publisher_ena_api,
+#   publisher_ucsc_md5sum, publisher_ebi_md5sums, computed, script_declared
+#
+# `cluster_derived:` lists files produced from an artifact (gunzip, BAM sort, peak call).
+# Their md5 is recorded for drift detection only — never compare it to the download.
+
+schema_version: 1
+
+downloads:
+  - id: genome_fasta_hg38
+    url: https://hgdownload.soe.ucsc.edu/goldenPath/hg38/bigZips/hg38.fa.gz
+    declared_in: config/config.yaml:references.genome_fasta.url
+    md5: 1c9dcaddfa41027f17cd8f7a82c7293b
+    sha256: c1dd87068c254eb53d944f71e51d1311964fce8de24d6fc0effc9c61c01527d4
+    bytes: 983659424
+    unpack: gzip
+    verified_by: publisher_ucsc_md5sum
+    notes: >
+      Extracts to hg38.fa (3,273,481,150 B on the cluster) — sizes differ, compare
+      before unpack.
+
+  - id: chrom_sizes_hg38
+    url: https://hgdownload.soe.ucsc.edu/goldenPath/hg38/bigZips/hg38.chrom.sizes
+    declared_in: config/config.yaml:references.chrom_sizes.url
+    md5: c42e9f75fff906c6a7143cb2fac86602
+    sha256: e1d9152418038457a959e949d99c9caf7ae3e4f87cfbb4ffe7d8b9a54ba1202b
+    bytes: 11672
+    unpack: none
+    verified_by: publisher_ucsc_md5sum
+
+  - id: blacklist_hg38
+    url: https://github.com/Boyle-Lab/Blacklist/raw/master/lists/hg38-blacklist.v2.bed.gz
+    declared_in: config/config.yaml:references.blacklist.url
+    md5: 83fe6bf8187a64dee8079b80f75ba289
+    sha256: c92e763af17271446194991e71917ac220593a5a3d40a06667be24178ef08cf2
+    bytes: 5867
+    unpack: gzip
+    verified_by: computed
+    notes: >
+      GitHub raw serves the gz; extracts to a 21,720 B BED.
+
+  - id: motif_db_jaspar
+    url: https://jaspar.elixir.no/download/data/2026/CORE/JASPAR2026_CORE_vertebrates_non-redundant_pfms_jaspar.txt
+    declared_in: config/config.yaml:references.motif_db_jaspar.url
+    md5: c63218acf88eb5fe10255b7c8ef23d48
+    sha256: 4005b5449ba07d9b58495f51143186e7e3959efd0ad670770fbddf57bf941e8f
+    bytes: 336314
+    unpack: none
+    verified_by: computed
+    notes: >
+      JASPAR publishes no checksum; hashed after download. sha256 was already
+      declared.
+
+  - id: motif_db_meme
+    url: https://jaspar.elixir.no/download/data/2026/CORE/JASPAR2026_CORE_vertebrates_non-redundant_pfms_meme.txt
+    declared_in: config/config.yaml:references.motif_db.url
+    md5: 2726bad33bd829f0a45815e1c2344ad3
+    sha256: ae4f77a17256c7b8b7b73402810c1ecf4fc411e9ad7832cdc87d586dee9a4a15
+    bytes: 552150
+    unpack: none
+    verified_by: computed
+
+  - id: motif_db_transfac
+    url: https://jaspar.elixir.no/download/data/2026/CORE/JASPAR2026_CORE_vertebrates_non-redundant_pfms_transfac.txt
+    declared_in: config/config.yaml:references.motif_db_transfac.url
+    md5: af0d5c28c25250af503481baeaa89249
+    sha256: 4bb7efb6f82e9e5d1228d2cdd493f3c774fab73130b5bba90e3c0488255b99f5
+    bytes: 521954
+    unpack: none
+    verified_by: computed
+
+  - id: genome_fasta_mm39
+    url: https://hgdownload.soe.ucsc.edu/goldenPath/mm39/bigZips/mm39.fa.gz
+    declared_in: config/config.yaml:references.genome_fasta_mm39.url
+    md5: 41ace1b7157b98b393746aef5d1287a8
+    sha256: e558d498b49ee50b2ae14262f65c55b0feae733e833d1f4f0da0c0b789fffe59
+    bytes: 870543764
+    unpack: gzip
+    verified_by: publisher_ucsc_md5sum
+
+  - id: chrom_sizes_mm39
+    url: https://hgdownload.soe.ucsc.edu/goldenPath/mm39/bigZips/mm39.chrom.sizes
+    declared_in: config/config.yaml:references.chrom_sizes_mm39.url
+    md5: 967c609a714df35c86a4f52ac85db377
+    sha256: acd0edeab2409fe5e112444846dd89c4f8873df1f8ee4ca616aed6cf75be2a05
+    bytes: 1350
+    unpack: none
+    verified_by: publisher_ucsc_md5sum
+
+  - id: genome_fasta_hg19
+    url: https://hgdownload.soe.ucsc.edu/goldenPath/hg19/bigZips/hg19.fa.gz
+    declared_in: config/config.yaml:references.genome_fasta_hg19.url
+    md5: 806c02398f5ac5da8ffd6da2d1d5d1a9
+    sha256: 92b96d16b307d824f3b6b9dc63feb237a75226f82ca2166d51ecec039bee4449
+    unpack: gzip
+    verified_by: computed
+
+  - id: chrom_sizes_hg19
+    url: https://hgdownload.soe.ucsc.edu/goldenPath/hg19/bigZips/hg19.chrom.sizes
+    declared_in: config/config.yaml:references.chrom_sizes_hg19.url
+    md5: b3b0fcf79b5477ab0b3af02e81eac8dc
+    sha256: b404927655a4aada254ea94ad4da0c8901ed0737e67a0dcabedf673354b1f505
+    bytes: 13166
+    unpack: none
+    verified_by: computed
+
+  - id: blacklist_hg19
+    url: https://github.com/Boyle-Lab/Blacklist/raw/master/lists/hg19-blacklist.v2.bed.gz
+    declared_in: config/config.yaml:references.blacklist_hg19.url
+    md5: 24b982fd681020b1cf030b18a2f0f586
+    sha256: 1f614b9c1c39a0ef8a7a16891dff4171aacdf8fc62835b6546559d4765a27edf
+    unpack: gzip
+    verified_by: computed
+
+  - id: genome_fasta_mm10
+    url: https://hgdownload.soe.ucsc.edu/goldenPath/mm10/bigZips/mm10.fa.gz
+    declared_in: config/config.yaml:references.genome_fasta_mm10.url
+    md5: db005b65828db31735f384e4c5787be5
+    sha256: db16cb4633191754f1d9cc70e73d2a1f60d03fdf62bcf4902a31a4717a3d2de7
+    unpack: gzip
+    verified_by: computed
+
+  - id: chrom_sizes_mm10
+    url: https://hgdownload.soe.ucsc.edu/goldenPath/mm10/bigZips/mm10.chrom.sizes
+    declared_in: config/config.yaml:references.chrom_sizes_mm10.url
+    md5: 5a103c9a15dd660c295a089ef5035672
+    sha256: 55463d59f400b2c8260d100f4b521800ee773fa9711fe3f6dad9c7887db2574f
+    bytes: 1170
+    unpack: none
+    verified_by: computed
+
+  - id: blacklist_mm10
+    url: https://github.com/Boyle-Lab/Blacklist/raw/master/lists/mm10-blacklist.v2.bed.gz
+    declared_in: config/config.yaml:references.blacklist_mm10.url
+    md5: 4ae47e40309533c2a71de55494cda9bc
+    sha256: 9638bbeb4be8d99ddf56f1b70700f6a9336ce7f54d87032bd262465ecf3bfac7
+    unpack: gzip
+    verified_by: computed
+
+  - id: liftover_hg19_hg38_chain
+    url: https://hgdownload.soe.ucsc.edu/goldenPath/hg19/liftOver/hg19ToHg38.over.chain.gz
+    declared_in: config/config.yaml:references.liftover_hg19_hg38_chain.url
+    md5: 35887f73fe5e2231656504d1f6430900
+    bytes: 227698
+    unpack: gzip
+    verified_by: publisher_ucsc_md5sum
+    notes: >
+      No sha256 published by UCSC; md5 comes from the liftOver md5sum.txt.
+
+  - id: ldsc_1000g_plink
+    url: https://zenodo.org/records/10515792/files/1000G_Phase3_plinkfiles.tgz
+    declared_in: config/reference_bundle_manifest.yaml:components[19].url
+    md5: a7773ab485827b533cb300c76356d76b
+    bytes: 288277344
+    unpack: tar
+    verified_by: publisher_zenodo_api
+    notes: >
+      Extract plink_files_GRCh38/ then set references.ldsc_ref_root.
+
+  - id: scprinter_gencode_gff3
+    url: https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_41/gencode.v41.annotation.gff3.gz
+    declared_in: config/reference_bundle_manifest.yaml:components[18].auxiliary_urls.gencode_gff3
+    md5: 096e1309ca641c66aa992f5cdf49a5e1
+    bytes: 59904344
+    unpack: gzip
+    verified_by: publisher_ebi_md5sums
+    notes: >
+      scPrinter cache auxiliary; md5 from EBI MD5SUMS for release 41.
+
+  - id: scprinter_bias_h5
+    url: https://zenodo.org/record/15224770/files/hg38_bias_v2.h5
+    declared_in: config/reference_bundle_manifest.yaml:components[18].auxiliary_urls.bias_h5
+    md5: c56f03c32bc793bf2a5cf23d4f66f20e
+    bytes: 12837317732
+    unpack: none
+    verified_by: publisher_zenodo_api
+    notes: >
+      scPrinter cache auxiliary; 12.8 GiB.
+
+  - id: bench_bam_gm12878
+    url: https://www.encodeproject.org/files/ENCFF415FEC/@@download/ENCFF415FEC.bam
+    declared_in: config/config.yaml:benchmark_datasets.GM12878_ATAC.bam.url
+    md5: aca6bde5b395777573e7cf94a04c2024
+    bytes: 2515550487
+    unpack: none
+    verified_by: publisher_encode_api
+
+  - id: bench_peaks_gm12878
+    url: https://www.encodeproject.org/files/ENCFF346CZA/@@download/ENCFF346CZA.bed.gz
+    declared_in: config/config.yaml:benchmark_datasets.GM12878_ATAC.peaks.url
+    md5: 2cf377c1abc07dc99d7b9767fa965792
+    bytes: 3214602
+    unpack: gzip
+    verified_by: publisher_encode_api
+    notes: >
+      download decompresses to ENCFF346CZA.bed (8,749,590 B) — different file, keep
+      both md5s.
+
+  - id: bench_bam_k562
+    url: https://www.encodeproject.org/files/ENCFF534DCE/@@download/ENCFF534DCE.bam
+    declared_in: config/config.yaml:benchmark_datasets.K562_ATAC.bam.url
+    md5: 4bd9c1e48617afea2a2cf4834eed961b
+    bytes: 10012174956
+    unpack: none
+    verified_by: publisher_encode_api
+
+  - id: bench_peaks_k562
+    url: https://www.encodeproject.org/files/ENCFF855PCP/@@download/ENCFF855PCP.bed.gz
+    declared_in: config/config.yaml:benchmark_datasets.K562_ATAC.peaks.url
+    md5: bee81b0efe50b144c24d2060a87aa843
+    bytes: 4047527
+    unpack: gzip
+    verified_by: publisher_encode_api
+    notes: >
+      download decompresses to ENCFF855PCP.bed (11,106,208 B).
+
+  - id: bench_dnase_bam_k562
+    url: https://www.encodeproject.org/files/ENCFF257HEE/@@download/ENCFF257HEE.bam
+    declared_in: config/config.yaml:benchmark_datasets.K562_DNase.bam.url
+    md5: 3fadee5dae3506f27215940fccb728b8
+    bytes: 12574891399
+    unpack: none
+    verified_by: publisher_encode_api
+
+  - id: bench_dnase_peaks_k562
+    url: https://www.encodeproject.org/files/ENCFF274YGF/@@download/ENCFF274YGF.bed.gz
+    declared_in: config/config.yaml:benchmark_datasets.K562_DNase.peaks.url
+    md5: 9262ab2b89cd60d05deb831cdd6b509e
+    bytes: 1348006
+    unpack: gzip
+    verified_by: publisher_encode_api
+    notes: >
+      download decompresses to a 5,627,102 B BED.
+
+  - id: bench_dnase_bam_gm12878
+    url: https://www.encodeproject.org/files/ENCFF729UYK/@@download/ENCFF729UYK.bam
+    declared_in: config/config.yaml:benchmark_datasets.GM12878_DNase.bam.url
+    md5: 622bc1e169996ba8b5410e2e616c46fc
+    bytes: 2064758432
+    unpack: none
+    verified_by: publisher_encode_api
+
+  - id: bench_dnase_peaks_gm12878
+    url: https://www.encodeproject.org/files/ENCFF759OLD/@@download/ENCFF759OLD.bed.gz
+    declared_in: config/config.yaml:benchmark_datasets.GM12878_DNase.peaks.url
+    md5: 72e37cbf02fc8958a73a3b8fe20c8cf6
+    bytes: 554949
+    unpack: gzip
+    verified_by: publisher_encode_api
+    notes: >
+      download decompresses to a 2,368,483 B BED.
+
+  - id: naked_srr1565781
+    url: http://ftp.sra.ebi.ac.uk/vol1/fastq/SRR156/001/SRR1565781/SRR1565781.fastq.gz
+    declared_in: config/config.yaml:benchmark_datasets.naked_SRR1565781_DNase.bam.url
+    md5: 664f68aa723a29f4f35869f380511a08
+    bytes: 7581519830
+    unpack: none
+    verified_by: publisher_ena_api
+    notes: >
+      Confirmed against ENA fastq_md5; the cluster holds only the derived sorted
+      BAM.
+
+  - id: naked_srr1565782
+    url: http://ftp.sra.ebi.ac.uk/vol1/fastq/SRR156/002/SRR1565782/SRR1565782.fastq.gz
+    declared_in: config/config.yaml:benchmark_datasets.naked_SRR1565782_DNase.bam.url
+    md5: 495daa1bf2fd52c1dbeaf28971aa8254
+    bytes: 7757063485
+    unpack: none
+    verified_by: publisher_ena_api
+
+  - id: naked_srr072187_r1
+    url: http://ftp.sra.ebi.ac.uk/vol1/fastq/SRR072/SRR072187/SRR072187_1.fastq.gz
+    declared_in: config/config.yaml:benchmark_datasets.naked_SRR072187_ATAC.bam.url
+    md5: d1fb4c0ed3890a9bdbb5f0d4f5adc229
+    bytes: 4153625812
+    unpack: none
+    verified_by: publisher_ena_api
+
+  - id: naked_srr072187_r2
+    url: http://ftp.sra.ebi.ac.uk/vol1/fastq/SRR072/SRR072187/SRR072187_2.fastq.gz
+    declared_in: config/config.yaml:benchmark_datasets.naked_SRR072187_ATAC.bam_r2.url
+    md5: 99e5478bd0eb017d39cd3e179b996d93
+    bytes: 4232905549
+    unpack: none
+    verified_by: publisher_ena_api
+
+  - id: scatac_gm12878_fragments
+    url: https://ftp.ncbi.nlm.nih.gov/geo/samples/GSM4156nnn/GSM4156592/suppl/GSM4156592_GM12878.rep3.atac.fragments.bed.gz
+    declared_in: config/config.yaml:benchmark_datasets.GM12878_scATAC.fragments.url
+    md5: 95c521b26dbd38025211d3ca6ded781d
+    bytes: 745274202
+    unpack: none
+    verified_by: cluster_copy_size_match
+    notes: >
+      GEO publishes no md5; an identical-size copy on the cluster was hashed.
+
+  - id: scatac_gm12878_barcodes
+    url: https://ftp.ncbi.nlm.nih.gov/geo/samples/GSM4156nnn/GSM4156592/suppl/GSM4156592_GM12878.rep3.barcodes.txt.gz
+    declared_in: config/config.yaml:benchmark_datasets.GM12878_scATAC.barcodes.url
+    md5: 418696b7d98ca614f136f001d8fb520b
+    bytes: 311085
+    unpack: none
+    verified_by: cluster_copy_size_match
+
+  - id: scatac_k562_fragments
+    url: https://ftp.ncbi.nlm.nih.gov/geo/samples/GSM8780nnn/GSM8780558/suppl/GSM8780558_K562_DMSO_ATAC_1_atac_fragments.tsv.gz
+    declared_in: config/config.yaml:benchmark_datasets.K562_scATAC_1.fragments.url
+    md5: 358e0cf38c3c265d808adf2cc93593dc
+    sha256: 1e11870878e169cac217454a9d4bde08769ba43411cab360014b8c26f7470f2f
+    bytes: 2654349395
+    unpack: none
+    verified_by: computed
+    notes: >
+      GEO publishes no checksum for supplementary files and nothing is staged on the
+      cluster; hashed after download (2.47 GiB).
+
+  - id: scatac_k562_barcodes
+    url: https://ftp.ncbi.nlm.nih.gov/geo/samples/GSM8780nnn/GSM8780558/suppl/GSM8780558_K562_DMSO_ATAC_1_barcodes.tsv.gz
+    declared_in: config/config.yaml:benchmark_datasets.K562_scATAC_1.barcodes.url
+    md5: 42dad36c1ef6ee9ce572ae91ff2a1877
+    sha256: 470e65307f6cdedc7d6fb1e0c858e877d3de09b0fdd4923fcb23358cbedc8d3d
+    bytes: 62115
+    unpack: none
+    verified_by: computed
+
+  - id: scbench_bm_cd34_rep1
+    url: https://zenodo.org/records/6383269/files/BM_CD34_Rep1_atac_fragments.tsv.gz?download=1
+    declared_in: config/config.yaml:benchmark_datasets.scbenchmark_BM_CD34_Rep1.fragments.url
+    md5: 615120c4a5d3e6bf26e0500311ac7d16
+    bytes: 2176167205
+    unpack: none
+    verified_by: publisher_zenodo_api
+
+  - id: scbench_bm_cd34_rep2
+    url: https://zenodo.org/records/6383269/files/BM_CD34_Rep2_atac_fragments.tsv.gz?download=1
+    declared_in: config/config.yaml:benchmark_datasets.scbenchmark_BM_CD34_Rep2.fragments.url
+    md5: be89e60ca5e10700f6fbc67d02098581
+    bytes: 2322583366
+    unpack: none
+    verified_by: publisher_zenodo_api
+
+  - id: scbench_bm_tcelldep_rep1
+    url: https://zenodo.org/records/6383269/files/BM_Tcelldep_Rep1_atac_fragments.tsv.gz?download=1
+    declared_in: config/config.yaml:benchmark_datasets.scbenchmark_BM_Tcelldep_Rep1.fragments.url
+    md5: 1312f93ba69e24229449054bed256c8e
+    bytes: 2761083495
+    unpack: none
+    verified_by: publisher_zenodo_api
+
+  - id: scbench_bm_tcelldep_rep2
+    url: https://zenodo.org/records/6383269/files/BM_Tcelldep_Rep2_atac_fragments.tsv.gz?download=1
+    declared_in: config/config.yaml:benchmark_datasets.scbenchmark_BM_Tcelldep_Rep2.fragments.url
+    md5: bbf03577fcfec2ebfbcefa8288eccb5b
+    bytes: 2355779418
+    unpack: none
+    verified_by: publisher_zenodo_api
+
+  # Published TBI companions from the same Zenodo record (10.5281/zenodo.6383269).
+  # md5 and size were read from the record file list on 2026-11-23. No sha256
+  # is published. These are downloads, not locally generated indexes.
+  - id: scbench_bm_cd34_rep1_tbi
+    url: https://zenodo.org/records/6383269/files/BM_CD34_Rep1_atac_fragments.tsv.gz.tbi?download=1
+    declared_in: config/mcp_resources.yaml:resources.bmmc_cd34_rep1_fragments_tbi.source
+    md5: 3bb061c8a24bbc23bff0b29e6c3c7f69
+    bytes: 1078544
+    unpack: none
+    verified_by: publisher_zenodo_api
+    sample: BM_CD34_Rep1
+    fragments: BM_CD34_Rep1_atac_fragments.tsv.gz
+
+  - id: scbench_bm_cd34_rep2_tbi
+    url: https://zenodo.org/records/6383269/files/BM_CD34_Rep2_atac_fragments.tsv.gz.tbi?download=1
+    declared_in: config/mcp_resources.yaml:resources.bmmc_cd34_rep2_fragments_tbi.source
+    md5: a7e852358bad8836cfea16fe97f7180b
+    bytes: 1130071
+    unpack: none
+    verified_by: publisher_zenodo_api
+    sample: BM_CD34_Rep2
+    fragments: BM_CD34_Rep2_atac_fragments.tsv.gz
+
+  - id: scbench_bm_tcelldep_rep1_tbi
+    url: https://zenodo.org/records/6383269/files/BM_Tcelldep_Rep1_atac_fragments.tsv.gz.tbi?download=1
+    declared_in: config/mcp_resources.yaml:resources.bmmc_tcelldep_rep1_fragments_tbi.source
+    md5: fe38d82e372e7462265b2e1e02d111b8
+    bytes: 1353461
+    unpack: none
+    verified_by: publisher_zenodo_api
+    sample: BM_Tcelldep_Rep1
+    fragments: BM_Tcelldep_Rep1_atac_fragments.tsv.gz
+
+  - id: scbench_bm_tcelldep_rep2_tbi
+    url: https://zenodo.org/records/6383269/files/BM_Tcelldep_Rep2_atac_fragments.tsv.gz.tbi?download=1
+    declared_in: config/mcp_resources.yaml:resources.bmmc_tcelldep_rep2_fragments_tbi.source
+    md5: 2864d267bad6b9a89d3d8834703925bd
+    bytes: 1206819
+    unpack: none
+    verified_by: publisher_zenodo_api
+    sample: BM_Tcelldep_Rep2
+    fragments: BM_Tcelldep_Rep2_atac_fragments.tsv.gz
+
+  - id: fimo_cache_hg38
+    url: https://zenodo.org/records/23171620/files/hg38_JASPAR2026_FIMO_1e-4_sorted_bed6_cache.tar.gz?download=1
+    declared_in: config/config.yaml:benchmark_fimo_cache.archives.hg38_sorted_bed6.url
+    md5: e7b960f962987f3e70378aee7e12a97b
+    sha256: 20e4b1bd5ecce105269b52250c95a3a8b9261127d127e002e73c70f119638ae8
+    bytes: 8030837897
+    unpack: tar
+    verified_by: cluster_local
+    notes: >
+      Restricted deposit (token env FOOTPRINT_ZENODO_TOKEN_23171620). ~7.5 GiB;
+      extracts to a 311 GB tree.
+
+  - id: fimo_scan_supplement
+    url: https://zenodo.org/records/23171620/files/FIMO_scan_supplement.tar.gz?download=1
+    declared_in: config/config.yaml:benchmark_fimo_cache.archives.supplement.url
+    md5: 3fd5279375770145765046e62dc223a6
+    sha256: c6d7243d0cb75a6be0314d6bf263c55573b6f1a181139cb7466cee245f33fca5
+    bytes: 7363
+    unpack: tar
+    verified_by: cluster_local
+
+  - id: chip_union_k562
+    url: https://zenodo.org/records/23060054/files/K562_ENCODE_TF_ChIP_peaks.tar.gz?download=1
+    declared_in: config/config.yaml:benchmark_chip_unions.archives.k562.url
+    md5: c9a14c089afaa550b8a73a5f7e768e52
+    sha256: f105f6bc4f6a39907dc9d79d9188df91d9f62e60cf8df6d067309ffd6d0b99dc
+    bytes: 190428319
+    unpack: tar
+    verified_by: cluster_local
+    notes: >
+      Extracts to chip_gt/K562_TF_chipseq.bed = 264,697,220 B, md5
+      cba35d9f1029e1b4f2670462b0770d24.
+
+  - id: chip_union_gm12878
+    url: https://zenodo.org/records/23060054/files/GM12878_ENCODE_TF_ChIP_peaks.tar.gz?download=1
+    declared_in: config/config.yaml:benchmark_chip_unions.archives.gm12878.url
+    md5: 27a0ac7c094474605364df855ff39e54
+    sha256: d0fdf031d03c793d91d5582400c462c9f21c5da3e81567b69f4be1dca46deb0c
+    bytes: 26088190
+    unpack: tar
+    verified_by: cluster_local
+    notes: >
+      The 26.1 MB repack is the current head. It replaced an earlier 2,474,621,249 B
+      build that also shipped motif hits (chip_seq/_zenodo_upload/_archive/GM12878_E
+      NCODE_TF_ChIP_peaks_with_motif_20261004_035125.tar.gz, md5
+      bea72eac7b898cbda3f4d15b41540745); only the repack is on Zenodo now, and the
+      upload log for the replacement reports md5:27a0ac7c094474605364df855ff39e54.
+      Extracts to chip_gt/GM12878_TF_chipseq.bed = 151,155,364 B, md5
+      f19ed6d019aff2142f9c713020c2e82b.
+
+  - id: refset_tf_lists
+    url: https://zenodo.org/records/23171650/files/reference_set_TF_lists.tar.gz?download=1
+    declared_in: config/config.yaml:benchmark_reference_set.archives.tf_lists.url
+    md5: c5996c717389d868e8b5d4cd662270e4
+    sha256: 23e758585f3fd6d6b4dc58370b99a27b1a2230a6cffbe77bf61100498e073ab6
+    bytes: 8745
+    unpack: tar
+    verified_by: cluster_local
+    notes: >
+      Restricted deposit (token env FOOTPRINT_ZENODO_TOKEN_23171650).
+
+  - id: refset_global_merged
+    url: https://zenodo.org/records/23171650/files/reference_set_global_merged.tar.gz?download=1
+    declared_in: config/config.yaml:benchmark_reference_set.archives.global_merged.url
+    md5: ac0be775e51d3ae437adc46b1ad1b1a6
+    sha256: 5bf1f520bf9bb8516e7dbf8719a09a071f550994d764407ce98bbac28fa987fe
+    bytes: 8995673
+    unpack: tar
+    verified_by: cluster_local
+    notes: >
+      Restricted deposit (token env FOOTPRINT_ZENODO_TOKEN_23171650).
+
+  - id: refset_per_tf_k562
+    url: https://zenodo.org/records/23171650/files/reference_set_per_TF_K562.tar.gz?download=1
+    declared_in: config/config.yaml:benchmark_reference_set.archives.per_tf_k562.url
+    md5: fd631d062f5d8a5d07f82c384f8fea4a
+    sha256: 89b6b1728a012cf2cef401ec51e9a539881983c0b5648c414b74114752e5681e
+    bytes: 1197554819
+    unpack: tar
+    verified_by: cluster_local
+    notes: >
+      Restricted deposit (token env FOOTPRINT_ZENODO_TOKEN_23171650).
+
+  - id: refset_per_tf_gm12878
+    url: https://zenodo.org/records/23171650/files/reference_set_per_TF_GM12878.tar.gz?download=1
+    declared_in: config/config.yaml:benchmark_reference_set.archives.per_tf_gm12878.url
+    md5: 160d98dde4dd0aefa3b23b5a1c25f5f0
+    sha256: c207917b0603d8ec55447bd128ce31a462e366aea2f9b14ff119dfd37aa1e8b9
+    bytes: 422293411
+    unpack: tar
+    verified_by: cluster_local
+    notes: >
+      Restricted deposit (token env FOOTPRINT_ZENODO_TOKEN_23171650).
+
+  - id: refset_manifest
+    url: https://zenodo.org/records/23171650/files/reference_set_MANIFEST.tsv?download=1
+    declared_in: config/config.yaml:references.reference_set_manifest.url
+    md5: b7b1a363287e27870545516777a81ff2
+    sha256: 102d07c640cfa0c414d3e41d9c8c83bd03cee8ca4b4a1d35ca788cfc4e13d9f2
+    bytes: 376
+    unpack: none
+    verified_by: cluster_local
+    notes: >
+      Restricted: an unauthenticated HEAD returns the Zenodo login page (~6 KB), so
+      only the staged 376 B copy could be hashed.
+
+  # FOODIE deaminase FASTQ (PNAS 2024) — bulk paired-end from the FOODIE web
+  # server, path pattern https://foodie.sunneyxielab.org/data/human/raw/cell_line/.
+  # The portal publishes no checksum, so each md5 was taken from the cluster copy
+  # that was downloaded from exactly this URL.
+  - id: foodie_k562_r1
+    url: https://foodie.sunneyxielab.org/data/human/raw/cell_line/K562_fresh_R1.fastq.gz
+    declared_in: config/config.yaml:benchmark_datasets.K562_deaminase.fastq_r1.url
+    md5: d0de0154f9ef7e8d85ff37f4c58c4760
+    bytes: 28519510485
+    unpack: none
+    verified_by: cluster_local
+    notes: >
+      Portal Content-Length matches the cluster copy; the original wget log
+      (wget-log, 2026-05-22) saved the same size.
+
+  - id: foodie_k562_r2
+    url: https://foodie.sunneyxielab.org/data/human/raw/cell_line/K562_fresh_R2.fastq.gz
+    declared_in: config/config.yaml:benchmark_datasets.K562_deaminase.fastq_r2.url
+    md5: 22cdb00df06226e4edb605bd02dfebef
+    bytes: 29211417644
+    unpack: none
+    verified_by: cluster_local
+    notes: >
+      Re-downloaded cleanly on 2026-10-13/14 and verified against the portal: exact
+      size, all 2,007,282 BGZF blocks inflate with matching CRC32 + ISIZE
+      (130,589,473,021 B uncompressed), and 128 sampled windows are byte-identical
+      to the portal. The md5 above is from that verified copy.
+      HISTORY: the previous cluster copy was corrupt (36,450,253,470 B vs the portal's
+      29,211,417,644 B). Cause: two concurrent wget runs wrote the same target on
+      2026-05-22/23, so their appends interleaved and the file ended up 7,238,835,826 B
+      larger; a BGZF header walk failed after 1,488,333 blocks
+      (offset 21,709,716,392, 20.22 GiB). The portal never changed
+      (Last-Modified 2024-11-10, every session logged Length 29211417644).
+      The corrupt FASTQ and the BAM built from it are archived under
+      _archive/k562_r2_rebuild_20261013_051824/, and K562_deaminase.bam was rebuilt
+      from the verified FASTQ.
+
+  - id: foodie_gm12878_r1
+    url: https://foodie.sunneyxielab.org/data/human/raw/cell_line/GM12878_fresh.R1.fastq.gz
+    declared_in: config/config.yaml:benchmark_datasets.GM12878_deaminase.fastq_r1.url
+    md5: 7e28c716bb6e70706a895a024b5a048b
+    bytes: 35951512014
+    unpack: none
+    verified_by: cluster_local
+    notes: >
+      Cluster copy is named GM12878_fresh.R1.fq.gz; the portal serves the same bytes
+      under GM12878_fresh.R1.fastq.gz (portal Content-Length matches).
+
+  - id: foodie_gm12878_r2
+    url: https://foodie.sunneyxielab.org/data/human/raw/cell_line/GM12878_fresh.R2.fastq.gz
+    declared_in: config/config.yaml:benchmark_datasets.GM12878_deaminase.fastq_r2.url
+    md5: c47204c8e03c71efa52fdd9d1c9e7014
+    bytes: 38211315575
+    unpack: none
+    verified_by: cluster_local
+    notes: >
+      Cluster copy is named GM12878_fresh.R2.fq.gz; the portal serves the same bytes
+      under GM12878_fresh.R2.fastq.gz (portal Content-Length matches).
+
+# ---------------------------------------------------------------------------
+# Downloads the caller drivers perform themselves, fetched by a script rather
+# than declared in config.yaml: the scPrinter offline cache (drivers/scprinter/),
+# the TOBIAS bundle and the JASPAR SQL export. `dest:` is the filename the driver
+# writes under its cache directory. Where the vendored script already hardcodes an
+# md5, the entry was cross-checked against the upstream value and they agree.
+# ---------------------------------------------------------------------------
+driver_downloads:
+  - id: drv_gencode_v41_grch38_fa_gz
+    url: http://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_41/GRCh38.primary_assembly.genome.fa.gz
+    dest: gencode_v41_GRCh38.fa.gz
+    declared_in: drivers/scprinter/
+    md5: 88a8b1995216782a6cad680d949aa6e6
+    verified_by: publisher_ebi_md5sums
+    notes: >
+      upstream-published checksum; verified by the driver download
+
+  - id: drv_gencode_v41_grch38_gff3_gz
+    url: http://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_41/gencode.v41.basic.annotation.gff3.gz
+    dest: gencode_v41_GRCh38.gff3.gz
+    declared_in: drivers/scprinter/
+    md5: af3744eadc9b78d8e130f03d26c809ab
+    verified_by: publisher_ebi_md5sums
+    notes: >
+      upstream-published checksum; verified by the driver download
+
+  - id: drv_tfbs_model_py_pt
+    url: https://zenodo.org/records/14194242/files/TFBS_model_py.pt
+    dest: TFBS_model_py.pt
+    declared_in: drivers/scprinter/
+    md5: 5bd79a9c4f3374241a6f4341eb39fe2c
+    bytes: 651014
+    verified_by: publisher_zenodo_api
+    notes: >
+      upstream-published checksum; verified by the driver download
+
+  - id: drv_nucleosome_model_py_pt
+    url: https://zenodo.org/records/14194242/files/nucleosome_model_py.pt
+    dest: nucleosome_model_py.pt
+    declared_in: drivers/scprinter/
+    md5: fc58e8698b1f869b67b2c1b7b4398b3b
+    bytes: 276070
+    verified_by: publisher_zenodo_api
+    notes: >
+      upstream-published checksum; verified by the driver download
+
+  - id: drv_dispersion_model_py_h5
+    url: https://zenodo.org/records/14194242/files/dispersion_model_py.h5
+    dest: dispersion_model_py.h5
+    declared_in: drivers/scprinter/
+    md5: cbd6cefed73f36aaf121aa73f2d2b658
+    bytes: 2410776
+    verified_by: publisher_zenodo_api
+    notes: >
+      upstream-published checksum; verified by the driver download
+
+  - id: drv_scprinter_bmmctutorial_zip
+    url: https://zenodo.org/records/14164466/files/scprinter_BMMCTutorial.zip
+    dest: scprinter_BMMCTutorial.zip
+    declared_in: drivers/scprinter/
+    md5: d9027cf73b558d03276483384ddad88c
+    bytes: 33891018
+    verified_by: publisher_zenodo_api
+    notes: >
+      upstream-published checksum; verified by the driver download
+
+  - id: drv_tssranges_hg38_figr
+    url: https://github.com/ruochiz/FigRmotifs/raw/main/hg38TSSRanges.txt
+    dest: TSSRanges_hg38_FigR
+    declared_in: drivers/scprinter/
+    md5: 1544c730295e883da1576633beb9b87a
+    sha256: 562e1acbec3d1ee0dfbe827378962aed267d4a38fafa0ced582d8d15d5eb99db
+    bytes: 1918331
+    verified_by: computed
+    notes: >
+      served from a moving branch; the md5 is a point-in-time fingerprint, so pin a
+      commit before relying on it
+
+  - id: drv_ce11tn5bias_tar_gz
+    url: https://zenodo.org/record/7121027/files/ce11Tn5Bias.tar.gz
+    dest: ce11Tn5Bias.tar.gz
+    declared_in: drivers/scprinter/
+    md5: 10d8d17f94f695c06c0f66968f67b55b
+    bytes: 366489904
+    verified_by: publisher_zenodo_api
+    notes: >
+      upstream-published checksum; verified by the driver download
+
+  - id: drv_ce11_bias_v2_h5
+    url: https://zenodo.org/record/15224770/files/ce11_bias_v2.h5
+    dest: ce11_bias_v2.h5
+    declared_in: drivers/scprinter/
+    md5: 95a545d9acfc6121bf40f6330e74fd03
+    bytes: 401149700
+    verified_by: publisher_zenodo_api
+    notes: >
+      upstream-published checksum; verified by the driver download
+
+  - id: drv_danrer11tn5bias_tar_gz
+    url: https://zenodo.org/record/7121027/files/danRer11Tn5Bias.tar.gz
+    dest: danRer11Tn5Bias.tar.gz
+    declared_in: drivers/scprinter/
+    md5: 8d4fe94ccbde141f6edefc1f0ce36c10
+    bytes: 6133795996
+    verified_by: publisher_zenodo_api
+    notes: >
+      upstream-published checksum; verified by the driver download
+
+  - id: drv_danrer11_bias_v2_h5
+    url: https://zenodo.org/record/15224770/files/danRer11_bias_v2.h5
+    dest: danRer11_bias_v2.h5
+    declared_in: drivers/scprinter/
+    md5: 4da32a3f73dbca46bf4528138e3b5ad0
+    bytes: 6717643092
+    verified_by: publisher_zenodo_api
+    notes: >
+      upstream-published checksum; verified by the driver download
+
+  - id: drv_dm6tn5bias_tar_gz
+    url: https://zenodo.org/record/7121027/files/dm6Tn5Bias.tar.gz
+    dest: dm6Tn5Bias.tar.gz
+    declared_in: drivers/scprinter/
+    md5: 7f256a41b7232bd5c3389b0e190d9788
+    bytes: 515139224
+    verified_by: publisher_zenodo_api
+    notes: >
+      upstream-published checksum; verified by the driver download
+
+  - id: drv_dm6_bias_v2_h5
+    url: https://zenodo.org/record/15224770/files/dm6_bias_v2.h5
+    dest: dm6_bias_v2.h5
+    declared_in: drivers/scprinter/
+    md5: c69a893ad99157223e880714af46c6fb
+    bytes: 575605976
+    verified_by: publisher_zenodo_api
+    notes: >
+      upstream-published checksum; verified by the driver download
+
+  - id: drv_hg19_bias_v2_h5
+    url: https://zenodo.org/record/15224770/files/hg19_bias_v2.h5
+    dest: hg19_bias_v2.h5
+    declared_in: drivers/scprinter/
+    md5: 013ca480e6a7d3f541ef2404ee56a3c7
+    bytes: 12548682688
+    verified_by: publisher_zenodo_api
+    notes: >
+      upstream-published checksum; verified by the driver download
+
+  - id: drv_hg38tn5bias_tar_gz
+    url: https://zenodo.org/record/7121027/files/hg38Tn5Bias.tar.gz
+    dest: hg38Tn5Bias.tar.gz
+    declared_in: drivers/scprinter/
+    md5: 89f205e6be682b15f87a2c2cc00e8cbd
+    bytes: 11159051540
+    verified_by: publisher_zenodo_api
+    notes: >
+      upstream-published checksum; verified by the driver download
+
+  - id: drv_mm10tn5bias_tar_gz
+    url: https://zenodo.org/record/7121027/files/mm10Tn5Bias.tar.gz
+    dest: mm10Tn5Bias.tar.gz
+    declared_in: drivers/scprinter/
+    md5: 901b928946b65e7bfba3a93e085f19f0
+    bytes: 9774542420
+    verified_by: publisher_zenodo_api
+    notes: >
+      upstream-published checksum; verified by the driver download
+
+  - id: drv_mm10_bias_v2_h5
+    url: https://zenodo.org/record/15224770/files/mm10_bias_v2.h5
+    dest: mm10_bias_v2.h5
+    declared_in: drivers/scprinter/
+    md5: 29473ec7d3108683d90b92a783704cf0
+    bytes: 10923513720
+    verified_by: publisher_zenodo_api
+    notes: >
+      upstream-published checksum; verified by the driver download
+
+  - id: drv_mm39tn5bias_h5
+    url: https://zenodo.org/records/14164466/files/mm39Tn5Bias.h5
+    dest: mm39Tn5Bias.h5
+    declared_in: drivers/scprinter/
+    md5: 1782f01f170982ea595228f7820f1d17
+    bytes: 10913007932
+    verified_by: publisher_zenodo_api
+    notes: >
+      upstream-published checksum; verified by the driver download
+
+  - id: drv_mm39_bias_v2_h5
+    url: https://zenodo.org/record/15224770/files/mm39_bias_v2.h5
+    dest: mm39_bias_v2.h5
+    declared_in: drivers/scprinter/
+    md5: 36520483892ea158c0c4a1d672a4827c
+    bytes: 10912916428
+    verified_by: publisher_zenodo_api
+    notes: >
+      upstream-published checksum; verified by the driver download
+
+  - id: drv_pantro6tn5bias_tar_gz
+    url: https://zenodo.org/record/7121027/files/panTro6Tn5Bias.tar.gz
+    dest: panTro6Tn5Bias.tar.gz
+    declared_in: drivers/scprinter/
+    md5: ba208a4cdc2e1fc09d66cac44e85e001
+    bytes: 11034307650
+    verified_by: publisher_zenodo_api
+    notes: >
+      upstream-published checksum; verified by the driver download
+
+  - id: drv_pantro6_bias_v2_h5
+    url: https://zenodo.org/record/15224770/files/panTro6_bias_v2.h5
+    dest: panTro6_bias_v2.h5
+    declared_in: drivers/scprinter/
+    md5: 146d1d8213cb3b42159e6bdad2959945
+    bytes: 12203382328
+    verified_by: publisher_zenodo_api
+    notes: >
+      upstream-published checksum; verified by the driver download
+
+  - id: drv_saccer3tn5bias_tar_gz
+    url: https://zenodo.org/record/7121027/files/sacCer3Tn5Bias.tar.gz
+    dest: sacCer3Tn5Bias.tar.gz
+    declared_in: drivers/scprinter/
+    md5: ed811aabe1ffa4bdb1520d4b25ee9289
+    bytes: 44689623
+    verified_by: publisher_zenodo_api
+    notes: >
+      upstream-published checksum; verified by the driver download
+
+  - id: drv_saccer3_bias_v2_h5
+    url: https://zenodo.org/record/15224770/files/sacCer3_bias_v2.h5
+    dest: sacCer3_bias_v2.h5
+    declared_in: drivers/scprinter/
+    md5: a5e8c0162be0152c75e0af20125b9e42
+    bytes: 48636612
+    verified_by: publisher_zenodo_api
+    notes: >
+      upstream-published checksum; verified by the driver download
+
+  - id: drv_jaspar2022_core_nonredundant_jaspar
+    url: https://drive.google.com/uc?export=download&id=1YmRZ3sABLJvv9uj40BY97Rdqyodd852P
+    dest: JASPAR2022_core_nonredundant.jaspar
+    declared_in: drivers/scprinter/
+    md5: af268b3e9589f52440007b43cba358f8
+    verified_by: script_declared
+    notes: >
+      the vendored driver hardcodes the same md5
+
+  - id: drv_dispersion_model_py_v2_h5
+    url: https://zenodo.org/records/15170402/files/dispersion_model_py_v2.h5
+    dest: dispersion_model_py_v2.h5
+    declared_in: drivers/scprinter/
+    md5: 341a011610c7db9a1418917e359d3169
+    bytes: 735200
+    verified_by: publisher_zenodo_api
+    notes: >
+      the vendored driver hardcodes the same md5
+
+  - id: drv_tfbs_0_conv_v2_pt
+    url: https://zenodo.org/records/15085406/files/TFBS_0_conv_v2.pt
+    dest: TFBS_0_conv_v2.pt
+    declared_in: drivers/scprinter/
+    md5: 2284373c8c24ac94ff874755a9e18108
+    bytes: 390210
+    verified_by: publisher_zenodo_api
+    notes: >
+      the vendored driver hardcodes the same md5
+
+  - id: drv_tfbs_1_conv_v2_pt
+    url: https://zenodo.org/records/15085406/files/TFBS_1_conv_v2.pt
+    dest: TFBS_1_conv_v2.pt
+    declared_in: drivers/scprinter/
+    md5: c7ab928fb61641a5b6b61087db9b055f
+    bytes: 390210
+    verified_by: publisher_zenodo_api
+    notes: >
+      the vendored driver hardcodes the same md5
+
+  - id: drv_tn5_nn_model_py_v2_pt
+    url: https://zenodo.org/records/15103252/files/Tn5_NN_model_py_v2.pt
+    dest: Tn5_NN_model_py_v2.pt
+    declared_in: drivers/scprinter/
+    md5: 5ea6c26fcd54ad2aff3d9705ed54dd3c
+    bytes: 97271
+    verified_by: publisher_zenodo_api
+    notes: >
+      the vendored driver hardcodes the same md5
+
+  - id: drv_tfbs_model_model1_py_pt
+    url: https://zenodo.org/records/14194242/files/TFBS_model_cluster_I_py.pt
+    dest: TFBS_model_model1_py.pt
+    declared_in: drivers/scprinter/
+    md5: 7893684aa234df3b58995b212d9a8363
+    verified_by: script_declared
+    notes: >
+      the vendored driver hardcodes the same md5
+
+  - id: drv_cisbp_human_figr
+    url: https://github.com/ruochiz/FigRmotifs/raw/main/human_pfms_v4.txt
+    dest: CisBP_Human_FigR
+    declared_in: drivers/scprinter/
+    md5: 333c0c141cc08f5e0bdf23f9eb335db7
+    sha256: d0b13a787087450b0cb23a9422deff721396cab83c5f7c6f6530937e72371a5c
+    bytes: 261577
+    verified_by: computed
+    notes: >
+      the vendored driver hardcodes the same md5; served from a moving branch; the
+      md5 is a point-in-time fingerprint, so pin a commit before relying on it
+
+  - id: drv_cisbp_human_figr_bagging
+    url: https://github.com/ruochiz/FigRmotifs/raw/main/FigR_motifs_bagging_human.txt
+    dest: CisBP_Human_FigR_Bagging
+    declared_in: drivers/scprinter/
+    md5: 3c075c36a05e4dc2e9666d4ad9cb3c85
+    sha256: 26528921996ff38c913309aef044cc7d183244d0489c1b9e5f105dd61b9555d5
+    bytes: 13055842
+    verified_by: computed
+    notes: >
+      the vendored driver hardcodes the same md5; served from a moving branch; the
+      md5 is a point-in-time fingerprint, so pin a commit before relying on it
+
+  - id: drv_cisbp_human_figr_meme
+    url: https://github.com/ruochiz/FigRmotifs/raw/main/human_pfms_v4_meme.txt
+    dest: CisBP_Human_FigR_meme
+    declared_in: drivers/scprinter/
+    md5: 97e96fb17fc015e1d15c76609167606f
+    sha256: 691316d048f4b4eb0ae6fc69709dfa9bd235b45f3ba5cc5d3bb931e35ac0d0f3
+    bytes: 572896
+    verified_by: computed
+    notes: >
+      the vendored driver hardcodes the same md5; served from a moving branch; the
+      md5 is a point-in-time fingerprint, so pin a commit before relying on it
+
+  - id: drv_cisbp_mouse_figr
+    url: https://github.com/ruochiz/FigRmotifs/raw/main/mouse_pfms_v4.txt
+    dest: CisBP_Mouse_FigR
+    declared_in: drivers/scprinter/
+    md5: f00120636a859a3de49aad1b5e6a8c1c
+    sha256: 0b860314f46475349222be85f12e49d7c34447a12e399c039c0d77bb1f2dad62
+    bytes: 189701
+    verified_by: computed
+    notes: >
+      the vendored driver hardcodes the same md5; served from a moving branch; the
+      md5 is a point-in-time fingerprint, so pin a commit before relying on it
+
+  - id: drv_cisbp_mouse_figr_bagging
+    url: https://github.com/ruochiz/FigRmotifs/raw/main/FigR_motifs_bagging_mouse.txt
+    dest: CisBP_Mouse_FigR_Bagging
+    declared_in: drivers/scprinter/
+    md5: e9ff3beff96d066239c0200f5f8940d7
+    sha256: 59b11ac459df873e70876d186cf846465b946cd3826ac8524e1c05f3c0a74c0e
+    bytes: 7903035
+    verified_by: computed
+    notes: >
+      the vendored driver hardcodes the same md5; served from a moving branch; the
+      md5 is a point-in-time fingerprint, so pin a commit before relying on it
+
+  - id: drv_cisbp_mouse_figr_meme
+    url: https://github.com/ruochiz/FigRmotifs/raw/main/mouse_pfms_v4_meme.txt
+    dest: CisBP_Mouse_FigR_meme
+    declared_in: drivers/scprinter/
+    md5: 45bdeee2222db8d36182b44acb63dc80
+    sha256: 3eccf768e46e00a5d2f51fdb81799c1e08aa0791fa02a66347709dba5253c635
+    bytes: 396526
+    verified_by: computed
+    notes: >
+      the vendored driver hardcodes the same md5; served from a moving branch; the
+      md5 is a point-in-time fingerprint, so pin a commit before relying on it
+
+  - id: drv_tssranges_hg19_figr
+    url: https://github.com/ruochiz/FigRmotifs/raw/main/hg19TSSRanges.txt
+    dest: TSSRanges_hg19_FigR
+    declared_in: drivers/scprinter/
+    md5: 856efa6efbeea92333887e846ce84711
+    sha256: 09b635403b3ef461c1a78e58ef300abceda44d112822bd478fe622a11a3fcc40
+    bytes: 1303827
+    verified_by: computed
+    notes: >
+      the vendored driver hardcodes the same md5; served from a moving branch; the
+      md5 is a point-in-time fingerprint, so pin a commit before relying on it
+
+  - id: drv_tssranges_mm10_figr
+    url: https://github.com/ruochiz/FigRmotifs/raw/main/mm10TSSRanges.txt
+    dest: TSSRanges_mm10_FigR
+    declared_in: drivers/scprinter/
+    md5: a8af354b72ef45c5f2d0fb48124ead1b
+    sha256: b1108c5a4b686deddda81b1425e904f2add8d201c7dbdff034a6e7afa00c46f9
+    bytes: 1755339
+    verified_by: computed
+    notes: >
+      the vendored driver hardcodes the same md5; served from a moving branch; the
+      md5 is a point-in-time fingerprint, so pin a commit before relying on it
+
+  - id: drv_jaspar2026_sql_gz
+    url: https://jaspar.elixir.no/download/database/JASPAR2026.sql.gz
+    dest: JASPAR2026.sql.gz
+    declared_in: vendor/benchmark_pipeline/scripts/export_jaspar_core_metadata.py
+    md5: 2298f1143695571e0401ff17c1b1a4ef
+    bytes: 2228558
+    verified_by: computed
+    notes: >
+      Source for JASPAR2026/ultimate_metadata_table_CORE.tsv; JASPAR publishes no
+      checksum, so the md5 is recorded from this download.
+
+# ---------------------------------------------------------------------------
+# Derived on the cluster from the artifacts above. Recorded so drift is visible;
+# these are not download targets and their md5 must not be compared to a download.
+# ---------------------------------------------------------------------------
+cluster_derived:
+  - id: chip_union_bed_k562
+    md5: cba35d9f1029e1b4f2670462b0770d24
+    bytes: 264697220
+    path: "<site-mirror>/chip_seq/K562_narrowPeak/K562_TF_chipseq.bed"
+    derived_from: chip_union_k562
+
+  - id: chip_union_bed_gm12878
+    md5: f19ed6d019aff2142f9c713020c2e82b
+    bytes: 151155364
+    path: "<site-mirror>/chip_seq/GM12878_narrowPeak/GM12878_TF_chipseq.bed"
+    derived_from: chip_union_gm12878
+
+  - id: deaminase_bam_k562
+    md5: e3d18da497e5d20ff97efad4cad18b07
+    bytes: 9177787631
+    path: "<site-mirror>/foodie_data/K562_deaminase.bam"
+    derived_from: foodie_k562_r1+foodie_k562_r2
+
+  - id: deaminase_bam_gm12878
+    md5: af833501fafc278361cf61eccb980346
+    bytes: 20689539772
+    path: "<site-mirror>/foodie_data/GM12878_deaminase.bam"
+    derived_from: foodie_gm12878_r1+foodie_gm12878_r2
+
+  - id: naked_bam_srr072187
+    md5: be01da1447f50ee7c6e1dc9057937d41
+    bytes: 598492325
+    path: "<site-mirror>/SRA_naked_DNA/SRR072187_1_ATAC.sorted.bam"
+    derived_from: naked_srr072187_r1*
+
+  - id: naked_bam_srr1565781
+    md5: 556f52ffb865aba9b317bd574c5560db
+    bytes: 320385263
+    path: "<site-mirror>/SRA_naked_DNA/SRR1565781_DNase.sorted.bam"
+    derived_from: naked_srr1565781
+
+  - id: naked_bam_srr1565782
+    md5: 2daccb4e491a54d01a1987672acc0fe2
+    bytes: 1430884392
+    path: "<site-mirror>/SRA_naked_DNA/SRR1565782_DNase.sorted.bam"
+    derived_from: naked_srr1565782
+
+  - id: dnase_footprint_k562
+    md5: 271dfd41e44e069230529e70ee5d4e5a
+    bytes: 9533917
+    path: "<site-mirror>/ENCODE_DNase/ENCFF771QAQ.DNase.K562.footprint.bed"
+    derived_from: external
+
+  - id: dnase_footprint_gm12878
+    md5: 68cc39727036f98e816d817bf5f8a2a4
+    bytes: 3075096
+    path: "<site-mirror>/ENCODE_DNase/ENCFF219AYP.DNase.GM12878.footprint.bed"
+    derived_from: external
+
+# ---------------------------------------------------------------------------
+# Not covered here
+#   - Container images: digest-pinned in registry/image-lock.yaml (OCI sha256, not md5).
+#   - Pipeline code: paths.pipeline_git_url is a git remote; pin a commit, not a checksum.
+#   - Zenodo landing pages (records/23171620, /23060054, /23171650): HTML, not files.
+# ---------------------------------------------------------------------------
+
+# ---------------------------------------------------------------------------
+# Configured URLs that are deliberately NOT downloads. Listed so coverage is
+# exhaustive: every http URL in the config is either checksummed under
+# `downloads:` or explained here, and a new link that is neither fails the
+# catalog test instead of quietly being verified by size alone.
+# ---------------------------------------------------------------------------
+not_file_downloads:
+  prefixes:
+    - url_prefix: https://www.ebi.ac.uk/gwas/studies/
+      reason: >
+        GWAS Catalog study page for each of the 20 Vuckovic traits; the sumstats
+        are user-supplied and LDSC munged locally. See config/gwas_vuckovic_traits.yaml.
+  urls:
+    - url: "https://zenodo.org/records/23171620"
+      reason: >
+        Zenodo record page for the FIMO cache deposit
+    - url: "https://zenodo.org/records/23060054"
+      reason: >
+        Zenodo record page for the ChIP union deposit
+    - url: "https://zenodo.org/records/23171650"
+      reason: >
+        Zenodo record page for the reference set deposit
+  # Also excluded, for the same reason: anything under a references.* key whose
+  # `url` is empty — those are build-on-host trees (FIMO, rgtdata, scPrinter,
+  # assemseqdir/mapdir) or user-supplied ground truth, not fetchable artifacts.

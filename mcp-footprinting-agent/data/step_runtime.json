@@ -1,0 +1,2475 @@
+{
+  "schema_version": 1,
+  "note": "Per-step wall hours from previous benchmark runs. caller_hours and motif_hours are medians of effective_time, split by timing column 3 when motif ran as its own jobs. evaluate_hours is the mean reevaluate wall per method. gwas_hours is the LDSC + g-chromVAR reference, not split by method. mpbs_hours and finemapping_hours are legacy snapshots. Live estimates read data/runtime_reference.json.",
+  "ref_cpus": 4,
+  "non_hygon_factor": 1.49,
+  "reference_partition": "hygon",
+  "partition_correction_skip": ["hygon", "gpu"],
+  "gwas_hours": 1.12,
+  "finemapping_hours": 38.51,
+  "finemapping_ref_cpus": 16,
+  "finemapping_basis": "Twenty blood-cell traits. For each trait, Slurm attempts longer than 10 minutes are summed, then the median is taken (38.51 hours, 16 cores). Retries that kept finished loci after a cancel are included. Counting only the last finished job, the median is about 6.3 hours.",
+  "transfer_mb_per_s": 0.479,
+  "transfer_basis": "2026-11-02 login-node probe of 4 MB: Zenodo fragments 8.75s (0.48 MB/s), ENCODE BAM 3.59s (1.17 MB/s). UCSC was unreachable. Large files are estimated at the slower 0.48 MB/s.",
+  "mpbs_hours": {
+    "ACCESS-ATAC": 0.014,
+    "BinDNase": 0.004,
+    "CENTIPEDE": 0.005,
+    "ChromBPNet": 0.332,
+    "DNase2TF": 0.608,
+    "FLR": 0.007,
+    "Footprint-tools": 0.004,
+    "HINT": 1.111,
+    "MILLIPEDE": 0.005,
+    "Neph": 0.036,
+    "PIQ": 0.007,
+    "TOBIAS": 0.157,
+    "Wellington": 0.331,
+    "msCentipede": 0.005,
+    "scPrinter": 0.369
+  },
+  "mpbs_source": {
+    "ACCESS-ATAC": "per_tf",
+    "BinDNase": "per_tf",
+    "CENTIPEDE": "per_tf",
+    "ChromBPNet": "slurm",
+    "DNase2TF": "per_tf",
+    "FLR": "per_tf",
+    "Footprint-tools": "per_tf",
+    "HINT": "pipeline",
+    "MILLIPEDE": "per_tf",
+    "Neph": "per_tf",
+    "PIQ": "per_tf",
+    "TOBIAS": "per_tf",
+    "Wellington": "slurm",
+    "msCentipede": "per_tf",
+    "scPrinter": "slurm"
+  },
+  "cpu_sensitive": [
+    "ACCESS-ATAC",
+    "BinDNase",
+    "CENTIPEDE",
+    "DNase2TF",
+    "FLR",
+    "Footprint-tools",
+    "HINT",
+    "MILLIPEDE",
+    "PIQ",
+    "TOBIAS",
+    "msCentipede"
+  ],
+  "evaluate_hours": {
+    "Footprint-tools": 0.826,
+    "TOBIAS": 7.281,
+    "PIQ": 0.501,
+    "Wellington": 0.429,
+    "Neph": 7.002,
+    "ChromBPNet": 0.374,
+    "ACCESS-ATAC": 1.719,
+    "CENTIPEDE": 0.533,
+    "DNase2TF": 3.114,
+    "HINT": 0.951
+  },
+  "rows": [
+    {
+      "caller": "ACCESS-ATAC",
+      "assay": "ATAC-seq",
+      "depth": "100pct",
+      "caller_hours": 2.0123,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "ACCESS-ATAC",
+      "assay": "ATAC-seq",
+      "depth": "10pct",
+      "caller_hours": 1.1737,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "ACCESS-ATAC",
+      "assay": "ATAC-seq",
+      "depth": "25pct",
+      "caller_hours": 1.3359,
+      "motif_hours": null,
+      "n": 6
+    },
+    {
+      "caller": "ACCESS-ATAC",
+      "assay": "ATAC-seq",
+      "depth": "50pct",
+      "caller_hours": 1.5938,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "ACCESS-ATAC",
+      "assay": "ATAC-seq",
+      "depth": "5pct",
+      "caller_hours": 1.1414,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "ACCESS-ATAC",
+      "assay": "DNase-seq",
+      "depth": "100pct",
+      "caller_hours": 0.6369,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "ACCESS-ATAC",
+      "assay": "DNase-seq",
+      "depth": "10pct",
+      "caller_hours": 0.2961,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "ACCESS-ATAC",
+      "assay": "DNase-seq",
+      "depth": "25pct",
+      "caller_hours": 0.4063,
+      "motif_hours": null,
+      "n": 6
+    },
+    {
+      "caller": "ACCESS-ATAC",
+      "assay": "DNase-seq",
+      "depth": "50pct",
+      "caller_hours": 0.4798,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "ACCESS-ATAC",
+      "assay": "DNase-seq",
+      "depth": "5pct",
+      "caller_hours": 0.3603,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "ACCESS-ATAC",
+      "assay": "deaminase",
+      "depth": "100pct",
+      "caller_hours": 5.003,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "ACCESS-ATAC",
+      "assay": "deaminase",
+      "depth": "10pct",
+      "caller_hours": 0.9397,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "ACCESS-ATAC",
+      "assay": "deaminase",
+      "depth": "25pct",
+      "caller_hours": 1.8202,
+      "motif_hours": null,
+      "n": 6
+    },
+    {
+      "caller": "ACCESS-ATAC",
+      "assay": "deaminase",
+      "depth": "50pct",
+      "caller_hours": 3.0207,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "ACCESS-ATAC",
+      "assay": "deaminase",
+      "depth": "5pct",
+      "caller_hours": 0.5574,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "ACCESS-ATAC",
+      "assay": "scATAC",
+      "depth": "100pct",
+      "caller_hours": 1.5414,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "ACCESS-ATAC",
+      "assay": "scATAC",
+      "depth": "10pct",
+      "caller_hours": 0.5969,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "ACCESS-ATAC",
+      "assay": "scATAC",
+      "depth": "25pct",
+      "caller_hours": 0.9013,
+      "motif_hours": null,
+      "n": 6
+    },
+    {
+      "caller": "ACCESS-ATAC",
+      "assay": "scATAC",
+      "depth": "50pct",
+      "caller_hours": 1.1658,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "ACCESS-ATAC",
+      "assay": "scATAC",
+      "depth": "5pct",
+      "caller_hours": 0.4133,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "BinDNase",
+      "assay": "ATAC-seq",
+      "depth": "100pct",
+      "caller_hours": 0.0,
+      "motif_hours": 13.0541,
+      "n": 2
+    },
+    {
+      "caller": "BinDNase",
+      "assay": "ATAC-seq",
+      "depth": "10pct",
+      "caller_hours": 0.0,
+      "motif_hours": 13.2788,
+      "n": 2
+    },
+    {
+      "caller": "BinDNase",
+      "assay": "ATAC-seq",
+      "depth": "25pct",
+      "caller_hours": 0.0,
+      "motif_hours": 12.987,
+      "n": 6
+    },
+    {
+      "caller": "BinDNase",
+      "assay": "ATAC-seq",
+      "depth": "50pct",
+      "caller_hours": 0.0,
+      "motif_hours": 13.0362,
+      "n": 2
+    },
+    {
+      "caller": "BinDNase",
+      "assay": "ATAC-seq",
+      "depth": "5pct",
+      "caller_hours": 0.0,
+      "motif_hours": 13.6936,
+      "n": 2
+    },
+    {
+      "caller": "BinDNase",
+      "assay": "DNase-seq",
+      "depth": "100pct",
+      "caller_hours": 0.0,
+      "motif_hours": 12.2422,
+      "n": 2
+    },
+    {
+      "caller": "BinDNase",
+      "assay": "DNase-seq",
+      "depth": "10pct",
+      "caller_hours": 0.0,
+      "motif_hours": 12.6202,
+      "n": 2
+    },
+    {
+      "caller": "BinDNase",
+      "assay": "DNase-seq",
+      "depth": "25pct",
+      "caller_hours": 0.0,
+      "motif_hours": 12.5483,
+      "n": 6
+    },
+    {
+      "caller": "BinDNase",
+      "assay": "DNase-seq",
+      "depth": "50pct",
+      "caller_hours": 0.0,
+      "motif_hours": 12.6595,
+      "n": 2
+    },
+    {
+      "caller": "BinDNase",
+      "assay": "DNase-seq",
+      "depth": "5pct",
+      "caller_hours": 0.0,
+      "motif_hours": 13.4399,
+      "n": 2
+    },
+    {
+      "caller": "BinDNase",
+      "assay": "deaminase",
+      "depth": "100pct",
+      "caller_hours": 0.0,
+      "motif_hours": 13.8177,
+      "n": 2
+    },
+    {
+      "caller": "BinDNase",
+      "assay": "deaminase",
+      "depth": "10pct",
+      "caller_hours": 0.0,
+      "motif_hours": 13.5359,
+      "n": 2
+    },
+    {
+      "caller": "BinDNase",
+      "assay": "deaminase",
+      "depth": "25pct",
+      "caller_hours": 0.0,
+      "motif_hours": 13.619,
+      "n": 6
+    },
+    {
+      "caller": "BinDNase",
+      "assay": "deaminase",
+      "depth": "50pct",
+      "caller_hours": 0.0,
+      "motif_hours": 13.6983,
+      "n": 2
+    },
+    {
+      "caller": "BinDNase",
+      "assay": "deaminase",
+      "depth": "5pct",
+      "caller_hours": 0.0,
+      "motif_hours": 13.4351,
+      "n": 2
+    },
+    {
+      "caller": "BinDNase",
+      "assay": "scATAC",
+      "depth": "100pct",
+      "caller_hours": 0.0,
+      "motif_hours": 13.2721,
+      "n": 2
+    },
+    {
+      "caller": "BinDNase",
+      "assay": "scATAC",
+      "depth": "10pct",
+      "caller_hours": 0.0,
+      "motif_hours": 12.46,
+      "n": 2
+    },
+    {
+      "caller": "BinDNase",
+      "assay": "scATAC",
+      "depth": "25pct",
+      "caller_hours": 0.0,
+      "motif_hours": 12.6781,
+      "n": 6
+    },
+    {
+      "caller": "BinDNase",
+      "assay": "scATAC",
+      "depth": "50pct",
+      "caller_hours": 0.0,
+      "motif_hours": 12.9749,
+      "n": 2
+    },
+    {
+      "caller": "BinDNase",
+      "assay": "scATAC",
+      "depth": "5pct",
+      "caller_hours": 0.0,
+      "motif_hours": 12.3601,
+      "n": 2
+    },
+    {
+      "caller": "CENTIPEDE",
+      "assay": "ATAC-seq",
+      "depth": "100pct",
+      "caller_hours": 0.0095,
+      "motif_hours": 8.5019,
+      "n": 2
+    },
+    {
+      "caller": "CENTIPEDE",
+      "assay": "ATAC-seq",
+      "depth": "10pct",
+      "caller_hours": 0.0078,
+      "motif_hours": 2.8798,
+      "n": 2
+    },
+    {
+      "caller": "CENTIPEDE",
+      "assay": "ATAC-seq",
+      "depth": "25pct",
+      "caller_hours": 0.0004,
+      "motif_hours": 3.8323,
+      "n": 6
+    },
+    {
+      "caller": "CENTIPEDE",
+      "assay": "ATAC-seq",
+      "depth": "50pct",
+      "caller_hours": 0.0083,
+      "motif_hours": 5.398,
+      "n": 2
+    },
+    {
+      "caller": "CENTIPEDE",
+      "assay": "ATAC-seq",
+      "depth": "5pct",
+      "caller_hours": 0.0089,
+      "motif_hours": 2.4648,
+      "n": 2
+    },
+    {
+      "caller": "CENTIPEDE",
+      "assay": "DNase-seq",
+      "depth": "100pct",
+      "caller_hours": 1.9919,
+      "motif_hours": 5.2013,
+      "n": 2
+    },
+    {
+      "caller": "CENTIPEDE",
+      "assay": "DNase-seq",
+      "depth": "10pct",
+      "caller_hours": 1.9879,
+      "motif_hours": 1.2511,
+      "n": 2
+    },
+    {
+      "caller": "CENTIPEDE",
+      "assay": "DNase-seq",
+      "depth": "25pct",
+      "caller_hours": 0.0005,
+      "motif_hours": 1.9025,
+      "n": 6
+    },
+    {
+      "caller": "CENTIPEDE",
+      "assay": "DNase-seq",
+      "depth": "50pct",
+      "caller_hours": 1.9915,
+      "motif_hours": 3.0443,
+      "n": 2
+    },
+    {
+      "caller": "CENTIPEDE",
+      "assay": "DNase-seq",
+      "depth": "5pct",
+      "caller_hours": 1.9989,
+      "motif_hours": 1.0259,
+      "n": 2
+    },
+    {
+      "caller": "CENTIPEDE",
+      "assay": "deaminase",
+      "depth": "100pct",
+      "caller_hours": 0.0049,
+      "motif_hours": 16.3358,
+      "n": 2
+    },
+    {
+      "caller": "CENTIPEDE",
+      "assay": "deaminase",
+      "depth": "10pct",
+      "caller_hours": 0.0043,
+      "motif_hours": 3.5202,
+      "n": 2
+    },
+    {
+      "caller": "CENTIPEDE",
+      "assay": "deaminase",
+      "depth": "25pct",
+      "caller_hours": 0.0005,
+      "motif_hours": 5.5976,
+      "n": 6
+    },
+    {
+      "caller": "CENTIPEDE",
+      "assay": "deaminase",
+      "depth": "50pct",
+      "caller_hours": 0.0044,
+      "motif_hours": 9.1287,
+      "n": 2
+    },
+    {
+      "caller": "CENTIPEDE",
+      "assay": "deaminase",
+      "depth": "5pct",
+      "caller_hours": 0.0046,
+      "motif_hours": 2.7403,
+      "n": 2
+    },
+    {
+      "caller": "CENTIPEDE",
+      "assay": "scATAC",
+      "depth": "100pct",
+      "caller_hours": 0.0051,
+      "motif_hours": 12.7168,
+      "n": 2
+    },
+    {
+      "caller": "CENTIPEDE",
+      "assay": "scATAC",
+      "depth": "10pct",
+      "caller_hours": 0.003,
+      "motif_hours": 3.0827,
+      "n": 2
+    },
+    {
+      "caller": "CENTIPEDE",
+      "assay": "scATAC",
+      "depth": "25pct",
+      "caller_hours": 5.0649,
+      "motif_hours": 4.1382,
+      "n": 6
+    },
+    {
+      "caller": "CENTIPEDE",
+      "assay": "scATAC",
+      "depth": "50pct",
+      "caller_hours": 0.0035,
+      "motif_hours": 7.3856,
+      "n": 2
+    },
+    {
+      "caller": "CENTIPEDE",
+      "assay": "scATAC",
+      "depth": "5pct",
+      "caller_hours": 0.0043,
+      "motif_hours": 2.4912,
+      "n": 2
+    },
+    {
+      "caller": "ChromBPNet",
+      "assay": "ATAC-seq",
+      "depth": "100pct",
+      "caller_hours": 12.0336,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "ChromBPNet",
+      "assay": "ATAC-seq",
+      "depth": "10pct",
+      "caller_hours": 12.0161,
+      "motif_hours": null,
+      "n": 1
+    },
+    {
+      "caller": "ChromBPNet",
+      "assay": "ATAC-seq",
+      "depth": "25pct",
+      "caller_hours": 9.9319,
+      "motif_hours": null,
+      "n": 6
+    },
+    {
+      "caller": "ChromBPNet",
+      "assay": "ATAC-seq",
+      "depth": "50pct",
+      "caller_hours": 11.9826,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "ChromBPNet",
+      "assay": "ATAC-seq",
+      "depth": "5pct",
+      "caller_hours": 0.4752,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "ChromBPNet",
+      "assay": "DNase-seq",
+      "depth": "100pct",
+      "caller_hours": 14.2856,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "ChromBPNet",
+      "assay": "DNase-seq",
+      "depth": "10pct",
+      "caller_hours": 12.5764,
+      "motif_hours": null,
+      "n": 1
+    },
+    {
+      "caller": "ChromBPNet",
+      "assay": "DNase-seq",
+      "depth": "25pct",
+      "caller_hours": 10.5237,
+      "motif_hours": null,
+      "n": 6
+    },
+    {
+      "caller": "ChromBPNet",
+      "assay": "DNase-seq",
+      "depth": "50pct",
+      "caller_hours": 12.1093,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "ChromBPNet",
+      "assay": "DNase-seq",
+      "depth": "5pct",
+      "caller_hours": 6.0483,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "ChromBPNet",
+      "assay": "deaminase",
+      "depth": "100pct",
+      "caller_hours": 1.0184,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "ChromBPNet",
+      "assay": "deaminase",
+      "depth": "10pct",
+      "caller_hours": 0.217,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "ChromBPNet",
+      "assay": "deaminase",
+      "depth": "25pct",
+      "caller_hours": 0.3466,
+      "motif_hours": null,
+      "n": 6
+    },
+    {
+      "caller": "ChromBPNet",
+      "assay": "deaminase",
+      "depth": "50pct",
+      "caller_hours": 0.5737,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "ChromBPNet",
+      "assay": "deaminase",
+      "depth": "5pct",
+      "caller_hours": 0.1653,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "ChromBPNet",
+      "assay": "scATAC",
+      "depth": "100pct",
+      "caller_hours": 13.0166,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "ChromBPNet",
+      "assay": "scATAC",
+      "depth": "10pct",
+      "caller_hours": 11.6588,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "ChromBPNet",
+      "assay": "scATAC",
+      "depth": "25pct",
+      "caller_hours": 11.8705,
+      "motif_hours": null,
+      "n": 6
+    },
+    {
+      "caller": "ChromBPNet",
+      "assay": "scATAC",
+      "depth": "50pct",
+      "caller_hours": 11.969,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "ChromBPNet",
+      "assay": "scATAC",
+      "depth": "5pct",
+      "caller_hours": 8.6886,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "DNase2TF",
+      "assay": "ATAC-seq",
+      "depth": "100pct",
+      "caller_hours": 1.1142,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "DNase2TF",
+      "assay": "ATAC-seq",
+      "depth": "10pct",
+      "caller_hours": 0.1465,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "DNase2TF",
+      "assay": "ATAC-seq",
+      "depth": "25pct",
+      "caller_hours": 0.3128,
+      "motif_hours": null,
+      "n": 6
+    },
+    {
+      "caller": "DNase2TF",
+      "assay": "ATAC-seq",
+      "depth": "50pct",
+      "caller_hours": 0.5846,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "DNase2TF",
+      "assay": "ATAC-seq",
+      "depth": "5pct",
+      "caller_hours": 0.0901,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "DNase2TF",
+      "assay": "DNase-seq",
+      "depth": "100pct",
+      "caller_hours": 1.0016,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "DNase2TF",
+      "assay": "DNase-seq",
+      "depth": "10pct",
+      "caller_hours": 0.1184,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "DNase2TF",
+      "assay": "DNase-seq",
+      "depth": "25pct",
+      "caller_hours": 0.2688,
+      "motif_hours": null,
+      "n": 6
+    },
+    {
+      "caller": "DNase2TF",
+      "assay": "DNase-seq",
+      "depth": "50pct",
+      "caller_hours": 0.5114,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "DNase2TF",
+      "assay": "DNase-seq",
+      "depth": "5pct",
+      "caller_hours": 0.0746,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "DNase2TF",
+      "assay": "deaminase",
+      "depth": "100pct",
+      "caller_hours": 2.0185,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "DNase2TF",
+      "assay": "deaminase",
+      "depth": "10pct",
+      "caller_hours": 0.2328,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "DNase2TF",
+      "assay": "deaminase",
+      "depth": "25pct",
+      "caller_hours": 0.5302,
+      "motif_hours": null,
+      "n": 6
+    },
+    {
+      "caller": "DNase2TF",
+      "assay": "deaminase",
+      "depth": "50pct",
+      "caller_hours": 1.0276,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "DNase2TF",
+      "assay": "deaminase",
+      "depth": "5pct",
+      "caller_hours": 0.136,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "DNase2TF",
+      "assay": "scATAC",
+      "depth": "100pct",
+      "caller_hours": 1.3089,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "DNase2TF",
+      "assay": "scATAC",
+      "depth": "10pct",
+      "caller_hours": 0.1525,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "DNase2TF",
+      "assay": "scATAC",
+      "depth": "25pct",
+      "caller_hours": 0.3534,
+      "motif_hours": null,
+      "n": 6
+    },
+    {
+      "caller": "DNase2TF",
+      "assay": "scATAC",
+      "depth": "50pct",
+      "caller_hours": 0.6734,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "DNase2TF",
+      "assay": "scATAC",
+      "depth": "5pct",
+      "caller_hours": 0.0974,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "FLR",
+      "assay": "ATAC-seq",
+      "depth": "100pct",
+      "caller_hours": 0.0072,
+      "motif_hours": 2.9852,
+      "n": 2
+    },
+    {
+      "caller": "FLR",
+      "assay": "ATAC-seq",
+      "depth": "10pct",
+      "caller_hours": 0.0053,
+      "motif_hours": 3.2827,
+      "n": 2
+    },
+    {
+      "caller": "FLR",
+      "assay": "ATAC-seq",
+      "depth": "25pct",
+      "caller_hours": 0.0061,
+      "motif_hours": 5.1679,
+      "n": 6
+    },
+    {
+      "caller": "FLR",
+      "assay": "ATAC-seq",
+      "depth": "50pct",
+      "caller_hours": 0.0066,
+      "motif_hours": 4.4757,
+      "n": 2
+    },
+    {
+      "caller": "FLR",
+      "assay": "ATAC-seq",
+      "depth": "5pct",
+      "caller_hours": 0.009,
+      "motif_hours": 2.4674,
+      "n": 2
+    },
+    {
+      "caller": "FLR",
+      "assay": "DNase-seq",
+      "depth": "100pct",
+      "caller_hours": 0.0095,
+      "motif_hours": 0.5661,
+      "n": 2
+    },
+    {
+      "caller": "FLR",
+      "assay": "DNase-seq",
+      "depth": "10pct",
+      "caller_hours": 0.008,
+      "motif_hours": 2.1712,
+      "n": 2
+    },
+    {
+      "caller": "FLR",
+      "assay": "DNase-seq",
+      "depth": "25pct",
+      "caller_hours": 0.0069,
+      "motif_hours": 1.4806,
+      "n": 6
+    },
+    {
+      "caller": "FLR",
+      "assay": "DNase-seq",
+      "depth": "50pct",
+      "caller_hours": 0.0066,
+      "motif_hours": 0.9066,
+      "n": 2
+    },
+    {
+      "caller": "FLR",
+      "assay": "DNase-seq",
+      "depth": "5pct",
+      "caller_hours": 0.0094,
+      "motif_hours": 2.9211,
+      "n": 2
+    },
+    {
+      "caller": "FLR",
+      "assay": "deaminase",
+      "depth": "100pct",
+      "caller_hours": 0.0077,
+      "motif_hours": 0.3633,
+      "n": 2
+    },
+    {
+      "caller": "FLR",
+      "assay": "deaminase",
+      "depth": "10pct",
+      "caller_hours": 0.0059,
+      "motif_hours": 1.895,
+      "n": 2
+    },
+    {
+      "caller": "FLR",
+      "assay": "deaminase",
+      "depth": "25pct",
+      "caller_hours": 0.0056,
+      "motif_hours": 0.9418,
+      "n": 6
+    },
+    {
+      "caller": "FLR",
+      "assay": "deaminase",
+      "depth": "50pct",
+      "caller_hours": 0.0059,
+      "motif_hours": 0.368,
+      "n": 2
+    },
+    {
+      "caller": "FLR",
+      "assay": "deaminase",
+      "depth": "5pct",
+      "caller_hours": 0.009,
+      "motif_hours": 2.1494,
+      "n": 2
+    },
+    {
+      "caller": "FLR",
+      "assay": "scATAC",
+      "depth": "100pct",
+      "caller_hours": 0.0053,
+      "motif_hours": 0.4991,
+      "n": 2
+    },
+    {
+      "caller": "FLR",
+      "assay": "scATAC",
+      "depth": "10pct",
+      "caller_hours": 0.0067,
+      "motif_hours": 3.0517,
+      "n": 2
+    },
+    {
+      "caller": "FLR",
+      "assay": "scATAC",
+      "depth": "25pct",
+      "caller_hours": 0.0062,
+      "motif_hours": 2.6109,
+      "n": 6
+    },
+    {
+      "caller": "FLR",
+      "assay": "scATAC",
+      "depth": "50pct",
+      "caller_hours": 0.0053,
+      "motif_hours": 2.0232,
+      "n": 2
+    },
+    {
+      "caller": "FLR",
+      "assay": "scATAC",
+      "depth": "5pct",
+      "caller_hours": 0.0057,
+      "motif_hours": 2.1379,
+      "n": 2
+    },
+    {
+      "caller": "Footprint-tools",
+      "assay": "ATAC-seq",
+      "depth": "100pct",
+      "caller_hours": 2.5093,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "Footprint-tools",
+      "assay": "ATAC-seq",
+      "depth": "10pct",
+      "caller_hours": 0.0541,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "Footprint-tools",
+      "assay": "ATAC-seq",
+      "depth": "25pct",
+      "caller_hours": 1.3948,
+      "motif_hours": null,
+      "n": 6
+    },
+    {
+      "caller": "Footprint-tools",
+      "assay": "ATAC-seq",
+      "depth": "50pct",
+      "caller_hours": 2.3442,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "Footprint-tools",
+      "assay": "ATAC-seq",
+      "depth": "5pct",
+      "caller_hours": 0.0522,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "Footprint-tools",
+      "assay": "DNase-seq",
+      "depth": "100pct",
+      "caller_hours": 0.356,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "Footprint-tools",
+      "assay": "DNase-seq",
+      "depth": "10pct",
+      "caller_hours": 0.1845,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "Footprint-tools",
+      "assay": "DNase-seq",
+      "depth": "25pct",
+      "caller_hours": 0.1855,
+      "motif_hours": null,
+      "n": 6
+    },
+    {
+      "caller": "Footprint-tools",
+      "assay": "DNase-seq",
+      "depth": "50pct",
+      "caller_hours": 0.2178,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "Footprint-tools",
+      "assay": "DNase-seq",
+      "depth": "5pct",
+      "caller_hours": 0.0113,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "Footprint-tools",
+      "assay": "deaminase",
+      "depth": "100pct",
+      "caller_hours": 2.4074,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "Footprint-tools",
+      "assay": "deaminase",
+      "depth": "10pct",
+      "caller_hours": 1.557,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "Footprint-tools",
+      "assay": "deaminase",
+      "depth": "25pct",
+      "caller_hours": 1.625,
+      "motif_hours": null,
+      "n": 6
+    },
+    {
+      "caller": "Footprint-tools",
+      "assay": "deaminase",
+      "depth": "50pct",
+      "caller_hours": 1.9018,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "Footprint-tools",
+      "assay": "deaminase",
+      "depth": "5pct",
+      "caller_hours": 1.4788,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "Footprint-tools",
+      "assay": "scATAC",
+      "depth": "100pct",
+      "caller_hours": 1.1813,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "Footprint-tools",
+      "assay": "scATAC",
+      "depth": "10pct",
+      "caller_hours": 0.5716,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "Footprint-tools",
+      "assay": "scATAC",
+      "depth": "25pct",
+      "caller_hours": 0.7372,
+      "motif_hours": null,
+      "n": 6
+    },
+    {
+      "caller": "Footprint-tools",
+      "assay": "scATAC",
+      "depth": "50pct",
+      "caller_hours": 1.0694,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "Footprint-tools",
+      "assay": "scATAC",
+      "depth": "5pct",
+      "caller_hours": 0.0266,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "HINT",
+      "assay": "ATAC-seq",
+      "depth": "100pct",
+      "caller_hours": 2.4754,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "HINT",
+      "assay": "ATAC-seq",
+      "depth": "10pct",
+      "caller_hours": 1.386,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "HINT",
+      "assay": "ATAC-seq",
+      "depth": "25pct",
+      "caller_hours": 1.6468,
+      "motif_hours": null,
+      "n": 6
+    },
+    {
+      "caller": "HINT",
+      "assay": "ATAC-seq",
+      "depth": "50pct",
+      "caller_hours": 1.9284,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "HINT",
+      "assay": "ATAC-seq",
+      "depth": "5pct",
+      "caller_hours": 1.3249,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "HINT",
+      "assay": "DNase-seq",
+      "depth": "100pct",
+      "caller_hours": 1.8762,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "HINT",
+      "assay": "DNase-seq",
+      "depth": "10pct",
+      "caller_hours": 1.4389,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "HINT",
+      "assay": "DNase-seq",
+      "depth": "25pct",
+      "caller_hours": 1.5795,
+      "motif_hours": null,
+      "n": 6
+    },
+    {
+      "caller": "HINT",
+      "assay": "DNase-seq",
+      "depth": "50pct",
+      "caller_hours": 1.7199,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "HINT",
+      "assay": "DNase-seq",
+      "depth": "5pct",
+      "caller_hours": 1.4253,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "HINT",
+      "assay": "deaminase",
+      "depth": "100pct",
+      "caller_hours": 1.2538,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "HINT",
+      "assay": "deaminase",
+      "depth": "10pct",
+      "caller_hours": 0.7376,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "HINT",
+      "assay": "deaminase",
+      "depth": "25pct",
+      "caller_hours": 0.8148,
+      "motif_hours": null,
+      "n": 6
+    },
+    {
+      "caller": "HINT",
+      "assay": "deaminase",
+      "depth": "50pct",
+      "caller_hours": 0.9742,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "HINT",
+      "assay": "deaminase",
+      "depth": "5pct",
+      "caller_hours": 0.6925,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "HINT",
+      "assay": "scATAC",
+      "depth": "100pct",
+      "caller_hours": 1.8548,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "HINT",
+      "assay": "scATAC",
+      "depth": "10pct",
+      "caller_hours": 0.4165,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "HINT",
+      "assay": "scATAC",
+      "depth": "25pct",
+      "caller_hours": 0.8476,
+      "motif_hours": null,
+      "n": 6
+    },
+    {
+      "caller": "HINT",
+      "assay": "scATAC",
+      "depth": "50pct",
+      "caller_hours": 1.1353,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "HINT",
+      "assay": "scATAC",
+      "depth": "5pct",
+      "caller_hours": 0.2793,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "MILLIPEDE",
+      "assay": "ATAC-seq",
+      "depth": "100pct",
+      "caller_hours": 0.0,
+      "motif_hours": 0.6875,
+      "n": 2
+    },
+    {
+      "caller": "MILLIPEDE",
+      "assay": "ATAC-seq",
+      "depth": "10pct",
+      "caller_hours": 0.0,
+      "motif_hours": 0.3783,
+      "n": 2
+    },
+    {
+      "caller": "MILLIPEDE",
+      "assay": "ATAC-seq",
+      "depth": "25pct",
+      "caller_hours": 0.0,
+      "motif_hours": 0.4191,
+      "n": 6
+    },
+    {
+      "caller": "MILLIPEDE",
+      "assay": "ATAC-seq",
+      "depth": "50pct",
+      "caller_hours": 0.0,
+      "motif_hours": 0.4938,
+      "n": 2
+    },
+    {
+      "caller": "MILLIPEDE",
+      "assay": "ATAC-seq",
+      "depth": "5pct",
+      "caller_hours": 0.0,
+      "motif_hours": 0.3486,
+      "n": 2
+    },
+    {
+      "caller": "MILLIPEDE",
+      "assay": "DNase-seq",
+      "depth": "100pct",
+      "caller_hours": 0.0,
+      "motif_hours": 0.5626,
+      "n": 2
+    },
+    {
+      "caller": "MILLIPEDE",
+      "assay": "DNase-seq",
+      "depth": "10pct",
+      "caller_hours": 0.0,
+      "motif_hours": 0.3266,
+      "n": 2
+    },
+    {
+      "caller": "MILLIPEDE",
+      "assay": "DNase-seq",
+      "depth": "25pct",
+      "caller_hours": 0.0,
+      "motif_hours": 0.3662,
+      "n": 6
+    },
+    {
+      "caller": "MILLIPEDE",
+      "assay": "DNase-seq",
+      "depth": "50pct",
+      "caller_hours": 0.0,
+      "motif_hours": 0.4392,
+      "n": 2
+    },
+    {
+      "caller": "MILLIPEDE",
+      "assay": "DNase-seq",
+      "depth": "5pct",
+      "caller_hours": 0.0,
+      "motif_hours": 0.313,
+      "n": 2
+    },
+    {
+      "caller": "MILLIPEDE",
+      "assay": "deaminase",
+      "depth": "100pct",
+      "caller_hours": 0.0,
+      "motif_hours": 0.6486,
+      "n": 2
+    },
+    {
+      "caller": "MILLIPEDE",
+      "assay": "deaminase",
+      "depth": "10pct",
+      "caller_hours": 0.0,
+      "motif_hours": 0.3341,
+      "n": 2
+    },
+    {
+      "caller": "MILLIPEDE",
+      "assay": "deaminase",
+      "depth": "25pct",
+      "caller_hours": 0.0,
+      "motif_hours": 0.5836,
+      "n": 6
+    },
+    {
+      "caller": "MILLIPEDE",
+      "assay": "deaminase",
+      "depth": "50pct",
+      "caller_hours": 0.0,
+      "motif_hours": 0.4113,
+      "n": 2
+    },
+    {
+      "caller": "MILLIPEDE",
+      "assay": "deaminase",
+      "depth": "5pct",
+      "caller_hours": 0.0,
+      "motif_hours": 0.3229,
+      "n": 2
+    },
+    {
+      "caller": "MILLIPEDE",
+      "assay": "scATAC",
+      "depth": "100pct",
+      "caller_hours": 0.0,
+      "motif_hours": 0.5927,
+      "n": 2
+    },
+    {
+      "caller": "MILLIPEDE",
+      "assay": "scATAC",
+      "depth": "10pct",
+      "caller_hours": 0.0,
+      "motif_hours": 0.3155,
+      "n": 2
+    },
+    {
+      "caller": "MILLIPEDE",
+      "assay": "scATAC",
+      "depth": "25pct",
+      "caller_hours": 0.0,
+      "motif_hours": 0.3762,
+      "n": 6
+    },
+    {
+      "caller": "MILLIPEDE",
+      "assay": "scATAC",
+      "depth": "50pct",
+      "caller_hours": 0.0,
+      "motif_hours": 0.439,
+      "n": 2
+    },
+    {
+      "caller": "MILLIPEDE",
+      "assay": "scATAC",
+      "depth": "5pct",
+      "caller_hours": 0.0,
+      "motif_hours": 0.2959,
+      "n": 2
+    },
+    {
+      "caller": "Neph",
+      "assay": "ATAC-seq",
+      "depth": "100pct",
+      "caller_hours": 1.5941,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "Neph",
+      "assay": "ATAC-seq",
+      "depth": "10pct",
+      "caller_hours": 0.2575,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "Neph",
+      "assay": "ATAC-seq",
+      "depth": "25pct",
+      "caller_hours": 0.4585,
+      "motif_hours": null,
+      "n": 6
+    },
+    {
+      "caller": "Neph",
+      "assay": "ATAC-seq",
+      "depth": "50pct",
+      "caller_hours": 1.0424,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "Neph",
+      "assay": "ATAC-seq",
+      "depth": "5pct",
+      "caller_hours": 0.2194,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "Neph",
+      "assay": "DNase-seq",
+      "depth": "100pct",
+      "caller_hours": 2.1322,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "Neph",
+      "assay": "DNase-seq",
+      "depth": "10pct",
+      "caller_hours": 0.4027,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "Neph",
+      "assay": "DNase-seq",
+      "depth": "25pct",
+      "caller_hours": 0.5223,
+      "motif_hours": null,
+      "n": 6
+    },
+    {
+      "caller": "Neph",
+      "assay": "DNase-seq",
+      "depth": "50pct",
+      "caller_hours": 0.9434,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "Neph",
+      "assay": "DNase-seq",
+      "depth": "5pct",
+      "caller_hours": 0.2431,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "Neph",
+      "assay": "deaminase",
+      "depth": "100pct",
+      "caller_hours": 1.1821,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "Neph",
+      "assay": "deaminase",
+      "depth": "10pct",
+      "caller_hours": 0.4436,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "Neph",
+      "assay": "deaminase",
+      "depth": "25pct",
+      "caller_hours": 0.5715,
+      "motif_hours": null,
+      "n": 6
+    },
+    {
+      "caller": "Neph",
+      "assay": "deaminase",
+      "depth": "50pct",
+      "caller_hours": 0.772,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "Neph",
+      "assay": "deaminase",
+      "depth": "5pct",
+      "caller_hours": 0.2611,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "Neph",
+      "assay": "scATAC",
+      "depth": "100pct",
+      "caller_hours": 1.247,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "Neph",
+      "assay": "scATAC",
+      "depth": "10pct",
+      "caller_hours": 0.3331,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "Neph",
+      "assay": "scATAC",
+      "depth": "25pct",
+      "caller_hours": 0.6148,
+      "motif_hours": null,
+      "n": 6
+    },
+    {
+      "caller": "Neph",
+      "assay": "scATAC",
+      "depth": "50pct",
+      "caller_hours": 1.0269,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "Neph",
+      "assay": "scATAC",
+      "depth": "5pct",
+      "caller_hours": 0.2466,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "PIQ",
+      "assay": "ATAC-seq",
+      "depth": "100pct",
+      "caller_hours": 0.2515,
+      "motif_hours": 9.8855,
+      "n": 2
+    },
+    {
+      "caller": "PIQ",
+      "assay": "ATAC-seq",
+      "depth": "10pct",
+      "caller_hours": 0.0291,
+      "motif_hours": 7.0297,
+      "n": 2
+    },
+    {
+      "caller": "PIQ",
+      "assay": "ATAC-seq",
+      "depth": "25pct",
+      "caller_hours": 0.0663,
+      "motif_hours": 7.3622,
+      "n": 6
+    },
+    {
+      "caller": "PIQ",
+      "assay": "ATAC-seq",
+      "depth": "50pct",
+      "caller_hours": 0.1291,
+      "motif_hours": 8.5522,
+      "n": 2
+    },
+    {
+      "caller": "PIQ",
+      "assay": "ATAC-seq",
+      "depth": "5pct",
+      "caller_hours": 0.0161,
+      "motif_hours": 5.6037,
+      "n": 2
+    },
+    {
+      "caller": "PIQ",
+      "assay": "DNase-seq",
+      "depth": "100pct",
+      "caller_hours": 0.2382,
+      "motif_hours": 10.166,
+      "n": 2
+    },
+    {
+      "caller": "PIQ",
+      "assay": "DNase-seq",
+      "depth": "10pct",
+      "caller_hours": 0.0276,
+      "motif_hours": 7.1222,
+      "n": 2
+    },
+    {
+      "caller": "PIQ",
+      "assay": "DNase-seq",
+      "depth": "25pct",
+      "caller_hours": 0.0425,
+      "motif_hours": 7.4211,
+      "n": 6
+    },
+    {
+      "caller": "PIQ",
+      "assay": "DNase-seq",
+      "depth": "50pct",
+      "caller_hours": 0.0837,
+      "motif_hours": 8.692,
+      "n": 2
+    },
+    {
+      "caller": "PIQ",
+      "assay": "DNase-seq",
+      "depth": "5pct",
+      "caller_hours": 0.0146,
+      "motif_hours": 7.5409,
+      "n": 2
+    },
+    {
+      "caller": "PIQ",
+      "assay": "deaminase",
+      "depth": "100pct",
+      "caller_hours": 1.1212,
+      "motif_hours": 15.3376,
+      "n": 2
+    },
+    {
+      "caller": "PIQ",
+      "assay": "deaminase",
+      "depth": "10pct",
+      "caller_hours": 0.1204,
+      "motif_hours": 15.2363,
+      "n": 2
+    },
+    {
+      "caller": "PIQ",
+      "assay": "deaminase",
+      "depth": "25pct",
+      "caller_hours": 0.2884,
+      "motif_hours": 13.8649,
+      "n": 6
+    },
+    {
+      "caller": "PIQ",
+      "assay": "deaminase",
+      "depth": "50pct",
+      "caller_hours": 0.5748,
+      "motif_hours": 15.566,
+      "n": 2
+    },
+    {
+      "caller": "PIQ",
+      "assay": "deaminase",
+      "depth": "5pct",
+      "caller_hours": 0.0589,
+      "motif_hours": 12.5616,
+      "n": 2
+    },
+    {
+      "caller": "PIQ",
+      "assay": "scATAC",
+      "depth": "100pct",
+      "caller_hours": 0.4707,
+      "motif_hours": 17.2405,
+      "n": 2
+    },
+    {
+      "caller": "PIQ",
+      "assay": "scATAC",
+      "depth": "10pct",
+      "caller_hours": 0.0502,
+      "motif_hours": 14.801,
+      "n": 2
+    },
+    {
+      "caller": "PIQ",
+      "assay": "scATAC",
+      "depth": "25pct",
+      "caller_hours": 0.1233,
+      "motif_hours": 15.1081,
+      "n": 6
+    },
+    {
+      "caller": "PIQ",
+      "assay": "scATAC",
+      "depth": "50pct",
+      "caller_hours": 0.2402,
+      "motif_hours": 16.3406,
+      "n": 2
+    },
+    {
+      "caller": "PIQ",
+      "assay": "scATAC",
+      "depth": "5pct",
+      "caller_hours": 0.0243,
+      "motif_hours": 12.9465,
+      "n": 2
+    },
+    {
+      "caller": "TOBIAS",
+      "assay": "ATAC-seq",
+      "depth": "100pct",
+      "caller_hours": 2.7144,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "TOBIAS",
+      "assay": "ATAC-seq",
+      "depth": "10pct",
+      "caller_hours": 1.6397,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "TOBIAS",
+      "assay": "ATAC-seq",
+      "depth": "25pct",
+      "caller_hours": 1.8726,
+      "motif_hours": null,
+      "n": 6
+    },
+    {
+      "caller": "TOBIAS",
+      "assay": "ATAC-seq",
+      "depth": "50pct",
+      "caller_hours": 2.1826,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "TOBIAS",
+      "assay": "ATAC-seq",
+      "depth": "5pct",
+      "caller_hours": 1.5122,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "TOBIAS",
+      "assay": "DNase-seq",
+      "depth": "100pct",
+      "caller_hours": 1.6957,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "TOBIAS",
+      "assay": "DNase-seq",
+      "depth": "10pct",
+      "caller_hours": 0.8184,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "TOBIAS",
+      "assay": "DNase-seq",
+      "depth": "25pct",
+      "caller_hours": 0.9807,
+      "motif_hours": null,
+      "n": 6
+    },
+    {
+      "caller": "TOBIAS",
+      "assay": "DNase-seq",
+      "depth": "50pct",
+      "caller_hours": 1.2826,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "TOBIAS",
+      "assay": "DNase-seq",
+      "depth": "5pct",
+      "caller_hours": 0.7299,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "TOBIAS",
+      "assay": "deaminase",
+      "depth": "100pct",
+      "caller_hours": 4.7383,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "TOBIAS",
+      "assay": "deaminase",
+      "depth": "10pct",
+      "caller_hours": 2.9986,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "TOBIAS",
+      "assay": "deaminase",
+      "depth": "25pct",
+      "caller_hours": 3.3013,
+      "motif_hours": null,
+      "n": 6
+    },
+    {
+      "caller": "TOBIAS",
+      "assay": "deaminase",
+      "depth": "50pct",
+      "caller_hours": 3.8349,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "TOBIAS",
+      "assay": "deaminase",
+      "depth": "5pct",
+      "caller_hours": 2.8357,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "TOBIAS",
+      "assay": "scATAC",
+      "depth": "100pct",
+      "caller_hours": 3.2097,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "TOBIAS",
+      "assay": "scATAC",
+      "depth": "10pct",
+      "caller_hours": 1.0826,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "TOBIAS",
+      "assay": "scATAC",
+      "depth": "25pct",
+      "caller_hours": 1.7389,
+      "motif_hours": null,
+      "n": 6
+    },
+    {
+      "caller": "TOBIAS",
+      "assay": "scATAC",
+      "depth": "50pct",
+      "caller_hours": 2.2726,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "TOBIAS",
+      "assay": "scATAC",
+      "depth": "5pct",
+      "caller_hours": 0.7681,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "Wellington",
+      "assay": "ATAC-seq",
+      "depth": "100pct",
+      "caller_hours": 8.8533,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "Wellington",
+      "assay": "ATAC-seq",
+      "depth": "10pct",
+      "caller_hours": 4.6859,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "Wellington",
+      "assay": "ATAC-seq",
+      "depth": "25pct",
+      "caller_hours": 6.1631,
+      "motif_hours": null,
+      "n": 6
+    },
+    {
+      "caller": "Wellington",
+      "assay": "ATAC-seq",
+      "depth": "50pct",
+      "caller_hours": 7.6575,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "Wellington",
+      "assay": "ATAC-seq",
+      "depth": "5pct",
+      "caller_hours": 10.2361,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "Wellington",
+      "assay": "DNase-seq",
+      "depth": "100pct",
+      "caller_hours": 2.1536,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "Wellington",
+      "assay": "DNase-seq",
+      "depth": "10pct",
+      "caller_hours": 9.8516,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "Wellington",
+      "assay": "DNase-seq",
+      "depth": "25pct",
+      "caller_hours": 5.8377,
+      "motif_hours": null,
+      "n": 6
+    },
+    {
+      "caller": "Wellington",
+      "assay": "DNase-seq",
+      "depth": "50pct",
+      "caller_hours": 3.141,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "Wellington",
+      "assay": "DNase-seq",
+      "depth": "5pct",
+      "caller_hours": 9.577,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "Wellington",
+      "assay": "deaminase",
+      "depth": "100pct",
+      "caller_hours": 6.4708,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "Wellington",
+      "assay": "deaminase",
+      "depth": "10pct",
+      "caller_hours": 4.4497,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "Wellington",
+      "assay": "deaminase",
+      "depth": "25pct",
+      "caller_hours": 5.6963,
+      "motif_hours": null,
+      "n": 6
+    },
+    {
+      "caller": "Wellington",
+      "assay": "deaminase",
+      "depth": "50pct",
+      "caller_hours": 6.095,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "Wellington",
+      "assay": "deaminase",
+      "depth": "5pct",
+      "caller_hours": 3.7015,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "Wellington",
+      "assay": "scATAC",
+      "depth": "100pct",
+      "caller_hours": 4.0861,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "Wellington",
+      "assay": "scATAC",
+      "depth": "10pct",
+      "caller_hours": 1.3782,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "Wellington",
+      "assay": "scATAC",
+      "depth": "25pct",
+      "caller_hours": 2.077,
+      "motif_hours": null,
+      "n": 6
+    },
+    {
+      "caller": "Wellington",
+      "assay": "scATAC",
+      "depth": "50pct",
+      "caller_hours": 2.8363,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "Wellington",
+      "assay": "scATAC",
+      "depth": "5pct",
+      "caller_hours": 1.1846,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "msCentipede",
+      "assay": "ATAC-seq",
+      "depth": "100pct",
+      "caller_hours": 0.0092,
+      "motif_hours": 153.2476,
+      "n": 2
+    },
+    {
+      "caller": "msCentipede",
+      "assay": "ATAC-seq",
+      "depth": "10pct",
+      "caller_hours": 0.0073,
+      "motif_hours": 231.8546,
+      "n": 2
+    },
+    {
+      "caller": "msCentipede",
+      "assay": "ATAC-seq",
+      "depth": "25pct",
+      "caller_hours": 0.0073,
+      "motif_hours": 174.7937,
+      "n": 6
+    },
+    {
+      "caller": "msCentipede",
+      "assay": "ATAC-seq",
+      "depth": "50pct",
+      "caller_hours": 0.0064,
+      "motif_hours": 142.996,
+      "n": 2
+    },
+    {
+      "caller": "msCentipede",
+      "assay": "ATAC-seq",
+      "depth": "5pct",
+      "caller_hours": 0.0021,
+      "motif_hours": 234.7207,
+      "n": 2
+    },
+    {
+      "caller": "msCentipede",
+      "assay": "DNase-seq",
+      "depth": "100pct",
+      "caller_hours": 0.0057,
+      "motif_hours": 149.5381,
+      "n": 2
+    },
+    {
+      "caller": "msCentipede",
+      "assay": "DNase-seq",
+      "depth": "10pct",
+      "caller_hours": 0.0063,
+      "motif_hours": 268.9351,
+      "n": 2
+    },
+    {
+      "caller": "msCentipede",
+      "assay": "DNase-seq",
+      "depth": "25pct",
+      "caller_hours": 0.0075,
+      "motif_hours": 205.5296,
+      "n": 6
+    },
+    {
+      "caller": "msCentipede",
+      "assay": "DNase-seq",
+      "depth": "50pct",
+      "caller_hours": 0.0078,
+      "motif_hours": 189.9386,
+      "n": 2
+    },
+    {
+      "caller": "msCentipede",
+      "assay": "DNase-seq",
+      "depth": "5pct",
+      "caller_hours": 0.009,
+      "motif_hours": 281.5872,
+      "n": 2
+    },
+    {
+      "caller": "msCentipede",
+      "assay": "deaminase",
+      "depth": "100pct",
+      "caller_hours": 0.0097,
+      "motif_hours": 607.1925,
+      "n": 2
+    },
+    {
+      "caller": "msCentipede",
+      "assay": "deaminase",
+      "depth": "10pct",
+      "caller_hours": 0.0095,
+      "motif_hours": 470.0216,
+      "n": 2
+    },
+    {
+      "caller": "msCentipede",
+      "assay": "deaminase",
+      "depth": "25pct",
+      "caller_hours": 0.0097,
+      "motif_hours": 479.5729,
+      "n": 6
+    },
+    {
+      "caller": "msCentipede",
+      "assay": "deaminase",
+      "depth": "50pct",
+      "caller_hours": 0.0058,
+      "motif_hours": 571.6594,
+      "n": 2
+    },
+    {
+      "caller": "msCentipede",
+      "assay": "deaminase",
+      "depth": "5pct",
+      "caller_hours": 0.0095,
+      "motif_hours": 534.0118,
+      "n": 2
+    },
+    {
+      "caller": "msCentipede",
+      "assay": "scATAC",
+      "depth": "100pct",
+      "caller_hours": 0.0077,
+      "motif_hours": 123.6187,
+      "n": 2
+    },
+    {
+      "caller": "msCentipede",
+      "assay": "scATAC",
+      "depth": "10pct",
+      "caller_hours": 0.0075,
+      "motif_hours": 181.4558,
+      "n": 2
+    },
+    {
+      "caller": "msCentipede",
+      "assay": "scATAC",
+      "depth": "25pct",
+      "caller_hours": 0.0019,
+      "motif_hours": 194.6458,
+      "n": 6
+    },
+    {
+      "caller": "msCentipede",
+      "assay": "scATAC",
+      "depth": "50pct",
+      "caller_hours": 0.0044,
+      "motif_hours": 169.0901,
+      "n": 2
+    },
+    {
+      "caller": "msCentipede",
+      "assay": "scATAC",
+      "depth": "5pct",
+      "caller_hours": 0.0068,
+      "motif_hours": 165.7342,
+      "n": 2
+    },
+    {
+      "caller": "scPrinter",
+      "assay": "ATAC-seq",
+      "depth": "100pct",
+      "caller_hours": 98.3696,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "scPrinter",
+      "assay": "ATAC-seq",
+      "depth": "10pct",
+      "caller_hours": 90.7592,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "scPrinter",
+      "assay": "ATAC-seq",
+      "depth": "25pct",
+      "caller_hours": 91.4629,
+      "motif_hours": null,
+      "n": 6
+    },
+    {
+      "caller": "scPrinter",
+      "assay": "ATAC-seq",
+      "depth": "50pct",
+      "caller_hours": 98.9561,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "scPrinter",
+      "assay": "ATAC-seq",
+      "depth": "5pct",
+      "caller_hours": 75.9817,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "scPrinter",
+      "assay": "DNase-seq",
+      "depth": "100pct",
+      "caller_hours": 102.419,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "scPrinter",
+      "assay": "DNase-seq",
+      "depth": "10pct",
+      "caller_hours": 116.2269,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "scPrinter",
+      "assay": "DNase-seq",
+      "depth": "25pct",
+      "caller_hours": 105.5191,
+      "motif_hours": null,
+      "n": 6
+    },
+    {
+      "caller": "scPrinter",
+      "assay": "DNase-seq",
+      "depth": "50pct",
+      "caller_hours": 93.9648,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "scPrinter",
+      "assay": "DNase-seq",
+      "depth": "5pct",
+      "caller_hours": 139.4505,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "scPrinter",
+      "assay": "deaminase",
+      "depth": "100pct",
+      "caller_hours": 166.0974,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "scPrinter",
+      "assay": "deaminase",
+      "depth": "10pct",
+      "caller_hours": 91.5754,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "scPrinter",
+      "assay": "deaminase",
+      "depth": "25pct",
+      "caller_hours": 109.0117,
+      "motif_hours": null,
+      "n": 6
+    },
+    {
+      "caller": "scPrinter",
+      "assay": "deaminase",
+      "depth": "50pct",
+      "caller_hours": 125.791,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "scPrinter",
+      "assay": "deaminase",
+      "depth": "5pct",
+      "caller_hours": 97.428,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "scPrinter",
+      "assay": "scATAC",
+      "depth": "100pct",
+      "caller_hours": 178.3321,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "scPrinter",
+      "assay": "scATAC",
+      "depth": "10pct",
+      "caller_hours": 176.5487,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "scPrinter",
+      "assay": "scATAC",
+      "depth": "25pct",
+      "caller_hours": 164.3917,
+      "motif_hours": null,
+      "n": 6
+    },
+    {
+      "caller": "scPrinter",
+      "assay": "scATAC",
+      "depth": "50pct",
+      "caller_hours": 273.5181,
+      "motif_hours": null,
+      "n": 2
+    },
+    {
+      "caller": "scPrinter",
+      "assay": "scATAC",
+      "depth": "5pct",
+      "caller_hours": 147.0795,
+      "motif_hours": null,
+      "n": 2
+    }
+  ]
+}

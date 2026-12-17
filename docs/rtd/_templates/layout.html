@@ -1,0 +1,6 @@
+{% extends "!layout.html" %}
+{% block sidebartitle %}
+  {% set ups = '../' * (pagename.count('/') + 1) %}
+  <div class="yeti-lang"><a href="{{ ups }}{{ other_lang_dir }}/{{ pagename }}.html">{{ other_lang_label }}</a></div>
+  {{ super() }}
+{% endblock %}

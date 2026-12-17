@@ -1,0 +1,343 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="2126" viewBox="0 0 1120 2126" role="img">
+<title>How to choose a footprint caller</title>
+<desc>Decision tree of recommend_caller results: assay, then motif family, then objective. Families are not merged.</desc>
+<rect width="100%" height="100%" fill="#ffffff"/>
+<g font-family="Helvetica, Arial, PingFang SC, Hiragino Sans GB, sans-serif">
+<text x="28.0" y="32.0" font-size="20" font-weight="600" fill="#111">How to choose a footprint caller</text>
+<text x="28.0" y="54.0" font-size="12" font-weight="400" fill="#333">Follow each question downward. As in Saelens et al., Nat Biotechnol 2019 Fig. 5, known conditions choose the branch and the leaves are methods.</text>
+<text x="28.0" y="72.0" font-size="12" font-weight="400" fill="#333">When no motif strategy is named, the two families come back separately and are not merged. A balanced goal draws the top four of that family. Other goals show only the suggested caller.</text>
+<rect x="28.0" y="98.0" width="390.0" height="34.0" rx="2" fill="#f7f7f7" stroke="#222" stroke-width="1"/>
+<text x="38.0" y="119.5" font-size="13" font-weight="600" fill="#111">Start: full-depth K562 library, GPU available</text>
+<path d="M 48.0 132.0 V 148.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<rect x="28.0" y="148.0" width="168.0" height="32.0" rx="2" fill="#f7f7f7" stroke="#222" stroke-width="1"/>
+<text x="38.0" y="168.6" font-size="13" font-weight="600" fill="#111">Which assay?</text>
+<rect x="56.0" y="194.0" width="150.0" height="30.0" rx="2" fill="#f7f7f7" stroke="#222" stroke-width="1"/>
+<text x="66.0" y="213.6" font-size="13" font-weight="600" fill="#111">ATAC-seq</text>
+<path d="M 76.0 224.0 V 236.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<rect x="76.0" y="236.0" width="220.0" height="28.0" rx="2" fill="#f7f7f7" stroke="#222" stroke-width="1"/>
+<text x="86.0" y="254.2" font-size="12" font-weight="600" fill="#111">Which motif family?</text>
+<text x="108.0" y="282.0" font-size="13" font-weight="600" fill="#111">motif-agnostic</text>
+<text x="132.0" y="316.0" font-size="12" font-weight="400" fill="#333">balanced</text>
+<rect x="214.0" y="304.0" width="86.2" height="18.0" rx="2" fill="#08306b" stroke="#08306b" stroke-width="0.6"/>
+<text x="218.0" y="317.0" font-size="10" font-weight="600" fill="#ffffff">1</text>
+<text x="230.0" y="317.0" font-size="11" font-weight="400" fill="#ffffff">DNase2TF</text>
+<rect x="306.2" y="304.0" width="86.2" height="18.0" rx="2" fill="#2171b5" stroke="#08306b" stroke-width="0.6"/>
+<text x="310.2" y="317.0" font-size="10" font-weight="600" fill="#ffffff">2</text>
+<text x="322.2" y="317.0" font-size="11" font-weight="400" fill="#ffffff">RGT-HINT</text>
+<rect x="398.4" y="304.0" width="99.8" height="18.0" rx="2" fill="#6baed6" stroke="#08306b" stroke-width="0.6"/>
+<text x="402.4" y="317.0" font-size="10" font-weight="600" fill="#082033">3</text>
+<text x="414.4" y="317.0" font-size="11" font-weight="400" fill="#082033">Wellington</text>
+<rect x="504.2" y="304.0" width="58.9" height="18.0" rx="2" fill="#eff3ff" stroke="#08306b" stroke-width="0.6"/>
+<text x="508.2" y="317.0" font-size="10" font-weight="600" fill="#082033">4</text>
+<text x="520.2" y="317.0" font-size="11" font-weight="400" fill="#082033">Neph</text>
+<text x="132.0" y="342.0" font-size="12" font-weight="400" fill="#333">accuracy</text>
+<rect x="214.0" y="330.0" width="70.6" height="18.0" rx="2" fill="#08306b" stroke="#08306b" stroke-width="0.8"/>
+<text x="222.0" y="343.0" font-size="11" font-weight="400" fill="#ffffff">RGT-HINT</text>
+<text x="132.0" y="368.0" font-size="12" font-weight="400" fill="#333">auprc</text>
+<rect x="214.0" y="356.0" width="70.6" height="18.0" rx="2" fill="#08306b" stroke="#08306b" stroke-width="0.8"/>
+<text x="222.0" y="369.0" font-size="11" font-weight="400" fill="#ffffff">RGT-HINT</text>
+<text x="132.0" y="394.0" font-size="12" font-weight="400" fill="#333">robustness</text>
+<rect x="214.0" y="382.0" width="70.6" height="18.0" rx="2" fill="#08306b" stroke="#08306b" stroke-width="0.8"/>
+<text x="222.0" y="395.0" font-size="11" font-weight="400" fill="#ffffff">DNase2TF</text>
+<text x="132.0" y="420.0" font-size="12" font-weight="400" fill="#333">speed</text>
+<rect x="214.0" y="408.0" width="70.6" height="18.0" rx="2" fill="#08306b" stroke="#08306b" stroke-width="0.8"/>
+<text x="222.0" y="421.0" font-size="11" font-weight="400" fill="#ffffff">DNase2TF</text>
+<text x="132.0" y="446.0" font-size="12" font-weight="400" fill="#333">memory</text>
+<rect x="214.0" y="434.0" width="70.6" height="18.0" rx="2" fill="#08306b" stroke="#08306b" stroke-width="0.8"/>
+<text x="222.0" y="447.0" font-size="11" font-weight="400" fill="#ffffff">RGT-HINT</text>
+<path d="M 118.0 313.0 V 443.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<path d="M 118.0 313.0 H 128.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<path d="M 118.0 339.0 H 128.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<path d="M 118.0 365.0 H 128.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<path d="M 118.0 391.0 H 128.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<path d="M 118.0 417.0 H 128.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<path d="M 118.0 443.0 H 128.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<path d="M 96.0 278.0 H 108.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<text x="108.0" y="468.0" font-size="13" font-weight="600" fill="#111">motif-informed</text>
+<text x="132.0" y="502.0" font-size="12" font-weight="400" fill="#333">balanced</text>
+<rect x="214.0" y="490.0" width="72.6" height="18.0" rx="2" fill="#08306b" stroke="#08306b" stroke-width="0.6"/>
+<text x="218.0" y="503.0" font-size="10" font-weight="600" fill="#ffffff">1</text>
+<text x="230.0" y="503.0" font-size="11" font-weight="400" fill="#ffffff">TOBIAS</text>
+<rect x="292.6" y="490.0" width="52.1" height="18.0" rx="2" fill="#2171b5" stroke="#08306b" stroke-width="0.6"/>
+<text x="296.6" y="503.0" font-size="10" font-weight="600" fill="#ffffff">2</text>
+<text x="308.6" y="503.0" font-size="11" font-weight="400" fill="#ffffff">FLR</text>
+<rect x="350.7" y="490.0" width="93.0" height="18.0" rx="2" fill="#6baed6" stroke="#08306b" stroke-width="0.6"/>
+<text x="354.7" y="503.0" font-size="10" font-weight="600" fill="#082033">3</text>
+<text x="366.7" y="503.0" font-size="11" font-weight="400" fill="#082033">CENTIPEDE</text>
+<rect x="449.7" y="490.0" width="86.2" height="18.0" rx="2" fill="#eff3ff" stroke="#08306b" stroke-width="0.6"/>
+<text x="453.7" y="503.0" font-size="10" font-weight="600" fill="#082033">4</text>
+<text x="465.7" y="503.0" font-size="11" font-weight="400" fill="#082033">BinDNase</text>
+<text x="132.0" y="528.0" font-size="12" font-weight="400" fill="#333">accuracy</text>
+<rect x="214.0" y="516.0" width="56.9" height="18.0" rx="2" fill="#08306b" stroke="#08306b" stroke-width="0.8"/>
+<text x="222.0" y="529.0" font-size="11" font-weight="400" fill="#ffffff">TOBIAS</text>
+<text x="132.0" y="554.0" font-size="12" font-weight="400" fill="#333">auprc</text>
+<rect x="214.0" y="542.0" width="56.9" height="18.0" rx="2" fill="#08306b" stroke="#08306b" stroke-width="0.8"/>
+<text x="222.0" y="555.0" font-size="11" font-weight="400" fill="#ffffff">TOBIAS</text>
+<text x="132.0" y="580.0" font-size="12" font-weight="400" fill="#333">robustness</text>
+<rect x="214.0" y="568.0" width="77.4" height="18.0" rx="2" fill="#08306b" stroke="#08306b" stroke-width="0.8"/>
+<text x="222.0" y="581.0" font-size="11" font-weight="400" fill="#ffffff">MILLIPEDE</text>
+<text x="132.0" y="606.0" font-size="12" font-weight="400" fill="#333">speed</text>
+<rect x="214.0" y="594.0" width="56.9" height="18.0" rx="2" fill="#08306b" stroke="#08306b" stroke-width="0.8"/>
+<text x="222.0" y="607.0" font-size="11" font-weight="400" fill="#ffffff">TOBIAS</text>
+<text x="132.0" y="632.0" font-size="12" font-weight="400" fill="#333">memory</text>
+<rect x="214.0" y="620.0" width="91.0" height="18.0" rx="2" fill="#08306b" stroke="#08306b" stroke-width="0.8"/>
+<text x="222.0" y="633.0" font-size="11" font-weight="400" fill="#ffffff">msCentipede</text>
+<path d="M 118.0 499.0 V 629.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<path d="M 118.0 499.0 H 128.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<path d="M 118.0 525.0 H 128.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<path d="M 118.0 551.0 H 128.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<path d="M 118.0 577.0 H 128.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<path d="M 118.0 603.0 H 128.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<path d="M 118.0 629.0 H 128.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<path d="M 96.0 464.0 H 108.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<path d="M 96.0 264.0 V 624.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<rect x="56.0" y="666.0" width="150.0" height="30.0" rx="2" fill="#f7f7f7" stroke="#222" stroke-width="1"/>
+<text x="66.0" y="685.6" font-size="13" font-weight="600" fill="#111">DNase-seq</text>
+<path d="M 76.0 696.0 V 708.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<rect x="76.0" y="708.0" width="220.0" height="28.0" rx="2" fill="#f7f7f7" stroke="#222" stroke-width="1"/>
+<text x="86.0" y="726.2" font-size="12" font-weight="600" fill="#111">Which motif family?</text>
+<text x="108.0" y="754.0" font-size="13" font-weight="600" fill="#111">motif-agnostic</text>
+<text x="132.0" y="788.0" font-size="12" font-weight="400" fill="#333">balanced</text>
+<rect x="214.0" y="776.0" width="86.2" height="18.0" rx="2" fill="#08306b" stroke="#08306b" stroke-width="0.6"/>
+<text x="218.0" y="789.0" font-size="10" font-weight="600" fill="#ffffff">1</text>
+<text x="230.0" y="789.0" font-size="11" font-weight="400" fill="#ffffff">DNase2TF</text>
+<rect x="306.2" y="776.0" width="99.8" height="18.0" rx="2" fill="#2171b5" stroke="#08306b" stroke-width="0.6"/>
+<text x="310.2" y="789.0" font-size="10" font-weight="600" fill="#ffffff">2</text>
+<text x="322.2" y="789.0" font-size="11" font-weight="400" fill="#ffffff">Wellington</text>
+<rect x="412.0" y="776.0" width="133.9" height="18.0" rx="2" fill="#6baed6" stroke="#08306b" stroke-width="0.6"/>
+<text x="416.0" y="789.0" font-size="10" font-weight="600" fill="#082033">3</text>
+<text x="428.0" y="789.0" font-size="11" font-weight="400" fill="#082033">Footprint-tools</text>
+<rect x="552.0" y="776.0" width="106.7" height="18.0" rx="2" fill="#eff3ff" stroke="#08306b" stroke-width="0.6"/>
+<text x="556.0" y="789.0" font-size="10" font-weight="600" fill="#082033">4</text>
+<text x="568.0" y="789.0" font-size="11" font-weight="400" fill="#082033">ACCESS-ATAC</text>
+<text x="132.0" y="814.0" font-size="12" font-weight="400" fill="#333">accuracy</text>
+<rect x="214.0" y="802.0" width="70.6" height="18.0" rx="2" fill="#08306b" stroke="#08306b" stroke-width="0.8"/>
+<text x="222.0" y="815.0" font-size="11" font-weight="400" fill="#ffffff">DNase2TF</text>
+<text x="132.0" y="840.0" font-size="12" font-weight="400" fill="#333">auprc</text>
+<rect x="214.0" y="828.0" width="70.6" height="18.0" rx="2" fill="#08306b" stroke="#08306b" stroke-width="0.8"/>
+<text x="222.0" y="841.0" font-size="11" font-weight="400" fill="#ffffff">DNase2TF</text>
+<text x="132.0" y="866.0" font-size="12" font-weight="400" fill="#333">robustness</text>
+<rect x="214.0" y="854.0" width="70.6" height="18.0" rx="2" fill="#08306b" stroke="#08306b" stroke-width="0.8"/>
+<text x="222.0" y="867.0" font-size="11" font-weight="400" fill="#ffffff">RGT-HINT</text>
+<text x="132.0" y="892.0" font-size="12" font-weight="400" fill="#333">speed</text>
+<rect x="214.0" y="880.0" width="118.3" height="18.0" rx="2" fill="#08306b" stroke="#08306b" stroke-width="0.8"/>
+<text x="222.0" y="893.0" font-size="11" font-weight="400" fill="#ffffff">Footprint-tools</text>
+<text x="132.0" y="918.0" font-size="12" font-weight="400" fill="#333">memory</text>
+<rect x="214.0" y="906.0" width="70.6" height="18.0" rx="2" fill="#08306b" stroke="#08306b" stroke-width="0.8"/>
+<text x="222.0" y="919.0" font-size="11" font-weight="400" fill="#ffffff">RGT-HINT</text>
+<path d="M 118.0 785.0 V 915.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<path d="M 118.0 785.0 H 128.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<path d="M 118.0 811.0 H 128.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<path d="M 118.0 837.0 H 128.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<path d="M 118.0 863.0 H 128.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<path d="M 118.0 889.0 H 128.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<path d="M 118.0 915.0 H 128.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<path d="M 96.0 750.0 H 108.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<text x="108.0" y="940.0" font-size="13" font-weight="600" fill="#111">motif-informed</text>
+<text x="132.0" y="974.0" font-size="12" font-weight="400" fill="#333">balanced</text>
+<rect x="214.0" y="962.0" width="52.1" height="18.0" rx="2" fill="#08306b" stroke="#08306b" stroke-width="0.6"/>
+<text x="218.0" y="975.0" font-size="10" font-weight="600" fill="#ffffff">1</text>
+<text x="230.0" y="975.0" font-size="11" font-weight="400" fill="#ffffff">FLR</text>
+<rect x="272.1" y="962.0" width="86.2" height="18.0" rx="2" fill="#2171b5" stroke="#08306b" stroke-width="0.6"/>
+<text x="276.1" y="975.0" font-size="10" font-weight="600" fill="#ffffff">2</text>
+<text x="288.1" y="975.0" font-size="11" font-weight="400" fill="#ffffff">BinDNase</text>
+<rect x="364.3" y="962.0" width="93.0" height="18.0" rx="2" fill="#6baed6" stroke="#08306b" stroke-width="0.6"/>
+<text x="368.3" y="975.0" font-size="10" font-weight="600" fill="#082033">3</text>
+<text x="380.3" y="975.0" font-size="11" font-weight="400" fill="#082033">CENTIPEDE</text>
+<rect x="463.3" y="962.0" width="72.6" height="18.0" rx="2" fill="#eff3ff" stroke="#08306b" stroke-width="0.6"/>
+<text x="467.3" y="975.0" font-size="10" font-weight="600" fill="#082033">4</text>
+<text x="479.3" y="975.0" font-size="11" font-weight="400" fill="#082033">TOBIAS</text>
+<text x="132.0" y="1000.0" font-size="12" font-weight="400" fill="#333">accuracy</text>
+<rect x="214.0" y="988.0" width="36.5" height="18.0" rx="2" fill="#08306b" stroke="#08306b" stroke-width="0.8"/>
+<text x="222.0" y="1001.0" font-size="11" font-weight="400" fill="#ffffff">FLR</text>
+<text x="132.0" y="1026.0" font-size="12" font-weight="400" fill="#333">auprc</text>
+<rect x="214.0" y="1014.0" width="36.5" height="18.0" rx="2" fill="#08306b" stroke="#08306b" stroke-width="0.8"/>
+<text x="222.0" y="1027.0" font-size="11" font-weight="400" fill="#ffffff">FLR</text>
+<text x="132.0" y="1052.0" font-size="12" font-weight="400" fill="#333">robustness</text>
+<rect x="214.0" y="1040.0" width="77.4" height="18.0" rx="2" fill="#08306b" stroke="#08306b" stroke-width="0.8"/>
+<text x="222.0" y="1053.0" font-size="11" font-weight="400" fill="#ffffff">MILLIPEDE</text>
+<text x="132.0" y="1078.0" font-size="12" font-weight="400" fill="#333">speed</text>
+<rect x="214.0" y="1066.0" width="36.5" height="18.0" rx="2" fill="#08306b" stroke="#08306b" stroke-width="0.8"/>
+<text x="222.0" y="1079.0" font-size="11" font-weight="400" fill="#ffffff">FLR</text>
+<text x="132.0" y="1104.0" font-size="12" font-weight="400" fill="#333">memory</text>
+<rect x="214.0" y="1092.0" width="91.0" height="18.0" rx="2" fill="#08306b" stroke="#08306b" stroke-width="0.8"/>
+<text x="222.0" y="1105.0" font-size="11" font-weight="400" fill="#ffffff">msCentipede</text>
+<path d="M 118.0 971.0 V 1101.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<path d="M 118.0 971.0 H 128.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<path d="M 118.0 997.0 H 128.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<path d="M 118.0 1023.0 H 128.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<path d="M 118.0 1049.0 H 128.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<path d="M 118.0 1075.0 H 128.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<path d="M 118.0 1101.0 H 128.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<path d="M 96.0 936.0 H 108.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<path d="M 96.0 736.0 V 1096.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<rect x="56.0" y="1138.0" width="150.0" height="30.0" rx="2" fill="#f7f7f7" stroke="#222" stroke-width="1"/>
+<text x="66.0" y="1157.6" font-size="13" font-weight="600" fill="#111">scATAC</text>
+<path d="M 76.0 1168.0 V 1180.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<rect x="76.0" y="1180.0" width="220.0" height="28.0" rx="2" fill="#f7f7f7" stroke="#222" stroke-width="1"/>
+<text x="86.0" y="1198.2" font-size="12" font-weight="600" fill="#111">Which motif family?</text>
+<text x="108.0" y="1226.0" font-size="13" font-weight="600" fill="#111">motif-agnostic</text>
+<text x="132.0" y="1260.0" font-size="12" font-weight="400" fill="#333">balanced</text>
+<rect x="214.0" y="1248.0" width="86.2" height="18.0" rx="2" fill="#08306b" stroke="#08306b" stroke-width="0.6"/>
+<text x="218.0" y="1261.0" font-size="10" font-weight="600" fill="#ffffff">1</text>
+<text x="230.0" y="1261.0" font-size="11" font-weight="400" fill="#ffffff">DNase2TF</text>
+<rect x="306.2" y="1248.0" width="86.2" height="18.0" rx="2" fill="#08306b" stroke="#08306b" stroke-width="0.6"/>
+<text x="310.2" y="1261.0" font-size="10" font-weight="600" fill="#ffffff">1</text>
+<text x="322.2" y="1261.0" font-size="11" font-weight="400" fill="#ffffff">RGT-HINT</text>
+<rect x="398.4" y="1248.0" width="99.8" height="18.0" rx="2" fill="#6baed6" stroke="#08306b" stroke-width="0.6"/>
+<text x="402.4" y="1261.0" font-size="10" font-weight="600" fill="#082033">3</text>
+<text x="414.4" y="1261.0" font-size="11" font-weight="400" fill="#082033">Wellington</text>
+<rect x="504.2" y="1248.0" width="58.9" height="18.0" rx="2" fill="#eff3ff" stroke="#08306b" stroke-width="0.6"/>
+<text x="508.2" y="1261.0" font-size="10" font-weight="600" fill="#082033">4</text>
+<text x="520.2" y="1261.0" font-size="11" font-weight="400" fill="#082033">Neph</text>
+<text x="132.0" y="1286.0" font-size="12" font-weight="400" fill="#333">accuracy</text>
+<rect x="214.0" y="1274.0" width="70.6" height="18.0" rx="2" fill="#08306b" stroke="#08306b" stroke-width="0.8"/>
+<text x="222.0" y="1287.0" font-size="11" font-weight="400" fill="#ffffff">RGT-HINT</text>
+<text x="132.0" y="1312.0" font-size="12" font-weight="400" fill="#333">auprc</text>
+<rect x="214.0" y="1300.0" width="70.6" height="18.0" rx="2" fill="#08306b" stroke="#08306b" stroke-width="0.8"/>
+<text x="222.0" y="1313.0" font-size="11" font-weight="400" fill="#ffffff">RGT-HINT</text>
+<text x="132.0" y="1338.0" font-size="12" font-weight="400" fill="#333">robustness</text>
+<rect x="214.0" y="1326.0" width="43.3" height="18.0" rx="2" fill="#08306b" stroke="#08306b" stroke-width="0.8"/>
+<text x="222.0" y="1339.0" font-size="11" font-weight="400" fill="#ffffff">Neph</text>
+<text x="132.0" y="1364.0" font-size="12" font-weight="400" fill="#333">speed</text>
+<rect x="214.0" y="1352.0" width="118.3" height="18.0" rx="2" fill="#08306b" stroke="#08306b" stroke-width="0.8"/>
+<text x="222.0" y="1365.0" font-size="11" font-weight="400" fill="#ffffff">Footprint-tools</text>
+<text x="132.0" y="1390.0" font-size="12" font-weight="400" fill="#333">memory</text>
+<rect x="214.0" y="1378.0" width="84.2" height="18.0" rx="2" fill="#08306b" stroke="#08306b" stroke-width="0.8"/>
+<text x="222.0" y="1391.0" font-size="11" font-weight="400" fill="#ffffff">Wellington</text>
+<path d="M 118.0 1257.0 V 1387.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<path d="M 118.0 1257.0 H 128.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<path d="M 118.0 1283.0 H 128.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<path d="M 118.0 1309.0 H 128.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<path d="M 118.0 1335.0 H 128.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<path d="M 118.0 1361.0 H 128.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<path d="M 118.0 1387.0 H 128.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<path d="M 96.0 1222.0 H 108.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<text x="108.0" y="1412.0" font-size="13" font-weight="600" fill="#111">motif-informed</text>
+<text x="132.0" y="1446.0" font-size="12" font-weight="400" fill="#333">balanced</text>
+<rect x="214.0" y="1434.0" width="72.6" height="18.0" rx="2" fill="#08306b" stroke="#08306b" stroke-width="0.6"/>
+<text x="218.0" y="1447.0" font-size="10" font-weight="600" fill="#ffffff">1</text>
+<text x="230.0" y="1447.0" font-size="11" font-weight="400" fill="#ffffff">TOBIAS</text>
+<rect x="292.6" y="1434.0" width="52.1" height="18.0" rx="2" fill="#2171b5" stroke="#08306b" stroke-width="0.6"/>
+<text x="296.6" y="1447.0" font-size="10" font-weight="600" fill="#ffffff">2</text>
+<text x="308.6" y="1447.0" font-size="11" font-weight="400" fill="#ffffff">FLR</text>
+<rect x="350.7" y="1434.0" width="86.2" height="18.0" rx="2" fill="#6baed6" stroke="#08306b" stroke-width="0.6"/>
+<text x="354.7" y="1447.0" font-size="10" font-weight="600" fill="#082033">3</text>
+<text x="366.7" y="1447.0" font-size="11" font-weight="400" fill="#082033">BinDNase</text>
+<rect x="442.9" y="1434.0" width="93.0" height="18.0" rx="2" fill="#eff3ff" stroke="#08306b" stroke-width="0.6"/>
+<text x="446.9" y="1447.0" font-size="10" font-weight="600" fill="#082033">4</text>
+<text x="458.9" y="1447.0" font-size="11" font-weight="400" fill="#082033">CENTIPEDE</text>
+<text x="132.0" y="1472.0" font-size="12" font-weight="400" fill="#333">accuracy</text>
+<rect x="214.0" y="1460.0" width="56.9" height="18.0" rx="2" fill="#08306b" stroke="#08306b" stroke-width="0.8"/>
+<text x="222.0" y="1473.0" font-size="11" font-weight="400" fill="#ffffff">TOBIAS</text>
+<text x="132.0" y="1498.0" font-size="12" font-weight="400" fill="#333">auprc</text>
+<rect x="214.0" y="1486.0" width="56.9" height="18.0" rx="2" fill="#08306b" stroke="#08306b" stroke-width="0.8"/>
+<text x="222.0" y="1499.0" font-size="11" font-weight="400" fill="#ffffff">TOBIAS</text>
+<text x="132.0" y="1524.0" font-size="12" font-weight="400" fill="#333">robustness</text>
+<rect x="214.0" y="1512.0" width="70.6" height="18.0" rx="2" fill="#08306b" stroke="#08306b" stroke-width="0.8"/>
+<text x="222.0" y="1525.0" font-size="11" font-weight="400" fill="#ffffff">BinDNase</text>
+<text x="132.0" y="1550.0" font-size="12" font-weight="400" fill="#333">speed</text>
+<rect x="214.0" y="1538.0" width="36.5" height="18.0" rx="2" fill="#08306b" stroke="#08306b" stroke-width="0.8"/>
+<text x="222.0" y="1551.0" font-size="11" font-weight="400" fill="#ffffff">FLR</text>
+<text x="132.0" y="1576.0" font-size="12" font-weight="400" fill="#333">memory</text>
+<rect x="214.0" y="1564.0" width="91.0" height="18.0" rx="2" fill="#08306b" stroke="#08306b" stroke-width="0.8"/>
+<text x="222.0" y="1577.0" font-size="11" font-weight="400" fill="#ffffff">msCentipede</text>
+<path d="M 118.0 1443.0 V 1573.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<path d="M 118.0 1443.0 H 128.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<path d="M 118.0 1469.0 H 128.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<path d="M 118.0 1495.0 H 128.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<path d="M 118.0 1521.0 H 128.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<path d="M 118.0 1547.0 H 128.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<path d="M 118.0 1573.0 H 128.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<path d="M 96.0 1408.0 H 108.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<path d="M 96.0 1208.0 V 1568.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<rect x="56.0" y="1610.0" width="150.0" height="30.0" rx="2" fill="#f7f7f7" stroke="#222" stroke-width="1"/>
+<text x="66.0" y="1629.6" font-size="13" font-weight="600" fill="#111">deaminase</text>
+<path d="M 76.0 1640.0 V 1652.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<rect x="76.0" y="1652.0" width="220.0" height="28.0" rx="2" fill="#f7f7f7" stroke="#222" stroke-width="1"/>
+<text x="86.0" y="1670.2" font-size="12" font-weight="600" fill="#111">Which motif family?</text>
+<text x="108.0" y="1698.0" font-size="13" font-weight="600" fill="#111">motif-agnostic</text>
+<text x="132.0" y="1732.0" font-size="12" font-weight="400" fill="#333">balanced</text>
+<rect x="214.0" y="1720.0" width="86.2" height="18.0" rx="2" fill="#08306b" stroke="#08306b" stroke-width="0.6"/>
+<text x="218.0" y="1733.0" font-size="10" font-weight="600" fill="#ffffff">1</text>
+<text x="230.0" y="1733.0" font-size="11" font-weight="400" fill="#ffffff">RGT-HINT</text>
+<rect x="306.2" y="1720.0" width="86.2" height="18.0" rx="2" fill="#2171b5" stroke="#08306b" stroke-width="0.6"/>
+<text x="310.2" y="1733.0" font-size="10" font-weight="600" fill="#ffffff">2</text>
+<text x="322.2" y="1733.0" font-size="11" font-weight="400" fill="#ffffff">DNase2TF</text>
+<rect x="398.4" y="1720.0" width="99.8" height="18.0" rx="2" fill="#6baed6" stroke="#08306b" stroke-width="0.6"/>
+<text x="402.4" y="1733.0" font-size="10" font-weight="600" fill="#082033">3</text>
+<text x="414.4" y="1733.0" font-size="11" font-weight="400" fill="#082033">Wellington</text>
+<rect x="504.2" y="1720.0" width="58.9" height="18.0" rx="2" fill="#eff3ff" stroke="#08306b" stroke-width="0.6"/>
+<text x="508.2" y="1733.0" font-size="10" font-weight="600" fill="#082033">4</text>
+<text x="520.2" y="1733.0" font-size="11" font-weight="400" fill="#082033">Neph</text>
+<text x="132.0" y="1758.0" font-size="12" font-weight="400" fill="#333">accuracy</text>
+<rect x="214.0" y="1746.0" width="70.6" height="18.0" rx="2" fill="#08306b" stroke="#08306b" stroke-width="0.8"/>
+<text x="222.0" y="1759.0" font-size="11" font-weight="400" fill="#ffffff">RGT-HINT</text>
+<text x="132.0" y="1784.0" font-size="12" font-weight="400" fill="#333">auprc</text>
+<rect x="214.0" y="1772.0" width="70.6" height="18.0" rx="2" fill="#08306b" stroke="#08306b" stroke-width="0.8"/>
+<text x="222.0" y="1785.0" font-size="11" font-weight="400" fill="#ffffff">RGT-HINT</text>
+<text x="132.0" y="1810.0" font-size="12" font-weight="400" fill="#333">robustness</text>
+<rect x="214.0" y="1798.0" width="70.6" height="18.0" rx="2" fill="#08306b" stroke="#08306b" stroke-width="0.8"/>
+<text x="222.0" y="1811.0" font-size="11" font-weight="400" fill="#ffffff">DNase2TF</text>
+<text x="132.0" y="1836.0" font-size="12" font-weight="400" fill="#333">speed</text>
+<rect x="214.0" y="1824.0" width="64.0" height="18.0" rx="2" fill="#f3f3f3" stroke="#999" stroke-width="0.8"/>
+<text x="222.0" y="1837.0" font-size="11" font-weight="400" fill="#333">unranked</text>
+<text x="132.0" y="1862.0" font-size="12" font-weight="400" fill="#333">memory</text>
+<rect x="214.0" y="1850.0" width="64.0" height="18.0" rx="2" fill="#f3f3f3" stroke="#999" stroke-width="0.8"/>
+<text x="222.0" y="1863.0" font-size="11" font-weight="400" fill="#333">unranked</text>
+<path d="M 118.0 1729.0 V 1859.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<path d="M 118.0 1729.0 H 128.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<path d="M 118.0 1755.0 H 128.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<path d="M 118.0 1781.0 H 128.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<path d="M 118.0 1807.0 H 128.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<path d="M 118.0 1833.0 H 128.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<path d="M 118.0 1859.0 H 128.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<path d="M 96.0 1694.0 H 108.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<text x="108.0" y="1884.0" font-size="13" font-weight="600" fill="#111">motif-informed</text>
+<text x="132.0" y="1918.0" font-size="12" font-weight="400" fill="#333">balanced</text>
+<rect x="214.0" y="1906.0" width="72.6" height="18.0" rx="2" fill="#08306b" stroke="#08306b" stroke-width="0.6"/>
+<text x="218.0" y="1919.0" font-size="10" font-weight="600" fill="#ffffff">1</text>
+<text x="230.0" y="1919.0" font-size="11" font-weight="400" fill="#ffffff">TOBIAS</text>
+<rect x="292.6" y="1906.0" width="86.2" height="18.0" rx="2" fill="#2171b5" stroke="#08306b" stroke-width="0.6"/>
+<text x="296.6" y="1919.0" font-size="10" font-weight="600" fill="#ffffff">2</text>
+<text x="308.6" y="1919.0" font-size="11" font-weight="400" fill="#ffffff">BinDNase</text>
+<rect x="384.8" y="1906.0" width="93.0" height="18.0" rx="2" fill="#6baed6" stroke="#08306b" stroke-width="0.6"/>
+<text x="388.8" y="1919.0" font-size="10" font-weight="600" fill="#082033">3</text>
+<text x="400.8" y="1919.0" font-size="11" font-weight="400" fill="#082033">CENTIPEDE</text>
+<rect x="483.8" y="1906.0" width="52.1" height="18.0" rx="2" fill="#eff3ff" stroke="#08306b" stroke-width="0.6"/>
+<text x="487.8" y="1919.0" font-size="10" font-weight="600" fill="#082033">4</text>
+<text x="499.8" y="1919.0" font-size="11" font-weight="400" fill="#082033">FLR</text>
+<text x="132.0" y="1944.0" font-size="12" font-weight="400" fill="#333">accuracy</text>
+<rect x="214.0" y="1932.0" width="56.9" height="18.0" rx="2" fill="#08306b" stroke="#08306b" stroke-width="0.8"/>
+<text x="222.0" y="1945.0" font-size="11" font-weight="400" fill="#ffffff">TOBIAS</text>
+<text x="132.0" y="1970.0" font-size="12" font-weight="400" fill="#333">auprc</text>
+<rect x="214.0" y="1958.0" width="56.9" height="18.0" rx="2" fill="#08306b" stroke="#08306b" stroke-width="0.8"/>
+<text x="222.0" y="1971.0" font-size="11" font-weight="400" fill="#ffffff">TOBIAS</text>
+<text x="132.0" y="1996.0" font-size="12" font-weight="400" fill="#333">robustness</text>
+<rect x="214.0" y="1984.0" width="36.5" height="18.0" rx="2" fill="#08306b" stroke="#08306b" stroke-width="0.8"/>
+<text x="222.0" y="1997.0" font-size="11" font-weight="400" fill="#ffffff">FLR</text>
+<text x="132.0" y="2022.0" font-size="12" font-weight="400" fill="#333">speed</text>
+<rect x="214.0" y="2010.0" width="64.0" height="18.0" rx="2" fill="#f3f3f3" stroke="#999" stroke-width="0.8"/>
+<text x="222.0" y="2023.0" font-size="11" font-weight="400" fill="#333">unranked</text>
+<text x="132.0" y="2048.0" font-size="12" font-weight="400" fill="#333">memory</text>
+<rect x="214.0" y="2036.0" width="64.0" height="18.0" rx="2" fill="#f3f3f3" stroke="#999" stroke-width="0.8"/>
+<text x="222.0" y="2049.0" font-size="11" font-weight="400" fill="#333">unranked</text>
+<path d="M 118.0 1915.0 V 2045.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<path d="M 118.0 1915.0 H 128.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<path d="M 118.0 1941.0 H 128.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<path d="M 118.0 1967.0 H 128.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<path d="M 118.0 1993.0 H 128.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<path d="M 118.0 2019.0 H 128.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<path d="M 118.0 2045.0 H 128.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<path d="M 96.0 1880.0 H 108.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<path d="M 96.0 1680.0 V 2040.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<path d="M 48.0 180.0 V 1625.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<path d="M 48.0 209.0 H 56.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<path d="M 48.0 681.0 H 56.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<path d="M 48.0 1153.0 H 56.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<path d="M 48.0 1625.0 H 56.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<text x="28.0" y="2090.0" font-size="11" font-weight="400" fill="#444">ATAC-seq 2.29e8 reads, DNase-seq 3.28e8 reads, scATAC 12,621 barcodes, aligned to the published K562 100% library.</text>
+<text x="28.0" y="2108.0" font-size="11" font-weight="400" fill="#444">Deaminase is passed 1.05e8 reads. Resource curves count cuts, so the read count does not match. depth is unsupported_unit, and speed and memory do not have complete evidence.</text>
+</g>
+</svg>

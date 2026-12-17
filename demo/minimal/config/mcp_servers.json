@@ -1,0 +1,13 @@
+{
+  "servers": {
+    "yeti-footprint": {
+      "command": "{root}/scripts/run_yeti_mcp.sh",
+      "args": [],
+      "env": {
+        "FOOTPRINT_MCP_CONFIG": "{root}/demo/minimal/config/demo.yaml",
+        "FOOTPRINT_MCP_RUNS_ROOT": "{root}/demo/minimal/output",
+        "FOOTPRINT_MCP_ALLOW_SHIPPED_CONFIG": "0"
+      }
+    }
+  }
+}

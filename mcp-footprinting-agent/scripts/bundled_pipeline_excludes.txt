@@ -1,0 +1,11 @@
+# rsync excludes for vendor/benchmark_pipeline (source-only snapshot).
+.git/
+.pytest_cache/
+__pycache__/
+*.pyc
+pipeline_runs/
+tmp_scripts/
+logs/
+# Large vendored binaries — use containers / ensure_* on the execution host.
+vendor/
+pipelines/scprinter/offline_wheels/

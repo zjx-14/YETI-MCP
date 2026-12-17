@@ -1,0 +1,54 @@
+# GWAS sumstats for BMMC LDSC / g-chromVAR (Vuckovic et al., Cell 2020; European N = 408,112).
+# Canonical table: benchmark/BM_sc_data/gwas_trait_validation/vuckovic_official_downloads.tsv
+# MCP: list_vuckovic_gwas_traits()
+
+schema_version: 1
+citation:
+  authors: "Vuckovic D et al."
+  journal: "Cell"
+  year: 2020
+  doi: "10.1016/j.cell.2020.08.008"
+  pubmed: "32888494"
+discovery:
+  cohort: "UK Biobank"
+  ancestry: "European"
+  n: 408112
+  phenotypes_in_release: 29
+  phenotypes_used_in_benchmark: 20
+official_portals:
+  knowledge_portal: "https://kp4cd.org/node/1301"
+  gwas_catalog_pubmed_search: "https://www.ebi.ac.uk/gwas/search?query=32888494"
+  gwas_catalog_accession_range: "GCST90002379-GCST90002407"
+  gwas_catalog_summary_statistics_help: "https://www.ebi.ac.uk/gwas/docs/file-downloads"
+  hugexamp_dataset: "https://a2f.hugeamp.org/dinspector.html?dataset=Vuckovic2020_BloodCellTraits_EU"
+pipeline_staging:
+  traits_tsv: "benchmark/BM_sc_data/gwas_trait_validation/traits.tsv"
+  sumstats_dir: "sumstats/"
+  note: >
+    After download, LDSC munge expects files named like traits.tsv sumstats_file
+    (e.g. mono_subset.txt). These hg38 subset files are benchmark-prepared from the
+    Vuckovic release; optional Zenodo bundle URL can be set under benchmark_gwas.processed_bundle.
+processed_bundle:
+  url: ""
+  sha256: ""
+traits:
+  - {trait_id: baso, label: "basophil count", gcst: GCST90002379, study_url: "https://www.ebi.ac.uk/gwas/studies/GCST90002379", sumstats_file: baso_subset.txt}
+  - {trait_id: eo, label: "eosinophil count", gcst: GCST90002381, study_url: "https://www.ebi.ac.uk/gwas/studies/GCST90002381", sumstats_file: eo_subset.txt}
+  - {trait_id: hct, label: "hematocrit percentage", gcst: GCST90002383, study_url: "https://www.ebi.ac.uk/gwas/studies/GCST90002383", sumstats_file: hct_subset.txt}
+  - {trait_id: hgb, label: "hemoglobin concentration", gcst: GCST90002384, study_url: "https://www.ebi.ac.uk/gwas/studies/GCST90002384", sumstats_file: hgb_subset.txt}
+  - {trait_id: hlr, label: "high light scatter reticulocyte count", gcst: GCST90002385, study_url: "https://www.ebi.ac.uk/gwas/studies/GCST90002385", sumstats_file: hlr_subset.txt}
+  - {trait_id: irf, label: "immature reticulocyte fraction", gcst: GCST90002387, study_url: "https://www.ebi.ac.uk/gwas/studies/GCST90002387", sumstats_file: irf_subset.txt}
+  - {trait_id: lym, label: "lymphocyte count", gcst: GCST90002388, study_url: "https://www.ebi.ac.uk/gwas/studies/GCST90002388", sumstats_file: lymph_subset.txt}
+  - {trait_id: mch, label: "mean corpuscular hemoglobin", gcst: GCST90002390, study_url: "https://www.ebi.ac.uk/gwas/studies/GCST90002390", sumstats_file: mch_subset.txt}
+  - {trait_id: mchc, label: "mean corpuscular hemoglobin concentration", gcst: GCST90002391, study_url: "https://www.ebi.ac.uk/gwas/studies/GCST90002391", sumstats_file: mchc_subset.txt}
+  - {trait_id: mcv, label: "mean corpuscular volume", gcst: GCST90002392, study_url: "https://www.ebi.ac.uk/gwas/studies/GCST90002392", sumstats_file: mcv_subset.txt}
+  - {trait_id: mono, label: "monocyte count", gcst: GCST90002393, study_url: "https://www.ebi.ac.uk/gwas/studies/GCST90002393", sumstats_file: mono_subset.txt}
+  - {trait_id: mpv, label: "mean platelet volume", gcst: GCST90002395, study_url: "https://www.ebi.ac.uk/gwas/studies/GCST90002395", sumstats_file: mpv_subset.txt}
+  - {trait_id: mrv, label: "mean reticulocyte volume", gcst: GCST90002396, study_url: "https://www.ebi.ac.uk/gwas/studies/GCST90002396", sumstats_file: mrv_subset.txt}
+  - {trait_id: mscv, label: "mean sphered cell volume", gcst: GCST90002397, study_url: "https://www.ebi.ac.uk/gwas/studies/GCST90002397", sumstats_file: mscv_subset.txt}
+  - {trait_id: neut, label: "neutrophil count", gcst: GCST90002398, study_url: "https://www.ebi.ac.uk/gwas/studies/GCST90002398", sumstats_file: neut_subset.txt}
+  - {trait_id: pdw, label: "platelet distribution width", gcst: GCST90002401, study_url: "https://www.ebi.ac.uk/gwas/studies/GCST90002401", sumstats_file: pdw_subset.txt}
+  - {trait_id: plt, label: "platelet count", gcst: GCST90002402, study_url: "https://www.ebi.ac.uk/gwas/studies/GCST90002402", sumstats_file: plt_subset.txt}
+  - {trait_id: rbc, label: "red blood cell count", gcst: GCST90002403, study_url: "https://www.ebi.ac.uk/gwas/studies/GCST90002403", sumstats_file: rbc_subset.txt}
+  - {trait_id: rdw_cv, label: "red blood cell distribution width", gcst: GCST90002404, study_url: "https://www.ebi.ac.uk/gwas/studies/GCST90002404", sumstats_file: rdw_cv_subset.txt}
+  - {trait_id: ret, label: "reticulocyte count", gcst: GCST90002405, study_url: "https://www.ebi.ac.uk/gwas/studies/GCST90002405", sumstats_file: ret_subset.txt}

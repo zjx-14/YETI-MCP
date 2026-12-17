@@ -1,0 +1,87 @@
+.DS_Store
+__pycache__/
+
+# Local IDE state. Not part of the source package or the platform binary.
+# The live .cursor/mcp.json stays on this machine so Cursor can start the
+# servers. The publishable client example is config/cursor/mcp.example.json.
+.cursor/
+.vscode/
+.idea/
+*.code-workspace
+
+# Internal audit outputs. Release membership is release/packaging_rules.json,
+# not this ignore file.
+CLEAN_UPLOAD_READINESS.md
+/release/audit/
+/release/manifests/
+
+# Operator redaction map for scripts/sync_clean_release.sh. The example
+# template is config/release/redaction.example.json.
+/config/release/redaction.local.json
+
+# Generated per machine. This ignore applies to a future source repository.
+# It is not the platform package filter: release/packaging_rules.json profile
+# platform-darwin-arm64 includes runtime/bin/uv, the macOS arm64 CPython, and
+# the core environment. scripts/setup_mcp_venv.sh installs them when absent.
+/runtime/
+*.pyc
+*.pyo
+
+# Container image cache
+containers/*.sif
+containers/*.img
+
+# Local run state
+result/
+*.log
+
+# MCP agent: local runtime data + local staging alias (never pushed)
+mcp-footprinting-agent/runs_local/
+mcp-footprinting-agent/mcp_drivers_test
+
+# Private deployment overlays — never commit hosts, paths, or credentials
+**/mcp.local.json
+mcp-hpc-slurm/config/*.local.json
+mcp-footprinting-agent/config/execution_session.local.json
+mcp-footprinting-agent/config/site/launcher.local.env
+**/.workdir-grant.json
+
+# Local notes / todos — keep on disk, do not push
+CURSOR_WORKSPACE.md
+**/BUGS.md
+**/TODO.md
+**/TODO*.md
+
+# Local run products — not part of the MCP agent checkout.
+/runs/
+/deliverables/
+/mcp_runs/
+/mcp-footprinting-agent/mcp_runs/
+/mcp-footprinting-agent/runs/
+
+# Demo prep archives and local analysis (download or build on disk only).
+/demo/minimal/dist/*.tar.gz
+/demo/minimal/.active-demo.json
+/brain_atlas_figure_reconstruction/
+/gm12878_download/
+
+# Local integration worktree verification (machine-specific paths).
+/config/runtime/
+
+# Session notes at the repository root. Tracked MCP reports stay tracked.
+/MCP_*.md
+/MCP_T1_12_APPROVAL_BACKUP.json
+/MCP_T1_12_PROCESS_WATCH.txt
+
+# Untracked T5 resource-acceptance notes. The tracked T5_2 overview stays tracked.
+/docs/t5/T5_2_*.md
+
+# Sphinx output for the session-record site.
+/docs/build/
+
+# Local GM12878 sbatch, migration, and reconstruction scripts.
+/gm12878_download/*.sbatch
+/gm12878_download/migrate_workdir.sh
+/gm12878_download/wait_and_migrate.sh
+/gm12878_download/reconstruct_fimo.py
+/gm12878_download/reconstruct_fimo_canonical.py

@@ -1,0 +1,13 @@
+{
+  "name": "YETI-MCP",
+  "version": "0.10.0-clean",
+  "source_commit": "8be93cebbc106d859b2fabba7398c71834238de7",
+  "source_id": "yeti-mcp",
+  "git_required": false,
+  "python": "3.12.13",
+  "uv": "0.13.13",
+  "runtime_lock": "mcp-footprinting-agent/requirements-runtime-core.lock",
+  "packaging_rules": "release/packaging_rules.json",
+  "uv_pin": "release/uv-pin.txt",
+  "source_sync_commit": "bb0735f9cf7a5b2a739b05c3bed54a1e248b7529"
+}

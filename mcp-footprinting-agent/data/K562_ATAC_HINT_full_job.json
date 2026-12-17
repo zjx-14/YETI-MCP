@@ -1,0 +1,15 @@
+{
+  "caller": "HINT",
+  "assay": "ATAC",
+  "bam": "{benchmark_data_dir}/ENCODE_ATAC/ENCFF534DCE.K562.bam",
+  "peaks": "{benchmark_data_dir}/ENCODE_ATAC/ENCFF855PCP.K562.bed",
+  "genome": "hg38",
+  "run_dir": "{runs_root}/K562_ATAC_HINT_full",
+  "status": {
+    "ok": true,
+    "state": "COMPLETED"
+  },
+  "results": {
+    "footprints_bed": "{runs_root}/K562_ATAC_HINT_full/footprints.bed"
+  }
+}

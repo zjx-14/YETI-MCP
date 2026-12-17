@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "description": "Footprint-caller benchmark results consumed by the recommender. Replace `records` with real benchmark output. One record per (caller, assay, depth). `metrics` are optional per record; missing metrics are ignored in ranking. `source: placeholder` marks illustrative rows the advisor must flag as NOT measured.",
+  "metric_directions": {
+    "auprc": "higher",
+    "robustness": "higher",
+    "wall_hours": "lower",
+    "peak_mem_gb": "lower"
+  },
+  "depth_buckets": ["100pct", "50pct", "25pct", "10pct", "5pct"],
+  "source": "placeholder",
+  "records": []
+}

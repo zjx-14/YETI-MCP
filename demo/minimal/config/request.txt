@@ -1,0 +1,16 @@
+Run footprint calling on this GM12878 ATAC-seq example.
+
+The data are the full chr19 alignments from ENCODE ENCSR095QNB / ENCFF415FEC. The peak file is the same chromosome from ENCFF346CZA. The assembly is GRCh38 (hg38). The reference is the prebuilt Mini Reference v2: the whole UCSC chr19 sequence, not a full hg38 and not a window padded with N.
+
+Run two versions. `recommend_caller` chooses the caller for both. Do not switch to another method. Both are CPU, no GPU, goal=balanced:
+
+- motif-agnostic: strategy=motif-agnostic, goal=balanced.
+- motif-informed: strategy=motif-informed, goal=balanced. Use only the 12 JASPAR 2026 motifs in the Mini Reference, max_motifs=12.
+
+Run each version on its own: preprocess, caller, then collect results. Do not compare methods, and do not run LDSC, g-chromVAR, or a whole-genome motif scan.
+
+Tn5 shift: the BAM is a raw alignment, pre_shifted=0, and the existing driver applies the ATAC rule.
+Genome scope: analyze chr19 only (the only chromosome in the Mini Reference).
+Peaks: use the packaged narrowPeak. Do not call peaks again.
+Motifs: use the 12 JASPAR 2026 motifs in the Mini Reference, max_motifs=12.
+Work directory: demo/minimal/output.

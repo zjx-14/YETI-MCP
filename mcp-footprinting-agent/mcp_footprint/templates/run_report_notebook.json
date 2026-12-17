@@ -1,0 +1,15 @@
+{
+  "template_version": "1",
+  "sections": [
+    {"id": "overview", "title": "Run Overview"},
+    {"id": "configuration", "title": "Configuration"},
+    {"id": "inputs", "title": "Input and Resource Preparation"},
+    {"id": "recommendation", "title": "Recommendation"},
+    {"id": "workflow", "title": "Execution Workflow"},
+    {"id": "resources", "title": "Resource Usage"},
+    {"id": "results", "title": "Results"},
+    {"id": "visualization", "title": "Visualization"},
+    {"id": "provenance", "title": "Provenance"},
+    {"id": "summary", "title": "Run Summary"}
+  ]
+}

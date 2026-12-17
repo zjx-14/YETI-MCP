@@ -1,0 +1,114 @@
+# Container image manifest — Docker pull refs + optional Apptainer .sif URLs.
+#
+# **Docker workflow:** set execution.container_runtime=docker; use docker_url (or
+# registry container.docker.image) with pull_container_images / ensure_image.
+# **Apptainer workflow:** fill apptainer_url or stage .sif under containers_dir.
+#
+# Fields per image:
+#   sif            local .sif filename (matches registry container.apptainer.sif)
+#   docker         pullable docker ref (matches registry container.docker.image)
+#   apptainer_url  PUBLIC download link for the .sif  (https URL, or library://... ,
+#                  or docker://... ) — TODO: fill when published
+#   docker_url     PUBLIC pull/download reference for the docker image — TODO: fill
+#   sha256         optional checksum to verify a downloaded .sif
+#   notes          optional
+#
+# Pinned identity lives in registry/image-lock.yaml (`image_digest`, linux/amd64
+# manifest). The first fetch may use execution.docker_registry_mirror; later
+# pulls use `docker.io/<repo>@sha256:...` (the mirror is only a cache). On disk:
+# `<stem>.tar` (docker save) and `<stem>.sif` built from that tar.
+#
+# `ensure_image` / a future `download_image` step will read these links to fetch
+# images onto the submit host (compute nodes have no network).
+#
+# NAMING. `sif:` uses the plain tool name (biotools.sif, hint.sif, ...), which is
+# how the images will be published to Zenodo. Note this does NOT match the current
+# HPC staging directory, where the same images are named <tool>_docker.sif and a
+# few differ by stem as well (hint -> rgt-hint_docker, neph -> fp2012_docker,
+# footprint_tools -> vierstra_docker, per config.global.toml [global.sif]). Until
+# the Zenodo copies are downloaded, either fetch them into execution.containers_dir
+# under these names or symlink the existing files to match.
+
+schema_version: 1
+
+# Official Docker Hub org for published caller/analysis images:
+# https://hub.docker.com/u/yetifootprint
+docker_hub:
+  organization: yetifootprint
+  profile_url: https://hub.docker.com/u/yetifootprint
+  pull_prefix: docker.io/yetifootprint
+  # Authoritative list: all public images live at https://hub.docker.com/u/yetifootprint
+  # (23 repos as of 2026-11-11; tracebind added 2026-10-09). MCP registry keys may differ (footprint_tools → footprint-tools).
+  published_repositories:
+    - access-atac
+    - bindnase
+    - biotools
+    - centipede
+    - chrombpnet
+    - dnase2tf
+    - finemap
+    - finemo
+    - flr
+    - footprint-tools
+    - hint
+    - millipede
+    - mltools
+    - mscentipede
+    - mscentipede-maxiter
+    - neph
+    - piq
+    - romulus
+    - scprinter
+    - tobias
+    - trace
+    - tracebind
+    - wellington
+
+images:
+  # --- footprint callers ---
+  hint:            {sif: hint.sif,            docker: "yetifootprint/hint:latest",        apptainer_url: "", docker_url: "docker.io/yetifootprint/hint:latest", sha256: ""}
+  tobias:          {sif: tobias.sif,          docker: "yetifootprint/tobias:latest",        apptainer_url: "docker://yetifootprint/tobias:latest", docker_url: "docker.io/yetifootprint/tobias:latest", sha256: ""}
+  wellington:      {sif: wellington.sif,      docker: "yetifootprint/wellington:latest",        apptainer_url: "", docker_url: "docker.io/yetifootprint/wellington:latest", sha256: ""}
+  dnase2tf:        {sif: dnase2tf.sif,        docker: "yetifootprint/dnase2tf:latest",        apptainer_url: "", docker_url: "docker.io/yetifootprint/dnase2tf:latest", sha256: ""}
+  neph:            {sif: neph.sif,            docker: "yetifootprint/neph:latest",        apptainer_url: "", docker_url: "docker.io/yetifootprint/neph:latest", sha256: ""}
+  footprint_tools: {sif: footprint_tools.sif, docker: "yetifootprint/footprint-tools:latest", apptainer_url: "docker://yetifootprint/footprint-tools:latest", docker_url: "docker.io/yetifootprint/footprint-tools:latest", sha256: ""}
+  chrombpnet:      {sif: chrombpnet.sif,      docker: "yetifootprint/chrombpnet:latest",        apptainer_url: "", docker_url: "docker.io/yetifootprint/chrombpnet:latest", sha256: ""}
+  access_atac:     {sif: access_atac.sif,     docker: "yetifootprint/access-atac:latest", apptainer_url: "", docker_url: "docker.io/yetifootprint/access-atac:latest", sha256: "21b7c719fb59268a960a76237af4e08dfa47225a2c907d62dd8533248cf256dc"}
+  scprinter:       {sif: scprinter.sif,       docker: "yetifootprint/scprinter:latest",        apptainer_url: "", docker_url: "docker.io/yetifootprint/scprinter:latest", sha256: ""}
+  # Legacy cluster-only build (deprecated for MCP — Step 4.8 runs in yetifootprint/scprinter).
+  scprinter_step48_cu124:
+    {sif: scprinter_step48_cu124.sif, docker: "yetifootprint/scprinter-step48:cu124",
+     apptainer_url: "docker://yetifootprint/scprinter-step48:cu124",
+     docker_url: "docker.io/yetifootprint/scprinter-step48:cu124", hub_published: false,
+     notes: "deprecated — MCP scPrinter uses scprinter image for encode + FiNeMo", sha256: ""}
+  tracebind:       {sif: tracebind.sif,       docker: "yetifootprint/tracebind:latest",        apptainer_url: "docker://yetifootprint/tracebind:latest", docker_url: "docker.io/yetifootprint/tracebind:latest", sha256: ""}
+  piq:             {sif: piq.sif,             docker: "yetifootprint/piq:latest",        apptainer_url: "", docker_url: "docker.io/yetifootprint/piq:latest", sha256: ""}
+  centipede:       {sif: centipede.sif,       docker: "yetifootprint/centipede:latest",        apptainer_url: "docker://yetifootprint/centipede:latest", docker_url: "docker.io/yetifootprint/centipede:latest", sha256: ""}
+  bindnase:        {sif: bindnase.sif,        docker: "yetifootprint/bindnase:latest",              apptainer_url: "docker://yetifootprint/bindnase:latest",  docker_url: "docker.io/yetifootprint/bindnase:latest",  sha256: ""}
+  millipede:       {sif: millipede.sif,       docker: "yetifootprint/millipede:latest",             apptainer_url: "docker://yetifootprint/millipede:latest", docker_url: "docker.io/yetifootprint/millipede:latest", sha256: ""}
+  mscentipede:     {sif: mscentipede.sif,     docker: "yetifootprint/mscentipede:latest",        apptainer_url: "docker://yetifootprint/mscentipede:latest", docker_url: "docker.io/yetifootprint/mscentipede:latest", sha256: ""}
+  mscentipede_maxiter:
+    {sif: mscentipede_maxiter.sif, docker: "yetifootprint/mscentipede-maxiter:latest",
+     apptainer_url: "docker://yetifootprint/mscentipede-maxiter:latest",
+     docker_url: "docker.io/yetifootprint/mscentipede-maxiter:latest", sha256: "",
+     notes: "msCentipede with --maxiter EM cap; optional vs default mscentipede image"}
+  # --- helper images (multi-container tools; see config.helper_images) ---
+  biotools:        {sif: biotools.sif,        docker: "yetifootprint/biotools:latest",              apptainer_url: "docker://yetifootprint/biotools:latest",  docker_url: "docker.io/yetifootprint/biotools:latest",  sha256: ""}
+  flr:             {sif: flr.sif,             docker: "yetifootprint/flr:latest",                   apptainer_url: "", docker_url: "docker.io/yetifootprint/flr:latest", sha256: ""}
+  # Fi-NeMo hit calling for ChromBPNet (torch cu124). On this cluster the file
+  # is containers_dir/finemo_docker.sif (sif_aliases / sif_suffix).
+  finemo:          {sif: finemo.sif,          docker: "yetifootprint/finemo:latest",                apptainer_url: "docker://yetifootprint/finemo:latest",    docker_url: "docker.io/yetifootprint/finemo:latest",    sha256: ""}
+  # --- downstream analyses ---
+  # Upstream runs the motif + evaluate stages in trace. biotools carries newer
+  # numpy/sklearn (1.7.2 vs 0.21.3) and all three images return an identical AUPRC
+  # on tied scores, so the ported stages stay on biotools. These stay registered so
+  # they can be selected if that ever changes.
+  # mltools is NOT a general-purpose image: it is a pinned python 3.7.16 stack
+  # (numpy 1.17, pandas 0.25, scipy 1.3, sklearn 0.21.3, genome-tools 1.0.4) built
+  # for footprint-tools and other callers that need the old interpreter. Do not
+  # reach for it just because it happens to have sklearn.
+  mltools:         {sif: mltools.sif, docker: "yetifootprint/mltools:latest",        apptainer_url: "", docker_url: "docker.io/yetifootprint/mltools:latest", sha256: ""}
+  # GWAS stages ldsc / gchromvar / finemapping use biotools (registry/analyses.yaml) — no rows here.
+  trace:           {sif: trace.sif,   docker: "yetifootprint/trace:latest",        apptainer_url: "docker://yetifootprint/trace:latest", docker_url: "docker.io/yetifootprint/trace:latest", sha256: ""}
+  romulus:         {sif: romulus.sif, docker: "yetifootprint/romulus:latest",      apptainer_url: "docker://yetifootprint/romulus:latest", docker_url: "docker.io/yetifootprint/romulus:latest", sha256: "", notes: "on hub.docker.com/u/yetifootprint; no MCP caller entry yet"}
+  finemap:         {sif: finemap.sif,         docker: "yetifootprint/finemap:latest",        apptainer_url: "", docker_url: "docker.io/yetifootprint/finemap:latest", sha256: ""}

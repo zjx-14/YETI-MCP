@@ -1,0 +1,28 @@
+# Docker runtime fragment — merge into config/config.yaml (do not use as sole FOOTPRINT_MCP_CONFIG;
+# the default config carries references, benchmark_datasets, Zenodo URLs, etc.).
+#
+# Quick env overrides (no file edit):
+#   export FOOTPRINT_MCP_CONTAINER_RUNTIME=docker
+#   export FOOTPRINT_MCP_SCHEDULER=none
+#   export FOOTPRINT_MCP_MODE=local
+#
+# Images: only https://hub.docker.com/u/yetifootprint (see registry/images.yaml published_repositories).
+# Bootstrap: plan_docker_environment() → pull_container_images(confirm_pull=True).
+
+execution:
+  # local on the Docker host, or ssh to a machine with Docker + this repo.
+  mode: local
+  # Detached local jobs (docker run). Use slurm only if workers run docker run too.
+  scheduler: none
+  container_runtime: docker
+  # Unused for docker (images are docker refs, not files under containers_dir).
+  containers_dir: ""
+  sif_suffix: ""
+  sif_aliases: {}
+  docker_aliases: {}
+
+paths:
+  # Empty until the user names an absolute directory outside this checkout.
+  runs_root: ""
+  reference_cache_dir: "{runs_root}/resources"
+  drivers_dir: "{runs_root}/methods/drivers"
