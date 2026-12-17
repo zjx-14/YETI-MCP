@@ -39,18 +39,22 @@ def _pull_images(doc: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 def classify_pull(doc: dict[str, Any] | None) -> str:
-    """``wait`` while an install is alive, ``failed`` after a bad exit, else ``ready``."""
+    """``wait`` while an install is alive, ``failed`` after a bad exit, else ``ready``.
+
+    A setup record already marked failed does not hide a download that is
+    still running. Later steps wait for that download.
+    """
     doc = doc or {}
-    status = str(doc.get("status") or "")
-    if status in {"done", "failed"}:
-        return "idle"
     images = _pull_images(doc)
     if any(str(image.get("state") or "") == "installing" for image in images):
         return "wait"
-    if any(str(image.get("state") or "") == "failed" for image in images):
-        return "failed"
     if any(str(image.get("state") or "") == "stalled" for image in images):
         return "wait"
+    if any(str(image.get("state") or "") == "failed" for image in images):
+        return "failed"
+    status = str(doc.get("status") or "")
+    if status in {"done", "failed"}:
+        return "idle"
     return "ready"
 
 
@@ -76,15 +80,13 @@ def drive_confirmed_run(
     for _ in range(max_rounds):
         doc = read_progress() or {}
         status = str(doc.get("status") or "")
-        if status == "failed":
+        kind = classify_pull(doc)
+        if kind == "wait":
+            sleep()
+            continue
+        if kind == "failed":
             return {"ok": False, "error": _failure_message(doc)}
         if status != "done":
-            kind = classify_pull(doc)
-            if kind == "wait":
-                sleep()
-                continue
-            if kind == "failed":
-                return {"ok": False, "error": _failure_message(doc)}
             out = run_setup()
             if out.get("in_progress"):
                 sleep()

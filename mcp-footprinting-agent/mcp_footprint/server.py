@@ -12634,13 +12634,11 @@ def plan_setup_environment(probe_runtime: bool = True) -> dict[str, Any]:
                 "Do not ask for setup confirmation again."
             )
         else:
+            from .setup_progress import stopped_setup_note
+
             inv["next"] = (
-                f"Setup stopped at {live_doc.get('stopped_at')}: "
-                f"{live_doc.get('stopped_error') or 'a step failed'}. "
-                "Report that step, including the exit code and the pull log. "
-                "The pull process has exited. "
-                "run_setup_environment(confirm_setup=True) retries the failed images "
-                "and does not download images that are already installed."
+                f"{stopped_setup_note(live_doc)} "
+                "Report that step, including the exit code and the pull log when the pull itself failed."
             )
     from .estimate_table import attach_estimate_table
     from .step_eta import planned_setup_estimate
@@ -12704,13 +12702,9 @@ def setup_health() -> dict[str, Any]:
     elif status == "failed":
         progress = out.get("progress") or {}
         out["in_progress"] = False
-        out["note"] = (
-            f"Setup stopped at {progress.get('stopped_at')}: "
-            f"{progress.get('stopped_error') or 'a step failed'}. "
-            "The pull process has exited. "
-            "run_setup_environment(confirm_setup=True) retries the failed images "
-            "and installs any that have not started."
-        )
+        from .setup_progress import stopped_setup_note
+
+        out["note"] = stopped_setup_note(progress)
     elif out.get("planned_only"):
         out["note"] = (
             "Showing planned setup bars from setup_summary.json — "

@@ -209,7 +209,8 @@ def run_on(spec: ExecutorSpec, command: str, timeout: int = 30,
         )
     try:
         result = subprocess.run(
-            argv, input=input_text, capture_output=True, text=True, timeout=timeout,
+            argv, input=input_text, capture_output=True, text=True,
+            errors="replace", timeout=timeout,
         )
     except subprocess.TimeoutExpired:
         return Result(

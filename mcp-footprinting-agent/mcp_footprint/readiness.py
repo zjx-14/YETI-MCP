@@ -1134,12 +1134,22 @@ def downstream_stages_for_plan(plan: dict[str, Any] | None) -> list[str] | None:
     return chosen
 
 
+# The shared drivers tree is published as a versioned snapshot. Its absence
+# does not cancel an image download or the phases that follow that download.
+# The caller is still not submitted until the directory exists.
+_SETUP_DRIVER_LABELS = frozenset({
+    "env.drivers_dir",
+    "env.reference_cache_script",
+})
+
+
 def setup_gaps_follow_later_steps(report: dict[str, Any]) -> bool:
     """True when setup can continue because a later step fills each gap.
 
     Missing caller inputs, reference files, and container images are filled by
     pseudo-bulk, ``ensure_references``, and ``pull_container_images``. A missing
-    precursor and a path the host could not read are not.
+    shared drivers directory does not cancel that download. A missing precursor
+    and a path the host could not read do stop setup.
     """
     if report.get("ok"):
         return True
@@ -1156,7 +1166,8 @@ def setup_gaps_follow_later_steps(report: dict[str, Any]) -> bool:
         state = row.get("state")
         if state in {"inaccessible", "transport_error"}:
             return False
-        if state == "missing" and str(row.get("label") or "") not in later_paths:
+        label = str(row.get("label") or "")
+        if state == "missing" and label not in later_paths and label not in _SETUP_DRIVER_LABELS:
             return False
     for row in report.get("images") or []:
         if isinstance(row, dict) and row.get("state") == "transport_error":

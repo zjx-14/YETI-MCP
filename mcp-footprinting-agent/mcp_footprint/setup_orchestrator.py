@@ -211,6 +211,7 @@ def run_orchestrated_setup(
         for row in (writer.load().get("steps") or [])
         if isinstance(row, dict)
     }
+    # The next tool starts only after this tool is done or skipped.
     for tool in tools:
         if recorded.get(tool) in {"done", "skipped"}:
             results.append({

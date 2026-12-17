@@ -27,6 +27,7 @@ ORCHESTRATED_TOOLS: tuple[str, ...] = (
     "prepare_demo",
     "sync_drivers",
     "fetch_benchmark_data",
+    "pull_container_images",
     "check_run_readiness",
     "ensure_references",
     "ensure_hint_rgtdata",
@@ -43,7 +44,6 @@ ORCHESTRATED_TOOLS: tuple[str, ...] = (
     "plan_chip_union_staging",
     "stage_benchmark_chip_unions",
     "import_chip_union_beds",
-    "pull_container_images",
 )
 
 MANUAL_SETUP_TOOLS: frozenset[str] = frozenset({
@@ -206,12 +206,11 @@ class SetupProgressWriter:
             row for row in (previous.get("steps") or [])
             if isinstance(row, dict)
         ]
-        old_names = [str(row.get("tool") or "") for row in old_steps]
-        new_names = [str(row.get("tool") or "") for row in setup_steps]
         kept = {
             str(row.get("tool") or ""): row
             for row in old_steps
-        } if old_names == new_names else {}
+            if row.get("tool")
+        }
         steps_out: list[dict[str, Any]] = []
         for row in setup_steps:
             tool = str(row.get("tool") or "")
@@ -227,13 +226,25 @@ class SetupProgressWriter:
                 "message": str(old.get("message") or ""),
                 "detail": old.get("detail") if isinstance(old.get("detail"), dict) else {},
             })
-        overall = str(previous.get("status") or "pending") if kept else "pending"
-        if overall not in {"pending", "in_progress", "done", "failed"}:
+        statuses = [str(step.get("status") or "pending") for step in steps_out]
+        first_open = next(
+            (step for step in steps_out if step.get("status") not in {"done", "skipped"}),
+            None,
+        )
+        if not kept:
+            overall = "pending"
+        elif all(status in {"done", "skipped"} for status in statuses):
+            overall = "done"
+        elif first_open and first_open.get("status") == "failed":
+            overall = "failed"
+        elif any(status == "in_progress" for status in statuses) or previous.get("started_at"):
+            overall = "in_progress"
+        else:
             overall = "pending"
         doc = {
             "version": 1,
             "status": overall,
-            "finished_at": previous.get("finished_at") if kept else None,
+            "finished_at": previous.get("finished_at") if overall in {"done", "failed"} else None,
             "plan": {
                 k: plan.get(k)
                 for k in (
@@ -869,9 +880,6 @@ def _byte_label(size: int) -> str:
     return f"{size} B"
 
 
-_STALL_SECONDS = 600
-
-
 def _field_int(parts: list[str], index: int) -> int:
     if len(parts) <= index:
         return 0
@@ -1173,9 +1181,27 @@ def _attach_pull_logs(ex: Executor, containers: str, images: list[dict[str, Any]
             image["log_tail"] = tail
 
 
+def stopped_setup_note(progress: dict[str, Any]) -> str:
+    """Explain a stopped setup without treating every failure as a dead download."""
+    stopped = str(progress.get("stopped_at") or "a step")
+    error = str(progress.get("stopped_error") or "a step failed")
+    if stopped == "pull_container_images":
+        follow = (
+            "The pull process has exited. "
+            "run_setup_environment(confirm_setup=True) retries the failed images "
+            "and installs any that have not started."
+        )
+    else:
+        follow = (
+            "A download that is still running is not this failure. "
+            "Later steps wait until that download finishes and the expected file is on disk."
+        )
+    return f"Setup stopped at {stopped}: {error}. {follow}"
+
+
 def apply_live_pull_feedback(cfg: Config, ex: Executor, doc: dict[str, Any]) -> dict[str, Any]:
     """Move the current-step bar from the image install that is running now."""
-    if not doc or str(doc.get("status") or "") != "in_progress":
+    if not doc or str(doc.get("status") or "") not in {"in_progress", "failed"}:
         return doc
     from .workspace_layout import workspace_layout_for_cfg
 
@@ -1294,13 +1320,12 @@ def apply_live_pull_feedback(cfg: Config, ex: Executor, doc: dict[str, Any]) -> 
             image["state"] = "installed"
             image["elapsed_hours"] = _elapsed_hours(pid_m, sif_m)
         elif state == "installing":
-            quiet_since = log_m or pid_m
-            stalled = quiet_since > 0 and now - quiet_since > _STALL_SECONDS
-            image["state"] = "stalled" if stalled else "installing"
+            # The pull log stays quiet while apptainer writes the live output
+            # to a temporary file. A live process is still installing.
+            image["state"] = "installing"
             image["bytes"] = sif_bytes or cache_bytes
             image["elapsed_hours"] = _elapsed_hours(pid_m, now)
-            if image["state"] == "installing":
-                installing = key
+            installing = key
         elif rc and rc != "0":
             image["state"] = "failed"
             image["elapsed_hours"] = _elapsed_hours(pid_m, log_m or now)
@@ -1382,6 +1407,9 @@ def apply_live_pull_feedback(cfg: Config, ex: Executor, doc: dict[str, Any]) -> 
         doc["status"] = "failed"
         doc["stopped_at"] = "pull_container_images"
         doc["stopped_error"] = message
+    elif installing and str(doc.get("status") or "") == "failed":
+        if str(doc.get("stopped_at") or "") != "pull_container_images":
+            doc["status"] = "in_progress"
     return doc
 
 

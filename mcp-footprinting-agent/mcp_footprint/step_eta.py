@@ -1150,11 +1150,9 @@ def apply_launch(est: dict[str, Any], launch: dict[str, Any]) -> tuple[dict[str,
         chrom_keys = ["caller_hours", "motif_hours", "evaluate_hours"]
         if not out.get("mpbs_size_scaled"):
             chrom_keys.append("mpbs_hours")
-        # The fitted wall already prices this counted library. Multiplying by
-        # the chromosome's share of hg38 is what made a multi-hour estimate
-        # show up as under a minute. Historical walls still scale.
-        if out.get("engine_wall"):
-            chrom_keys = [key for key in chrom_keys if key not in {"caller_hours", "motif_hours"}]
+        # A fitted wall prices the counted library on the published curve.
+        # A named chromosome subset still multiplies that wall. Motif count
+        # is applied earlier by ``_apply_motif_panel``.
         for key in chrom_keys:
             if isinstance(out.get(key), (int, float)):
                 out[key] = float(out[key]) * frac
@@ -1164,13 +1162,7 @@ def apply_launch(est: dict[str, Any], launch: dict[str, Any]) -> tuple[dict[str,
             and not out.get("engine_wall")
         ):
             out["hours"] = float(out["hours"]) * frac
-        if out.get("engine_wall"):
-            notes.append(
-                f"chromosome range is about {frac * 100:.0f}% of the genome; "
-                "the fitted caller wall is not multiplied by that fraction"
-            )
-        else:
-            notes.append(f"chromosome range is about {frac * 100:.0f}% of the genome")
+        notes.append(f"chromosome range is about {frac * 100:.0f}% of the genome")
     sched = str(launch.get("scheduler") or "none").strip().lower()
     if sched in {"none", "local_debug", "local", "mcp", "direct"}:
         sched = "none"

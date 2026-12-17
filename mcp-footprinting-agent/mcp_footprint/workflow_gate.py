@@ -1003,6 +1003,7 @@ def _unit_loops(phases: list[str], units: list[str]) -> str:
     phase_list = " ".join(shlex.quote(name) for name in phases)
     unit_list = " ".join(shlex.quote(name) for name in units)
     return "\n".join([
+        "if [ \"$blocked\" -eq 0 ]; then",
         f"for unit in {unit_list}; do",
         f"  for phase in {phase_list}; do",
         "    decision=$(python3 \"$ROOT/_setup/workflow_gate.py\" gate --plan \"$ROOT/_setup/workflow_plan.json\" --journal \"$ROOT/_setup/workflow_journal.json\" --step \"$phase\" --unit \"$unit\") || decision=BLOCKED",
@@ -1015,7 +1016,7 @@ def _unit_loops(phases: list[str], units: list[str]) -> str:
         "          python3 \"$ROOT/_setup/workflow_gate.py\" complete --journal \"$ROOT/_setup/workflow_journal.json\" --step \"$phase\" --unit \"$unit\" --status BLOCKED --reason \"execution script was not staged\"",
         "          status blocked \"$phase\"",
         "          blocked=1",
-        "          continue",
+        "          break",
         "        fi",
         "        run_phase \"$phase\" \"$script\"",
         "        rc=$?",
@@ -1031,6 +1032,8 @@ def _unit_loops(phases: list[str], units: list[str]) -> str:
         "        else",
         "          python3 \"$ROOT/_setup/workflow_gate.py\" complete --journal \"$ROOT/_setup/workflow_journal.json\" --step \"$phase\" --unit \"$unit\" --status FAILED --reason \"slurm step failed\"",
         "          status failed \"$phase\"",
+        "          blocked=1",
+        "          break",
         "        fi",
         "        ;;",
         "      DONE|SKIPPED)",
@@ -1039,6 +1042,7 @@ def _unit_loops(phases: list[str], units: list[str]) -> str:
         "      BLOCKED|FAILED)",
         "        status blocked \"$phase\"",
         "        blocked=1",
+        "        break",
         "        ;;",
         "      UNKNOWN|WAITING)",
         "        status unknown \"$phase\"",
@@ -1048,11 +1052,13 @@ def _unit_loops(phases: list[str], units: list[str]) -> str:
         "      *)",
         "        status blocked \"$phase\"",
         "        blocked=1",
+        "        break",
         "        ;;",
         "    esac",
         "  done",
-        "  if [ \"$unknown\" -eq 1 ]; then break; fi",
+        "  if [ \"$unknown\" -eq 1 ] || [ \"$blocked\" -eq 1 ]; then break; fi",
         "done",
+        "fi",
     ])
 
 

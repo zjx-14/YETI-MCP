@@ -152,6 +152,68 @@ def _request_mem(mem_gb: Any) -> str | None:
 _SIGNED_PHASES = frozenset({"motif", "evaluate", "genetic"})
 
 
+def later_steps_may_start(*, previous_status: str) -> bool:
+    """The next step starts only after the previous step has finished.
+
+    Finished means done or skipped. A running, pending, or failed step has
+    not finished, so the next step does not start.
+    """
+    return str(previous_status or "") in {"done", "skipped"}
+
+
+def setup_wait_shell() -> str:
+    """Bash that waits while a work-directory fetch or an image pull is alive."""
+    return (
+        "download_alive() {\n"
+        "  local pidf pid\n"
+        "  if [ -f \"$ROOT/_setup/fetch.pid\" ]; then\n"
+        "    pid=$(cat \"$ROOT/_setup/fetch.pid\" 2>/dev/null || true)\n"
+        "    if [ -n \"$pid\" ] && kill -0 \"$pid\" 2>/dev/null; then\n"
+        "      return 0\n"
+        "    fi\n"
+        "  fi\n"
+        "  if [ -d \"$ROOT/_workspace/containers\" ]; then\n"
+        "    for pidf in \"$ROOT\"/_workspace/containers/*.sif.pull.pid; do\n"
+        "      [ -e \"$pidf\" ] || continue\n"
+        "      pid=$(cat \"$pidf\" 2>/dev/null || true)\n"
+        "      if [ -n \"$pid\" ] && kill -0 \"$pid\" 2>/dev/null; then\n"
+        "        return 0\n"
+        "      fi\n"
+        "    done\n"
+        "  fi\n"
+        "  return 1\n"
+        "}\n"
+        "wait_download() {\n"
+        "  while download_alive; do\n"
+        "    status running download\n"
+        "    sleep 30\n"
+        "  done\n"
+        "}\n"
+    )
+
+
+def setup_failure_shell() -> str:
+    """A failed setup step stops the job. A live download is still unfinished."""
+    return (
+        "      failed*)\n"
+        "        if download_alive; then\n"
+        "          saw_failed=\n"
+        "          status running download\n"
+        "          sleep 30\n"
+        "        elif [ \"$saw_failed\" = \"$line\" ]; then\n"
+        "          status failed setup\n"
+        "          echo \"setup step failed: ${line#failed }\"\n"
+        "          skip_open_stages \"skipped because setup failed\"\n"
+        "          exit 1\n"
+        "        else\n"
+        "          saw_failed=\"$line\"\n"
+        "          status running setup\n"
+        "          sleep 30\n"
+        "        fi\n"
+        "        ;;\n"
+    )
+
+
 def _step_estimates(plan: dict[str, Any]) -> dict[str, Any]:
     estimates = plan.get("step_estimates")
     return estimates if isinstance(estimates, dict) else {}
@@ -829,6 +891,7 @@ def render_progress_script(
         f"YETI_EXECUTION_ID={shlex.quote(current_execution_id() or '')}",
         f"YETI_EXECUTOR_ID={shlex.quote(executor_id)}",
         f"YETI_PLANNING_RUNTIME_ID={shlex.quote(str(planning.get('runtime_id') or ''))}",
+        f"YETI_DRIVERS={shlex.quote(str(getattr(cfg, 'drivers_dir', '') or ''))}",
     ])
     parts = [
         "#!/bin/bash",
@@ -883,11 +946,13 @@ def render_progress_script(
         "PY",
         "}",
         'export PATH="$HOME/.local/bin:$PATH"',
-        # Recorded setup steps stay in order. This job does not download a
-        # package or pull an image. Those run in the work directory. This job
-        # waits, then submits compute phases.
+        # Recorded setup steps stay in order. The next phase starts only
+        # after every setup step is done or skipped. A running download is
+        # not finished. A failed step stops this job.
+        setup_wait_shell().rstrip("\n"),
         "wait_setup() {",
         '  local doc="$SETUP"',
+        "  local saw_failed=",
         '  [ -f "$doc" ] || return 0',
         "  while true; do",
         "    local line",
@@ -912,13 +977,9 @@ def render_progress_script(
         ")",
         '    case "$line" in',
         "      done) return 0 ;;",
-        "      failed*)",
-        "        status failed setup",
-        '        echo "setup step failed: ${line#failed }"',
-        "        skip_open_stages \"skipped because setup failed\"",
-        "        exit 1",
-        "        ;;",
+        setup_failure_shell().rstrip("\n"),
         "      *)",
+        "        saw_failed=",
         "        status running setup",
         "        sleep 30",
         "        ;;",
@@ -944,6 +1005,7 @@ def render_progress_script(
         "os.replace(tmp, path)",
         "PY",
         "}",
+        "wait_download",
         "wait_setup",
         "wait_fetch() {",
         '  local pidfile="$ROOT/_setup/fetch.pid"',
@@ -1201,6 +1263,12 @@ def render_progress_script(
         "  local jid rc st\n"
         "  case \"$script\" in\n"
         "    *caller*.sbatch)\n"
+        "      if [ -n \"${YETI_DRIVERS:-}\" ] && [ ! -d \"$YETI_DRIVERS\" ]; then\n"
+        "        status failed \"$phase\"\n"
+        "        record_stage \"$phase\" failed \"shared drivers directory is missing\"\n"
+        "        echo \"shared drivers directory is missing: $YETI_DRIVERS\"\n"
+        "        return 1\n"
+        "      fi\n"
         "      if [ ! -f \"$ROOT/_setup/harmonize_cli.py\" ] || [ ! -f \"$ROOT/_setup/harmonize_request.json\" ]; then\n"
         "        status failed \"$phase\"\n"
         "        record_stage \"$phase\" failed \"chromosome format gate was not staged\"\n"

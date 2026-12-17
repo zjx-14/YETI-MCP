@@ -469,12 +469,20 @@ def _remote_size(executor: Any, path: str) -> int | None:
     return int(text) if text.isdigit() else None
 
 
-def _iter_remote_lines(executor: Any, path: str) -> Iterable[str]:
+def _remote_text_source(path: str) -> str:
+    """Stream path as text. A gzip payload is decompressed; sed never sees the compressed bytes."""
     quoted = _quote_remote(path)
+    if str(path).lower().endswith((".gz", ".bgz")):
+        return f"gzip -dc -- {quoted} 2>/dev/null"
+    return f"cat -- {quoted}"
+
+
+def _iter_remote_lines(executor: Any, path: str) -> Iterable[str]:
+    source = _remote_text_source(path)
     start = 1
     while True:
         end = start + _CHUNK - 1
-        result = _run_read(executor, f"sed -n '{start},{end}p' {quoted}")
+        result = _run_read(executor, f"{source} | sed -n '{start},{end}p'")
         if not getattr(result, "ok", False):
             detail = str(getattr(result, "stderr", "") or "remote stream failed")
             raise OSError(detail)
