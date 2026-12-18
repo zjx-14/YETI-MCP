@@ -18,7 +18,7 @@ import sys
 import threading
 import time
 from pathlib import Path
-from typing import Any
+from typing import Any, BinaryIO
 
 _REPO = Path(__file__).resolve().parents[2]
 _SHARED: "StdioHpcClient | None" = None
@@ -57,6 +57,30 @@ def _abs_registry_path(raw: str) -> str:
     if resolved.name == "executors.local.json" and (resolved == repo or repo in resolved.parents):
         return _host_executors_file()
     return str(resolved)
+
+
+def open_child_errlog() -> BinaryIO:
+    """Stderr for the nested HPC server. Never this process's stdout or stderr.
+
+    Cursor keeps the MCP connection on both of those descriptors. The nested
+    server copies its stderr onto fd 1 while it serves, so a child that
+    inherits this process's stderr writes onto that connection and the
+    session stops answering tool calls. The log stays under the host state
+    directory. If that file cannot be opened, the child writes to the null
+    device instead of the connection.
+    """
+    from .config import host_state_dir
+
+    try:
+        directory = host_state_dir("logs")
+        directory.mkdir(parents=True, exist_ok=True)
+        stream = open(directory / "hpc-stdio.log", "ab", buffering=0)
+    except OSError:
+        stream = open(os.devnull, "ab", buffering=0)
+    if stream.fileno() in {0, 1, 2}:
+        stream.close()
+        raise HpcUnavailable("nested HPC stderr landed on the MCP connection")
+    return stream
 
 
 def launch_parameters() -> tuple[str, list[str], dict[str, str], str]:
@@ -351,8 +375,9 @@ class StdioHpcClient:
         params = StdioServerParameters(
             command=self._command, args=self._args, env=self._env, cwd=self._cwd,
         )
+        errlog = open_child_errlog()
         try:
-            async with stdio_client(params) as (read, write):
+            async with stdio_client(params, errlog=errlog) as (read, write):
                 self._remember_child()
                 async with ClientSession(read, write) as session:
                     await asyncio.wait_for(session.initialize(), self._initialize_timeout)
@@ -363,6 +388,8 @@ class StdioHpcClient:
             self._error = str(exc)
             self._session = None
             self._ready.set()
+        finally:
+            errlog.close()
 
 
 def get_client() -> StdioHpcClient:
