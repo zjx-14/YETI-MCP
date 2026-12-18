@@ -42,7 +42,7 @@ cp config/cursor/mcp.example.json .cursor/mcp.json
 
 ### 怎么跟模型说
 
-在客户端里说明数据在哪里、作业在哪里跑、要哪一个 caller。阅读计划，在下载或提交之前表示同意。安装之后的对话在[快速开始](https://yeti-mcp.readthedocs.io/en/latest/zh/quickstart.html)。
+在客户端里说明数据在哪里、作业在哪里跑、要哪一个 caller。阅读计划，在下载或提交之前表示同意。同意之后，步骤按顺序进行：上一步结束才开始下一步，失败的步骤不会开始下一步。安装之后的对话在[快速开始](https://yeti-mcp.readthedocs.io/en/latest/zh/quickstart.html)。顺序在[分析](https://yeti-mcp.readthedocs.io/en/latest/zh/analysis.html)。
 
 ## 输出
 

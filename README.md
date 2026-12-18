@@ -44,7 +44,7 @@ Details of the identity check are in [Installation](https://yeti-mcp.readthedocs
 
 ### How to talk to the model
 
-In the client, say where the data are, where the job should run, and which caller you want. Read the plan and agree before any download or submission. The conversation after installation is in [Quick start](https://yeti-mcp.readthedocs.io/en/latest/quickstart.html).
+In the client, say where the data are, where the job should run, and which caller you want. Read the plan and agree before any download or submission. Agreed steps then run in order: the next step starts only after the previous one has finished, and a failed step does not start the next one. The conversation after installation is in [Quick start](https://yeti-mcp.readthedocs.io/en/latest/quickstart.html). The sequence is in [Analysis](https://yeti-mcp.readthedocs.io/en/latest/analysis.html).
 
 ## Outputs
 

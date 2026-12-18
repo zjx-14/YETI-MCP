@@ -28,7 +28,7 @@ Single-cell fragments are aggregated to a pseudo-bulk BAM before a bulk caller r
 
 ## After you confirm
 
-The confirmed plan is the only one that runs. The labels you see are the phases of that plan, with setup first.
+The confirmed plan is the only one that runs. The labels you see are the phases of that plan, with setup first. A fitted caller time uses the chromosome fraction of the genome you confirmed. A motif-informed caller also scales that time by this run's motif count against that cell line's benchmark panel.
 
 Typical order:
 
@@ -39,7 +39,9 @@ Typical order:
 5. Collect `footprints.bed`.
 6. Run motif annotation, evaluation, or genetic enrichment only if that stage was in the plan.
 
-On Slurm, one progress job can submit the later phases and wait for them. The chat can disconnect while that job continues. Ask for status with the job id the server returned.
+Steps run one at a time, in that order. The next step starts only after the previous one has finished. Finished means done or skipped. A download is still running until its process has exited and the expected file is on disk. A failed step does not start the next step.
+
+On Slurm, one progress job submits the later phases and waits for them. The chat can disconnect while that job continues. Ask for status with the job id the server returned.
 
 ## Example
 

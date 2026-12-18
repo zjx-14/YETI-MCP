@@ -32,4 +32,4 @@ A finished run can also include a notebook. An example is in the [run reports](r
 
 ## Failure
 
-A failed prepare or caller step leaves the error in the job log under the run directory. The server does not replace a failed BED with an empty success file. Ask for the job status with the id returned at submit time.
+A failed prepare or caller step leaves the error in the job log under the run directory and does not start the next step. The server does not replace a failed BED with an empty success file. Ask for the job status with the id returned at submit time.
