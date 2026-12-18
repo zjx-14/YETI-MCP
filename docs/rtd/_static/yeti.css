@@ -14,62 +14,73 @@
 .rst-content .yeti-msg.container {
   clear: both;
   box-sizing: border-box;
-  width: 88%;
-  max-width: 88%;
-  margin: 0.85rem 0;
-  padding: 0.75rem 1rem 0.35rem;
+  margin: 1rem 0;
+  padding: 0 0 0.35rem;
   border: 1px solid transparent;
-  border-radius: 12px;
-  overflow-x: auto;
+  border-radius: 10px;
+  overflow: hidden;
 }
 
 .rst-content .yeti-user.container {
+  width: 74%;
+  max-width: 74%;
   margin-right: auto;
   margin-left: 0;
   background: #e7f0fa;
-  border-color: #c5d8ef;
-  border-left: 4px solid #3b82c4;
+  border-color: #b9d0ea;
 }
 
 .rst-content .yeti-agent.container {
+  width: 92%;
+  max-width: 92%;
   margin-left: auto;
   margin-right: 0;
-  background: #e8f6ee;
-  border-color: #c6e6d2;
-  border-right: 4px solid #2f9e6b;
+  background: #e7f6ee;
+  border-color: #b7dfc8;
 }
 
 .rst-content .yeti-who {
-  margin: 0 0 0.45rem;
-  font-size: 0.82rem;
+  margin: 0 0 0.75rem;
+  padding: 0.55rem 1rem;
+  color: #fff;
+  font-size: 0.95rem;
   font-weight: 700;
   line-height: 1.3;
 }
 
 .rst-content .yeti-user .yeti-who {
-  color: #1d4f86;
+  background: #1d4f86;
+  text-align: left;
 }
 
 .rst-content .yeti-agent .yeti-who {
-  color: #1c6b45;
+  display: flex;
+  flex-direction: row-reverse;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 0.45rem;
+  background: #146c43;
+  text-align: right;
 }
 
 .rst-content .yeti-who::before {
   display: inline-block;
-  width: 0.55rem;
-  height: 0.55rem;
-  margin-right: 0.4rem;
+  width: 0.7rem;
+  height: 0.7rem;
+  margin-right: 0.45rem;
+  border: 2px solid #fff;
   border-radius: 50%;
   content: "";
-  vertical-align: 0.05em;
-}
-
-.rst-content .yeti-user .yeti-who::before {
-  background: #3b82c4;
+  vertical-align: -0.05em;
 }
 
 .rst-content .yeti-agent .yeti-who::before {
-  background: #2f9e6b;
+  margin: 0;
+}
+
+.rst-content .yeti-msg.container > :not(.yeti-who) {
+  margin-left: 1rem;
+  margin-right: 1rem;
 }
 
 @media screen and (max-width: 480px) {
