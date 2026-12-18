@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>批量 ATAC-seq，不使用模体</title>
+<style>
+body { font: 16px/1.55 -apple-system, "Helvetica Neue", sans-serif;
+        max-width: 980px; margin: 2rem auto; padding: 0 1.25rem; color: #2B2D42; }
+h1 { font-size: 1.7rem; color: #1D3557; }
+h2 { font-size: 1.2rem; margin-top: 2rem; color: #1D3557; border-bottom: 1px solid #DEE2E6; padding-bottom: 0.3rem; }
+img { max-width: 100%; height: auto; }
+figure { margin: 0.8rem 0 1.2rem; }
+</style>
+</head>
+<body>
+<h1>批量 ATAC-seq，不使用模体</h1>
+<p>GM12878，19 号染色体。调用工具 DNase2TF。图由 <code>footprints.bed</code> 和 <code>motif/tf_overlap_counts.tsv</code> 画出。</p>
+<h2>长度</h2>
+<p>每次调用的区间宽度。填充曲线是逐碱基计数经过 1 个碱基高斯平滑后的结果，黑线是中位数 15 个碱基。这份 BED 里的宽度都在 6 到 30 个碱基之间。</p>
+<figure><img src="footprint_length.png" alt="足迹长度分布"></figure>
+<h2>分数</h2>
+<p>BED 第 5 列是 <code>abs(DNase2TF p/score)</code>。分数越高，调用越强。44 个非有限分数没有画进图里。横轴止于 16。有 9 个有限分数高于 16，其中最大是 31.486019。</p>
+<figure><img src="footprint_score.png" alt="足迹分数分布"></figure>
+<h2>染色体</h2>
+<p>57,289 个区间都在 chr19 上。</p>
+<figure><img src="chromosome_counts.png" alt="各染色体上的足迹"></figure>
+<h2>注释到的模体</h2>
+<p>带有转录因子名称的足迹：CTCF 1,358，BCL11A 179，CEBPB 11。CEBPB 的这 11 个足迹对应 22 行重叠。</p>
+<figure><img src="motif_annotated.png" alt="按转录因子统计的已注释足迹"></figure>
+</body>
+</html>

@@ -95,35 +95,77 @@ def _locked_table(est: dict[str, Any], locked: list[Any]) -> dict[str, Any]:
 
 
 def build_step_schedule(step_estimates: dict[str, Any] | None) -> dict[str, Any]:
-    """Steps that will run, and the estimated time of each.
+    """Major steps that will run, and the steps under each.
 
-    The overall progress bar uses these hours as its weights.
+    Environment setup and preprocessing are two different major steps.
+    A step that is already finished or will be skipped is omitted.
+    ``rows`` stays one entry per step that will run. The overall progress
+    bar uses those hours as its weights. ``markdown_table`` is the major-step
+    table. ``detail_markdown_table`` is the steps under those majors.
     """
+    from .plan_majors import MAJOR_ORDER, major_id, major_label, omit_from_plan
+
     est = step_estimates or {}
     source = est.get("locked_steps")
     if not isinstance(source, list) or not source:
         source = est.get("steps") if isinstance(est.get("steps"), list) else []
     rows: list[dict[str, Any]] = []
-    lines = ["| Step | Estimated time |", "| --- | --- |"]
     for row in source:
-        if not isinstance(row, dict) or row.get("skipped") or row.get("needed") is False:
+        if not isinstance(row, dict) or omit_from_plan(row, drop_finished=False):
             continue
         name = str(row.get("name") or row.get("id") or row.get("tool") or "").strip()
         if not name:
             continue
         hours = row.get("estimated_hours", row.get("hours"))
-        label = _hours_label(hours if isinstance(hours, (int, float)) and not isinstance(hours, bool) else None)
-        if not label:
-            label = "no estimate"
+        hours_value = hours if isinstance(hours, (int, float)) and not isinstance(hours, bool) else None
+        mid = str(row.get("major") or major_id(row))
         rows.append({
             "id": row.get("id") or row.get("tool") or name,
             "name": name,
             "kind": row.get("kind"),
-            "hours": hours if isinstance(hours, (int, float)) and not isinstance(hours, bool) else None,
+            "major": mid,
+            "hours": hours_value,
             "counted": bool(row.get("counted")),
         })
-        lines.append(f"| {name} | {label} |")
-    return {"rows": rows, "markdown_table": "\n".join(lines) if rows else ""}
+    grouped: dict[str, list[dict[str, Any]]] = {}
+    seen: list[str] = []
+    for row in rows:
+        mid = str(row["major"])
+        if mid not in grouped:
+            grouped[mid] = []
+            seen.append(mid)
+        grouped[mid].append(row)
+    order = [mid for mid in MAJOR_ORDER if mid in grouped]
+    order.extend(mid for mid in seen if mid not in order)
+    major_rows: list[dict[str, Any]] = []
+    major_lines = ["| Major step | Estimated time |", "| --- | --- |"]
+    detail_lines = ["| Major step | Step | Estimated time |", "| --- | --- | --- |"]
+    for mid in order:
+        members = grouped[mid]
+        label = major_label(mid, str(members[0]["name"]) if len(members) == 1 else mid)
+        missing = any(member["hours"] is None for member in members)
+        if missing:
+            hours_value = None
+            time_label = "no estimate"
+        else:
+            hours_value = round(sum(float(member["hours"]) for member in members), 4)
+            time_label = _hours_label(hours_value) or "no estimate"
+        major_rows.append({
+            "id": mid,
+            "name": label,
+            "hours": hours_value,
+            "steps": [str(member["name"]) for member in members],
+        })
+        major_lines.append(f"| {label} | {time_label} |")
+        for member in members:
+            step_label = _hours_label(member["hours"]) if member["hours"] is not None else "no estimate"
+            detail_lines.append(f"| {label} | {member['name']} | {step_label} |")
+    return {
+        "rows": rows,
+        "major_rows": major_rows,
+        "markdown_table": "\n".join(major_lines) if major_rows else "",
+        "detail_markdown_table": "\n".join(detail_lines) if rows else "",
+    }
 
 
 def build_estimate_table(
@@ -246,8 +288,16 @@ def attach_estimate_table(payload: dict[str, Any], *, setup_probed: dict[str, An
     schedule_text = str(schedule.get("markdown_table") or "").strip()
     if str(plan.get("caller") or "").strip() and schedule_text:
         parts.append(
-            "Step schedule. These hours are the weights of the overall progress bar.\n"
+            "Major steps. Environment setup and preprocessing are separate. "
+            "These hours are the weights of the overall progress bar. "
+            "A major step with nothing left to run is omitted.\n"
             + schedule_text
+        )
+    detail_text = str(schedule.get("detail_markdown_table") or "").strip()
+    if str(plan.get("caller") or "").strip() and detail_text:
+        parts.append(
+            "Steps that will run. A finished or skipped step is not listed.\n"
+            + detail_text
         )
     if table.get("text"):
         parts.append(str(table["text"]))

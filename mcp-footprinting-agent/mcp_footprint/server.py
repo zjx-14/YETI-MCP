@@ -996,8 +996,23 @@ def plan_request(
     This is the entry for a demo and for every other request. A demo passes
     ``scenario`` and nothing else is required for the first call: the plan
     reads that scenario's published configuration and package status into
-    ``plan.demo``. Call the next tool named there, usually ``recommend_caller``,
-    then call ``plan_request`` again with the same scenario and the caller.
+    ``plan.demo``. ``strategy`` is motif-agnostic or motif-informed. It does
+    not choose the caller and does not measure image downloads. Call the next
+    tool named there, usually ``recommend_caller``, then call ``plan_request``
+    again with the same scenario and the caller the user named. That call
+    measures one short pull per image that caller will download and puts a
+    route, a speed, and a time on each image row. The probe tries ``docker.io``,
+    then each configured mirror. It waits at most eight seconds for the pull
+    to start and samples until about 1 MiB arrives or ten seconds pass, inside
+    the 25 second probe timeout, so this call returns. A sample under 1 MiB
+    still has a time: the speed from another image on that same route that
+    reached 1 MiB, or this image's own short sample. A pull that started but
+    transferred no bytes uses the planned transfer rate. An image has no
+    estimate only when every route failed to start, and the row names those
+    routes. Do not start ``apptainer pull`` and do not write a probe script.
+    The full image pull runs in ``run_setup_environment`` after ``confirm=True``.
+    Read ``footprint://guide/image-pull-timing`` before this call when that
+    index route matches.
     Do not call ``list_demo_packages`` before this. For a request that is not
     a demo, call this only after the user has answered input mode, where the data
     comes from, assay, genome, goal, and (for a new calling run) the caller.
@@ -1018,8 +1033,9 @@ def plan_request(
     omitted or false. Show ``what_this_run_is.markdown_table`` every time,
     demo or not, before the user decides. Its title is What this run
     is. Keep every row.     Then show ``downloads_and_prep.markdown_table``, the plan, the step
-    schedule, the estimate table, and the method and scope fields. A row
-    marked already present is skipped and is not a later run step. That showing
+    schedule, the estimate table, and the method and scope fields.
+    Environment setup and preprocessing are two different major steps. A step
+    that is already finished or will be skipped is not listed. That showing
     is a complete plan only when it also includes the Q question table and the
     E question table, demo or not. Table A is every Q1–Q21 parameter row,
     including a row that was not asked and the reason. Table B is every E row,
@@ -1903,7 +1919,9 @@ def _caller_decision(ranked: dict[str, Any]) -> dict[str, Any]:
             f"with caller {suggested}, the same scenario and strategy, confirm omitted "
             "or false, and the same context_handle. Show what_this_run_is.markdown_table "
             "every time before the user decides. Keep every row. Then show downloads_and_prep.markdown_table, the plan, the step schedule, "
-            "the estimate table, the method settings, and the scope fields. A download already on disk is marked skip and is not a run step. "
+            "the estimate table, the method settings, and the scope fields. "
+            "Environment setup and preprocessing are two different major steps. "
+            "List only steps that will run. A finished or skipped step is not listed. "
             "The plan is complete only with the Q question table (Table A, every Q1–Q21 parameter row) "
             "and the E question table (Table B, every E row or an empty table), demo or not. "
             "Then stop so the user can confirm execution or request a change. Do not pass "
@@ -13175,6 +13193,11 @@ def run_setup_environment(
     Requires ``confirm_setup`` after ``plan_setup_environment``. Also passes through
     ``confirm_pull`` / ``confirm_download`` for large container/reference downloads.
     A confirmed setup runs without a process-wide submit switch.
+
+    After the plan is confirmed, this call is the environment setup that
+    performs the full image pull through ``pull_container_images``. It does
+    not run the timing probe. Read ``footprint://guide/image-pull-timing``
+    before this call when that index route matches.
     """
     from .operation_auth import effect_refused
 
@@ -13481,6 +13504,12 @@ def pull_container_images(
     ``container.apptainer.pull``, with ``execution.docker_registry_mirror`` applied.
     Requires ``confirm_pull`` (docker) after ``plan_setup_environment`` / ``check_images``.
     ``confirm_pull`` false does not pull.
+
+    This is the full image download. It runs after the user has confirmed the
+    plan. The short timing pull inside ``plan_request`` does not leave a SIF
+    and is not this call. Do not call this to estimate download time. Read
+    ``footprint://guide/image-pull-timing`` before this call when that index
+    route matches.
     """
     if confirm_pull:
         from .operation_auth import effect_refused

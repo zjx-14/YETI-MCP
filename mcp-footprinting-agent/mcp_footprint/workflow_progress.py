@@ -205,7 +205,18 @@ def phase_label(pid: str, plan: dict[str, Any] | None = None) -> str:
 
 
 def confirmed_plan_order(plan: dict[str, Any] | None) -> str:
-    """User-facing order of the confirmed plan, with setup as the first phase."""
+    """User-facing order. Environment setup and preprocessing are separate."""
+    est = (plan or {}).get("step_estimates") if isinstance(plan, dict) else None
+    if isinstance(est, dict):
+        from .estimate_table import build_step_schedule
+
+        names = [
+            str(row.get("name") or "")
+            for row in (build_step_schedule(est).get("major_rows") or [])
+            if isinstance(row, dict) and row.get("name")
+        ]
+        if names:
+            return " → ".join(names)
     return " → ".join(phase_label(name, plan) for name in phases_in_scope(plan))
 
 
@@ -1143,7 +1154,7 @@ def build_workflow_bars(
             have_remain = True
         elif snap["state"] != "done":
             omitted.append(str(snap.get("label") or snap.get("id") or ""))
-    plan_order = " → ".join(phase_label(name, plan) for name in phases)
+    plan_order = confirmed_plan_order(plan)
     text = _plan_report(
         snapshots=snapshots,
         active=active,

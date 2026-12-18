@@ -153,6 +153,13 @@ Overall: `[████████████████████]` 100% w
 The 15 minutes are the estimates still attached to four setup rows the checkpoint marks pending: `run_setup_environment` (3 min), `prepare_run` (6 min), `run_downstream` (3 min), and `submit_job` (3 min). The setup record itself is done, and `build_peakseq_mapdir` is done. No new job was started.
 :::
 
+The HTML report for this run is below. Its panels are drawn from `footprints.bed` and `motif/tf_overlap_counts.tsv`.
+
+```{raw} html
+<p><a href="_static/report.html">Open the HTML report</a></p>
+<iframe src="_static/report.html" title="Bulk ATAC-seq, motif-agnostic" style="width:100%; height:48rem; border:1px solid #DEE2E6;"></iframe>
+```
+
 ## Run record
 
 | Record | Value |

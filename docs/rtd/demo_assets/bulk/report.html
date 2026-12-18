@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bulk ATAC-seq, motif-agnostic</title>
+<style>
+body { font: 16px/1.55 -apple-system, "Helvetica Neue", sans-serif;
+        max-width: 980px; margin: 2rem auto; padding: 0 1.25rem; color: #2B2D42; }
+h1 { font-size: 1.7rem; color: #1D3557; }
+h2 { font-size: 1.2rem; margin-top: 2rem; color: #1D3557; border-bottom: 1px solid #DEE2E6; padding-bottom: 0.3rem; }
+img { max-width: 100%; height: auto; }
+figure { margin: 0.8rem 0 1.2rem; }
+</style>
+</head>
+<body>
+<h1>Bulk ATAC-seq, motif-agnostic</h1>
+<p>GM12878, chr19. Caller DNase2TF. The panels are drawn from <code>footprints.bed</code> and <code>motif/tf_overlap_counts.tsv</code>.</p>
+<h2>Footprint length</h2>
+<p>Width of each called interval. The filled curve is the per-base count after a 1 bp Gaussian smooth, and the black line is the median, 15 bp. Every width in this BED is between 6 and 30 bp.</p>
+<figure><img src="footprint_length.png" alt="Footprint length distribution"></figure>
+<h2>Footprint score</h2>
+<p>BED column 5 is <code>abs(DNase2TF p/score)</code>. A higher score is a stronger call. Forty-four non-finite scores are omitted. The axis stops at 16. Nine finite scores sit above 16, and the largest is 31.486019.</p>
+<figure><img src="footprint_score.png" alt="Footprint score distribution"></figure>
+<h2>Chromosome</h2>
+<p>All 57,289 intervals are on chr19.</p>
+<figure><img src="chromosome_counts.png" alt="Footprints by chromosome"></figure>
+<h2>Annotated motifs</h2>
+<p>Footprints that received a TF name: CTCF 1,358, BCL11A 179, CEBPB 11. CEBPB has 22 overlap rows for those 11 footprints.</p>
+<figure><img src="motif_annotated.png" alt="Annotated footprints by TF"></figure>
+</body>
+</html>

@@ -360,8 +360,9 @@ def draft_question_table(
         "presentation": (
             "Naming a caller does not confirm the plan. The complete plan includes "
             "the unconfirmed plan, downloads_and_prep, the time reference, the Q question "
-            "table, and the E question table. A download already on disk is marked skip "
-            "and is not a run step. Show Table A (all Q1–Q21 rows; use not asked "
+            "table, and the E question table. Environment setup and preprocessing are "
+            "two different major steps. List only steps that will run. A finished or "
+            "skipped step is not listed. Show Table A (all Q1–Q21 rows; use not asked "
             "with reason where applicable) and Table B (every E row, or an empty table) "
             "on every run, demo or not, before the user decides. "
             "The user then confirms execution or requests a change. A change is not confirmation. "

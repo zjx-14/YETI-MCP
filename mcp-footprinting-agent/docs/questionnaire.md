@@ -615,7 +615,7 @@ These are not restated elsewhere:
 
 1. **Confirm before acting** — naming a caller does not confirm the run. First
    show **What this run is** (`what_this_run_is.markdown_table`) every time, demo or not, with every row kept. Then show the unconfirmed `plan_request` (method, parameters, path, `setup_steps`,
-   method settings, scope, `downloads_and_prep`, `step_schedule`, and `estimate_table`). A download or preparation already on disk is marked already present and is not a later run step. In that same turn, demo or not, the plan is complete only with **Table A**
+   method settings, scope, `downloads_and_prep`, `step_schedule`, and `estimate_table`). Environment installation and configuration and preprocessing are two different major steps. The step schedule lists only steps that will run. A step that is already finished or will be skipped is not listed. In that same turn, demo or not, the plan is complete only with **Table A**
    (the Q question table: `Q1`–`Q21` every parameter row) and **Table B**
    (the E question table: every E row, or an empty table). A demo with a
    published configuration fills those rows and does not omit either table.

@@ -2029,9 +2029,10 @@ def _images_to_probe(
 def apptainer_pull_probe_command(ref: str) -> str:
     """Start the same ``apptainer pull`` the download uses, sample its speed, then stop it.
 
-    After the layer fetch starts, the temp cache is sampled until about 1 MiB
-    has arrived or eight seconds pass. The temp image and cache are removed.
-    The plan does not keep the file.
+    Wait up to eight seconds for the layer fetch to start, then sample until
+    about 1 MiB has arrived or ten seconds pass. The whole script stays inside
+    the 25 second probe timeout so ``plan_request`` receives the byte line and
+    returns. The temp image and cache are removed. The plan does not keep the file.
     """
     quoted = shlex.quote(ref)
     return (
@@ -2042,7 +2043,7 @@ def apptainer_pull_probe_command(ref: str) -> str:
         "log=$(mktemp /tmp/yeti-pull-probe.XXXXXX); "
         f"setsid apptainer pull \"$dest\" {quoted} >\"$log\" 2>&1 & "
         "pid=$!; ok=0; "
-        "for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do "
+        "for _ in 1 2 3 4 5 6 7 8; do "
         "  if grep -q 'Fetching OCI image' \"$log\" || grep -q 'Starting build' \"$log\" "
         "     || grep -q 'Creating SIF' \"$log\" || grep -q 'Copying blob' \"$log\"; then ok=1; break; fi; "
         "  if ! kill -0 \"$pid\" 2>/dev/null; then "
@@ -2053,7 +2054,7 @@ def apptainer_pull_probe_command(ref: str) -> str:
         "start=0; end=0; bytes=0; "
         "if [ \"$ok\" = 1 ]; then "
         "  start=$(python3 -c 'import time; print(\"%.3f\" % time.time())'); "
-        "  for _ in 1 2 3 4 5 6 7 8; do "
+        "  for _ in 1 2 3 4 5 6 7 8 9 10; do "
         "    bytes=$(find \"$cache\" \"$dest\" -type f -printf '%s\\n' 2>/dev/null | awk '{s+=$1} END{print s+0}'); "
         "    if [ \"${bytes:-0}\" -ge 1000000 ]; then break; fi; "
         "    sleep 1; "
@@ -2081,13 +2082,28 @@ def parse_apptainer_pull_probe(text: str) -> dict[str, Any]:
         nbytes = float(measured.group(1))
         seconds = float(measured.group(2))
         raw_speed = float(measured.group(3))
-        if nbytes >= _PROBE_MIN_BYTES and seconds > 0 and raw_speed > 0:
+        if nbytes > 0 and seconds > 0 and raw_speed > 0:
             speed = raw_speed / 1_000_000
     if "probe_ok=1" in (text or ""):
-        out = {"ok": True, "connect": False, "note": "", "mb_per_s": speed}
+        # A pull that started is a sample. Under 1 MiB still has a speed;
+        # a later step may replace that speed with a same-route sample that
+        # reached 1 MiB. Zero bytes are not a speed.
+        below = (
+            speed is not None
+            and isinstance(nbytes, (int, float))
+            and float(nbytes) < _PROBE_MIN_BYTES
+        )
+        note = ""
+        if speed is None:
+            note = "the pull started but the sample had no bytes; time uses the planned transfer rate"
+        elif below:
+            note = "the pull started; the sample stayed under 1 MiB"
+        out = {"ok": True, "connect": False, "note": note, "mb_per_s": speed}
         if speed is not None:
             out["bytes"] = nbytes
             out["seconds"] = seconds
+            if below:
+                out["below_min_sample"] = True
         return out
     lowered = (text or "").lower()
     if "toomanyrequests" in lowered or "rate limit" in (text or "").lower():
@@ -2167,6 +2183,51 @@ def _probe_image_registries(
     }
 
 
+def _fill_short_image_samples(found: dict[str, dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    """Give every started image a speed.
+
+    A sample of at least 1 MiB keeps its own speed. A shorter sample on that
+    same route uses the 1 MiB speed when one exists. Otherwise it keeps its
+    own short-sample speed, so the row is not left blank.
+    """
+    qualified: dict[str, float] = {}
+    donors: dict[str, str] = {}
+    for key, row in found.items():
+        if not isinstance(row, dict) or not row.get("ok"):
+            continue
+        nbytes = row.get("bytes")
+        rate = row.get("mb_per_s")
+        if (
+            isinstance(nbytes, (int, float))
+            and float(nbytes) >= _PROBE_MIN_BYTES
+            and isinstance(rate, (int, float))
+            and float(rate) > 0
+        ):
+            label = str(row.get("mirror_host") or "docker.io")
+            if label not in qualified:
+                qualified[label] = float(rate)
+                donors[label] = str(key)
+    for key, row in found.items():
+        if not isinstance(row, dict) or not row.get("ok") or not row.get("below_min_sample"):
+            continue
+        label = str(row.get("mirror_host") or "docker.io")
+        borrowed = qualified.get(label)
+        if borrowed:
+            donor = donors[label]
+            row["mb_per_s"] = borrowed
+            row["speed_from"] = donor
+            extra = (
+                f"sample stayed under 1 MiB; this time uses the {label} speed "
+                f"measured for {donor}"
+            )
+        else:
+            extra = "sample stayed under 1 MiB; this time uses that image's own short sample"
+        note = str(row.get("note") or "").rstrip()
+        if extra not in note:
+            row["note"] = f"{note}; {extra}".strip("; ")
+    return found
+
+
 def _probe_missing_images(run, keys: list[str]) -> dict[str, dict[str, Any]]:
     """Probe every image that still needs a download, each for its own speed."""
     found: dict[str, dict[str, Any]] = {}
@@ -2177,7 +2238,7 @@ def _probe_missing_images(run, keys: list[str]) -> dict[str, dict[str, Any]]:
         if prefer is None and row.get("ok"):
             label = str(row.get("mirror_host") or "docker.io")
             prefer = (str(row.get("route") or ""), label)
-    return found
+    return _fill_short_image_samples(found)
 
 def _read_file_probe(text: str) -> dict[str, Any]:
     parsed = parse_probe_output(text)
@@ -2517,7 +2578,13 @@ def _image_lock() -> dict[str, Any]:
 
 
 def plan_image_keys(caller: str | None) -> list[str]:
-    """Lock names for the images this caller will pull, each image once."""
+    """Lock names for the images this caller will pull, each image once.
+
+    An empty caller is not the whole registry. Image timing starts after the
+    user names one method.
+    """
+    if not str(caller or "").strip():
+        return []
     from .config import load_config
     from .runs import plan_container_requirements
 

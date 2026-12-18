@@ -347,63 +347,69 @@ def _prep_tool_name(row: dict[str, Any]) -> str:
 
 
 def _already_present(row: dict[str, Any]) -> bool:
-    if row.get("skipped") or row.get("reused"):
-        return True
-    note = str(row.get("note") or "").lower()
-    return (
-        "already present" in note
-        or "already on the" in note
-        or "do not download" in note
-        or "nothing to download" in note
-    )
+    from .plan_majors import _already_present as present
+
+    return present(row)
 
 
 def _drop_present_downloads(
     forecast: dict[str, Any],
     setup: list[dict[str, Any]],
+    *,
+    workdir_confirmed: bool = False,
 ) -> dict[str, Any]:
-    """Mark downloads already on disk, and keep them out of the run steps."""
+    """Keep the plan list to steps that will run.
+
+    Environment setup and preprocessing stay two different majors. A step
+    that is already finished or will be skipped is left off both.
+    """
+    from .plan_majors import major_id, omit_from_plan
+
     locked = forecast.get("locked_steps")
-    rows = locked if isinstance(locked, list) else []
+    rows = [row for row in locked if isinstance(row, dict)] if isinstance(locked, list) else []
     items: list[dict[str, Any]] = []
-    by_tool: dict[str, list[dict[str, Any]]] = {}
+    tools_seen: set[str] = set()
+    runnable_tools: set[str] = set()
+    kept_locked: list[dict[str, Any]] = []
     for row in rows:
-        if not isinstance(row, dict):
-            continue
         tool = _prep_tool_name(row)
-        if tool not in _DOWNLOAD_PREP_TOOLS:
+        if tool:
+            tools_seen.add(tool)
+        if omit_from_plan(row, drop_finished=True):
             continue
-        present = _already_present(row)
-        item = {
-            "id": str(row.get("id") or tool),
-            "name": str(row.get("name") or tool),
-            "tool": tool,
-            "status": "already present, skip" if present else "needed",
-            "enters_run": not present,
-            "note": str(row.get("note") or ""),
-        }
-        items.append(item)
-        by_tool.setdefault(tool, []).append(item)
-    drop = {
-        tool
-        for tool, group in by_tool.items()
-        if group and all(not item["enters_run"] for item in group)
-    }
-    kept = [
-        step for step in setup
-        if str(step.get("tool") or "") not in drop
-    ]
+        if workdir_confirmed and tool == "plan_workdir":
+            continue
+        if tool:
+            runnable_tools.add(tool)
+        row = dict(row)
+        row["major"] = major_id(row)
+        kept_locked.append(row)
+        if tool in _DOWNLOAD_PREP_TOOLS:
+            items.append({
+                "id": str(row.get("id") or tool),
+                "name": str(row.get("name") or tool),
+                "tool": tool,
+                "major": row["major"],
+                "status": "needed",
+                "enters_run": True,
+                "note": str(row.get("note") or ""),
+            })
+    kept: list[dict[str, Any]] = []
+    for step in setup:
+        if not isinstance(step, dict):
+            continue
+        tool = str(step.get("tool") or "")
+        if workdir_confirmed and tool == "plan_workdir":
+            continue
+        if tool in tools_seen and tool not in runnable_tools:
+            continue
+        copied = dict(step)
+        copied["major"] = major_id({"tool": tool, "id": tool})
+        kept.append(copied)
     if not any(str(step.get("tool") or "") in _DOWNLOAD_PREP_TOOLS for step in kept):
         kept = [step for step in kept if step.get("tool") != "run_setup_environment"]
     forecast["resolved_setup_steps"] = kept
-    forecast["locked_steps"] = [
-        row for row in rows
-        if not (
-            isinstance(row, dict)
-            and _prep_tool_name(row) in _DOWNLOAD_PREP_TOOLS
-            and _already_present(row)
-        )
-    ]
+    forecast["locked_steps"] = kept_locked
     lines = [
         "| Item | Status | Run step |",
         "| --- | --- | --- |",
@@ -414,7 +420,7 @@ def _drop_present_downloads(
                 f"| {item['name']} | {item['status']} | {'yes' if item['enters_run'] else 'no'} |"
             )
     else:
-        lines.append("| (none) | no download or preparation is listed | no |")
+        lines.append("| (none) | nothing left to download or prepare | no |")
     needed = [item["name"] for item in items if item["enters_run"]]
     present = [item["name"] for item in items if not item["enters_run"]]
     forecast["downloads_and_prep"] = {
@@ -560,6 +566,7 @@ def _step_estimates(
         return _drop_present_downloads(
             _include_preparation_estimates(forecast, prepared),
             setup,
+            workdir_confirmed=bool(snap.get("workdir_confirmed") or plan.get("workdir_confirmed")),
         )
     except Exception as exc:
         return {
@@ -610,7 +617,7 @@ def resolve_setup_steps(
     Apptainer install is listed when a reconfigure or a probe says the binary
     is missing. A probe that finds the binary leaves that step off the plan.
     Until there is a judgment, the plan lists the probe and not the install.
-    A needed file that is already present stays on the list.
+    A file that is already present is left off the plan list later.
     """
     steps = _without_install(steps)
     if _container_runtime() != "apptainer":
@@ -812,7 +819,7 @@ def _setup_steps(
         steps.append({"tool": "prepare_run", "reason": prepare_reason})
 
     # A listed tool is one this request needs. A step judged unnecessary is
-    # omitted. A file already on disk is marked later and is not a run step.
+    # omitted. A file already on disk is left off the plan list.
     # A native-label call already required its motif database or FIMO intervals.
     # When this goal includes motif annotation, the later step only writes the
     # annotation table from labels that call produced.
@@ -1652,12 +1659,24 @@ def _include_preparation_estimates(
     prep_complete = bool(numeric) and len(numeric) == len(preparation["steps"])
     forecast = dict(forecast)
     forecast["steps"] = rows + list(forecast.get("steps") or [])
+    from .plan_majors import is_prep_stage
+
+    locked = [row for row in (forecast.get("locked_steps") or []) if isinstance(row, dict)]
+    have = {str(row.get("id") or "") for row in locked}
+    prep_locked = []
+    for row in rows:
+        sid = str(row.get("id") or "")
+        if is_prep_stage(sid) and sid not in have:
+            prep_locked.append(row)
+            have.add(sid)
+    if prep_locked:
+        forecast["locked_steps"] = prep_locked + locked
     forecast["preparation_hours"] = extra
     forecast["preparation_estimate_complete"] = prep_complete
     from .step_eta import _workflow_clock
 
     locked = [row for row in (forecast.get("locked_steps") or []) if isinstance(row, dict)]
-    combined = rows + locked
+    combined = rows + [row for row in locked if str(row.get("id") or "") not in {str(item.get("id") or "") for item in rows}]
     joint = forecast.get("gwas_joint_hours")
     joint_value = float(joint) if isinstance(joint, (int, float)) and float(joint) > 0 else None
     wall, step_sum = _workflow_clock(combined, joint_value)
@@ -2220,7 +2239,9 @@ def draft_request_plan(
         _record_demo_declaration(user_inputs, str(demo_view.get("scenario") or ""))
     stages = _stages(goal, input_mode, metrics_axis)
     recommendation: dict[str, Any] | None = None
-    if demo_view and strategy:
+    # strategy is the category. It does not name the method, and this call
+    # does not measure image downloads until the user has named a caller.
+    if demo_view and strategy and str(caller or "").strip():
         published = demo_view.get("recommend_caller") if isinstance(demo_view.get("recommend_caller"), dict) else {}
         compute = demo_view.get("compute") if isinstance(demo_view.get("compute"), dict) else {}
         paths = user_inputs.get("paths") if isinstance(user_inputs.get("paths"), dict) else {}
@@ -2424,8 +2445,12 @@ def draft_request_plan(
             "user_inputs": user_inputs,
             "next": (
                 (
-                    "The method is chosen. Show step_schedule.markdown_table: each step that will run "
-                    "and its estimated time. The overall progress bar uses those same hours as its weights. "
+                    "The method is chosen. Show step_schedule.markdown_table. "
+                    "Environment setup and preprocessing are two different major steps, "
+                    "then each later major step that will run, each with its estimated time. "
+                    "Show step_schedule.detail_markdown_table for the steps under those major steps. "
+                    "Do not list a step that is already finished or will be skipped. "
+                    "The overall progress bar uses those same hours as its weights. "
                     "Do not confirm until the user has seen that table. "
                 )
                 if plan.get("caller")
@@ -2529,7 +2554,7 @@ def _confirmed_run_next(plan: dict[str, Any]) -> str:
     return (
         f"The confirmed plan runs in this order: {order}. "
         "Pass this plan as request_plan on later tool calls when no context_handle saved it. "
-        "Environment setup and the downloads in setup_steps are the first segment, not the end of the run. "
+        "Environment setup and preprocessing are two different segments, and both come before calling. "
         "Once it starts, later phases continue in that order until the run errors or the report is written. "
         "Do not tell the user the run stops when installation finishes."
     )
@@ -2817,8 +2842,9 @@ def _front_continuation(payload: dict[str, Any]) -> dict[str, Any]:
                 "The title is What this run is. Keep every row. "
                 "Rewrite the row labels in the user's language. "
                 "Then show downloads_and_prep.markdown_table. "
-                "A row marked already present is skipped and is not a later run step. "
-                "setup_steps and the step schedule list only the downloads and preparation that are still needed. "
+                "Environment setup and preprocessing are two different major steps. "
+                "setup_steps, downloads_and_prep, and the step schedule list only steps that will run. "
+                "A step that is already finished or will be skipped is not listed. "
                 "The plan is complete only when that same turn also shows the Q question table "
                 "(Table A, every Q1–Q21 row) and the E question table (Table B, every E row or an empty table), "
                 "demo or not. Then stop. The user decides whether to confirm execution or to change the plan."

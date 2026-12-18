@@ -21,7 +21,7 @@ exclude_patterns = [
 
 language = "zh_CN"
 templates_path = ["../_templates"]
-html_static_path = ["../_static"]
+html_static_path = ["../_static", "demo_assets/bulk"]
 html_css_files = ["yeti.css"]
 html_show_sourcelink = False
 html_copy_source = False

@@ -153,6 +153,13 @@ check states
 这 15 分钟是检查点仍标成待处理的四行准备估计：`run_setup_environment`（3 分钟）、`prepare_run`（6 分钟）、`run_downstream`（3 分钟）、`submit_job`（3 分钟）。准备记录本身已完成，`build_peakseq_mapdir` 也已完成。没有新作业。
 :::
 
+这次运行的 HTML 报告在下面。图由 `footprints.bed` 和 `motif/tf_overlap_counts.tsv` 画出。
+
+```{raw} html
+<p><a href="_static/report.html">打开 HTML 报告</a></p>
+<iframe src="_static/report.html" title="批量 ATAC-seq，不使用模体" style="width:100%; height:48rem; border:1px solid #DEE2E6;"></iframe>
+```
+
 ## 运行记录
 
 | 记录 | 值 |

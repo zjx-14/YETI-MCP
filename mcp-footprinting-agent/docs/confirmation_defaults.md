@@ -96,6 +96,10 @@ Default HPC runtime. Skip this block when `container_runtime: docker`.
 
 `.sif` files under `containers_dir` are checked later by `check_images`. Installing Apptainer does not pull images.
 
+## Image download time and the full pull
+
+The note for this step is [`image_pull_timing.md`](image_pull_timing.md), served as `footprint://guide/image-pull-timing`. A session loads that guide when the user message matches the `image-pull-timing` index route. The same caveats are on `plan_request`, `pull_container_images`, and `run_setup_environment`, which are the texts read when those calls run.
+
 ## Cell-line TF panel + MA allowlist (K562 / GM12878)
 
 | Item | MCP |
@@ -313,7 +317,7 @@ Questions stay on until the user explicitly says they do not need that one. Pass
 
 - Before the complete plan is shown, do not ask the user to confirm any workflow run. The only earlier confirmation is permission to download missing demo inputs. That download does not confirm the plan.
 - One agreement on the complete plan covers creating directories, pulling images, installing the environment, downloading reference data and any other download, and submitting the job. Pass the matching confirm flags from that agreement. Do not ask those separately, and do not ask again.
-- Naming a caller does not confirm the run. Every plan, demo or not, starts with the What this run is table (`what_this_run_is.markdown_table`); keep every row. Then show `downloads_and_prep.markdown_table`, the unconfirmed plan, and the time reference. A row marked already present is skipped and is not a run step. In that same turn, demo or not, the plan is complete only with the Q question table (Table A, `Q1`–`Q21`) and the E question table (Table B, every E row or an empty table). Then stop so the user can confirm execution or request a change.
+- Naming a caller does not confirm the run. Every plan, demo or not, starts with the What this run is table (`what_this_run_is.markdown_table`); keep every row. Then show `downloads_and_prep.markdown_table`, the unconfirmed plan, and the time reference. Environment setup and preprocessing are two different major steps. List only steps that will run. A finished or skipped step is not listed. In that same turn, demo or not, the plan is complete only with the Q question table (Table A, `Q1`–`Q21`) and the E question table (Table B, every E row or an empty table). Then stop so the user can confirm execution or request a change.
 - Always show `plan_genome_scope` choices; confirm full or partial before `prepare_run`.
 - Show `plan_method_config` and wait for confirmation. Do not ask for each parameter. Ask again on the next run unless they waived `method_config`.
 - **Do not** ask MILLIPEDE for train/test when mode is unsupervised (catalog default).

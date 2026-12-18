@@ -24,6 +24,11 @@ ON_DEMAND: tuple[tuple[str, str, str], ...] = (
     ("readiness", "readiness.md", "A readiness check failed and the tool did not name the next step."),
     ("scprinter-cold-start", "scprinter_cold_start_orchestration.md", "scPrinter cache is empty or missing indexes."),
     ("runtime-identity", "runtime_identity.md", "The user asked which checkout or interpreter is running."),
+    (
+        "image-pull-timing",
+        "image_pull_timing.md",
+        "Choosing a caller, estimating image download time, or pulling container images.",
+    ),
 )
 
 HUMAN = {
