@@ -1,6 +1,17 @@
 # Demo
 
-This page is one finished bulk ATAC-seq demo, task `task-aded766f1a5e4bd1a4100fef37f1268a`. The requirement, the three replies, and the files are that task. `{IP}` is the SSH host, `{slurm partition}` is the Slurm partition, and `{your work directory}` is the absolute work directory on that host.
+The demo has six runs. Each one pairs a dataset with a method category. The datasets are bulk ATAC-seq, scATAC, and BMMC. The method categories are motif-agnostic and motif-informed. Running one of them downloads that data from [Zenodo](https://zenodo.org/records/24527093) and pulls the container image for the caller that runs.
+
+| Dataset | Method category |
+| --- | --- |
+| Bulk ATAC-seq, GM12878, chr19 | Motif-agnostic |
+| Bulk ATAC-seq, GM12878, chr19 | Motif-informed |
+| scATAC, GM12878, chr19 | Motif-agnostic |
+| scATAC, GM12878, chr19 | Motif-informed |
+| BMMC scATAC, chr19, cell types Ery, Mono, and HSC | Motif-agnostic |
+| BMMC scATAC, chr19, cell types Ery, Mono, and HSC | Motif-informed |
+
+The finished run below is the bulk ATAC-seq demo using motif-agnostic methods, task `task-aded766f1a5e4bd1a4100fef37f1268a`. `{IP}` is the SSH host, `{slurm partition}` is the Slurm partition, and `{your work directory}` is the absolute work directory on that host.
 
 | Record | Value |
 | --- | --- |
@@ -20,10 +31,6 @@ This page is one finished bulk ATAC-seq demo, task `task-aded766f1a5e4bd1a4100fe
 | PeakSeq reference job | Slurm `22293383`, name `fp_peakseq_mapdir`, `COMPLETED`, exit `0:0`, elapsed 27 s |
 
 The readable execution log is `task-aded766f1a5e4bd1a4100fef37f1268a.md`. The same calls are in the sibling `.detail.jsonl`, and the settings for each call are in `.config.jsonl`. The copy written before the work directory existed is under `~/.cache/yeti-mcp/<installation>/logs/`. The same Markdown is on the execution host at `{your work directory}/_workspace/logs/`. The log has 15 footprint-tool sections. It does not copy the sentences typed in the client. Those sentences are the user turns below.
-
-## Requirement
-
-The request that opened this task is the first user message under Interaction. The reply that follows states the library size, the +4/−5 shift, the motif list, and which files were already on the host.
 
 ## Interaction
 

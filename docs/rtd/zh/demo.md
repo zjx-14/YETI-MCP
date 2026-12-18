@@ -1,6 +1,17 @@
 # 示例
 
-本页是一次已经跑完的批量 ATAC-seq 示例，任务 `task-aded766f1a5e4bd1a4100fef37f1268a`。要求、三轮返回和文件都来自这次任务。`{IP}` 是 SSH 主机，`{Slurm 分区}` 是 Slurm 分区，`{你的工作目录}` 是该主机上的绝对工作目录。
+示例有六种运行。每一种把一份数据和一种方法类别配在一起。数据有批量 ATAC-seq、单细胞 ATAC 和 BMMC。方法类别有不使用模体和使用模体。运行其中一种时，数据从 [Zenodo](https://zenodo.org/records/24527093) 下载，并拉取这次调用工具要用的容器镜像。
+
+| 数据 | 方法类别 |
+| --- | --- |
+| 批量 ATAC-seq，GM12878，19 号染色体 | 不使用模体 |
+| 批量 ATAC-seq，GM12878，19 号染色体 | 使用模体 |
+| 单细胞 ATAC，GM12878，19 号染色体 | 不使用模体 |
+| 单细胞 ATAC，GM12878，19 号染色体 | 使用模体 |
+| BMMC 单细胞 ATAC，19 号染色体，细胞类型 Ery、Mono、HSC | 不使用模体 |
+| BMMC 单细胞 ATAC，19 号染色体，细胞类型 Ery、Mono、HSC | 使用模体 |
+
+下面这次已经跑完的运行，是批量 ATAC-seq、不使用模体的示例，任务 `task-aded766f1a5e4bd1a4100fef37f1268a`。`{IP}` 是 SSH 主机，`{Slurm 分区}` 是 Slurm 分区，`{你的工作目录}` 是该主机上的绝对工作目录。对话原文里的 `{slurm partition}` 和 `{your work directory}` 就是这两个占位。
 
 | 记录 | 值 |
 | --- | --- |
@@ -20,10 +31,6 @@
 | PeakSeq 参考作业 | Slurm `22293383`，名称 `fp_peakseq_mapdir`，`COMPLETED`，退出码 `0:0`，用时 27 秒 |
 
 可读执行日志是 `task-aded766f1a5e4bd1a4100fef37f1268a.md`。同一次调用的结构化记录在旁边的 `.detail.jsonl`，当时生效的设置在 `.config.jsonl`。工作目录确认之前的副本在 `~/.cache/yeti-mcp/<installation>/logs/`。同一份记录写在执行主机的 `{你的工作目录}/_workspace/logs/`。日志里有 15 节足迹工具调用。客户端里输入的句子不会抄进这份文件。那些句子是下面的用户轮次。
-
-## 要求
-
-打开这次任务的那句话在下面交互一节的第一个用户框里，原文是英文。其中 `{slurm partition}` 和 `{your work directory}` 就是下文的 `{Slurm 分区}` 和 `{你的工作目录}`。文库大小、+4/−5 位移、模体名单，以及当时已经在主机上的文件，都写在紧接着的那段返回里。
 
 ## 交互
 
