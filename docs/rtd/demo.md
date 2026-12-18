@@ -1,38 +1,38 @@
 # Demo
 
+## Dataset and method category
+
 The demo has six runs. Each one pairs a dataset with a method category. The datasets are bulk ATAC-seq, scATAC, and BMMC. The method categories are motif-agnostic and motif-informed. Running one of them downloads that data from [Zenodo](https://zenodo.org/records/24527093) and pulls the container image for the caller that runs.
 
-| Dataset | Method category |
-| --- | --- |
-| Bulk ATAC-seq, GM12878, chr19 | Motif-agnostic |
-| Bulk ATAC-seq, GM12878, chr19 | Motif-informed |
-| scATAC, GM12878, chr19 | Motif-agnostic |
-| scATAC, GM12878, chr19 | Motif-informed |
-| BMMC scATAC, chr19, cell types Ery, Mono, and HSC | Motif-agnostic |
-| BMMC scATAC, chr19, cell types Ery, Mono, and HSC | Motif-informed |
+### Bulk ATAC-seq, motif-agnostic
 
-The finished run below is the bulk ATAC-seq demo using motif-agnostic methods, task `task-aded766f1a5e4bd1a4100fef37f1268a`. `{IP}` is the SSH host, `{slurm partition}` is the Slurm partition, and `{your work directory}` is the absolute work directory on that host.
+GM12878, chr19.
 
-| Record | Value |
-| --- | --- |
-| Task | `task-aded766f1a5e4bd1a4100fef37f1268a` |
-| Context | `ctx-45b8bea30ece4477a41484708b6a6f0d` |
-| Assay | ATAC-seq |
-| Cell line | GM12878 |
-| Genome | hg38, fixed by the bulk demo, then restricted to `chr19:0-58617616` |
-| Caller family requested | Motif-agnostic, balanced ranking (`goal=footprint_motif`) |
-| Caller executed | DNase2TF |
-| Executor | SSH `{IP}`, Slurm partition `{slurm partition}`, Apptainer 1.4.5 |
-| Work directory | `{your work directory}` |
-| Run directory | `{your work directory}/runs/DNase2TF` |
-| Progress job | Slurm `22293391`, name `yeti-progress`, `COMPLETED`, exit `0:0`, elapsed 3 min 3 s |
-| Calling job | Slurm `22293392`, name `fp_dnase2tf`, `COMPLETED`, exit `0:0`, elapsed 1 min 34 s |
-| Motif job | Slurm `22293419`, name `fp_motif`, `COMPLETED`, exit `0:0`, elapsed 3 s |
-| PeakSeq reference job | Slurm `22293383`, name `fp_peakseq_mapdir`, `COMPLETED`, exit `0:0`, elapsed 27 s |
+### Bulk ATAC-seq, motif-informed
 
-The readable execution log is `task-aded766f1a5e4bd1a4100fef37f1268a.md`. The same calls are in the sibling `.detail.jsonl`, and the settings for each call are in `.config.jsonl`. The copy written before the work directory existed is under `~/.cache/yeti-mcp/<installation>/logs/`. The same Markdown is on the execution host at `{your work directory}/_workspace/logs/`. The log has 15 footprint-tool sections. It does not copy the sentences typed in the client. Those sentences are the user turns below.
+GM12878, chr19.
 
-## Interaction
+### scATAC, motif-agnostic
+
+GM12878, chr19.
+
+### scATAC, motif-informed
+
+GM12878, chr19.
+
+### BMMC scATAC, motif-agnostic
+
+chr19. Cell types Ery, Mono, and HSC.
+
+### BMMC scATAC, motif-informed
+
+chr19. Cell types Ery, Mono, and HSC.
+
+## Demo run
+
+The finished run below is the bulk ATAC-seq demo using motif-agnostic methods.
+
+`{IP}` is the SSH host, `{slurm partition}` is the Slurm partition, and `{your work directory}` is the absolute work directory on that host. `{task id}` is the task, and `{context id}` is the context. `{progress job}`, `{calling job}`, `{motif job}`, and `{peakseq job}` are the Slurm job ids. `{config file}` is the site file written for this run.
 
 The replies are what the model showed after it read the tool return.
 
@@ -135,11 +135,11 @@ yes
 :::{container} yeti-msg yeti-agent
 <p class="yeti-who">Agent · 2</p>
 
-Setup first stopped because the execution host cannot read the site file `mcp-footprinting-agent/config/site/workstation.example.yaml`. The error is `configuration fingerprint is empty`. The retry points `execution.config_file` at `{your work directory}/config/yeti-config-20261214T021130526441Z-d35fc18e.yaml` and continues.
+Setup first stopped because the execution host cannot read the site file `mcp-footprinting-agent/config/site/workstation.example.yaml`. The error is `configuration fingerprint is empty`. The retry points `execution.config_file` at `{your work directory}/config/{config file}` and continues.
 
-The plan is then confirmed and setup on `{IP}` has finished. Slurm job `22293391` on partition `{slurm partition}` carries the rest of the run: Setup → Calling → Motif annotation. A second setup job was not started.
+The plan is then confirmed and setup on `{IP}` has finished. Slurm job `{progress job}` on partition `{slurm partition}` carries the rest of the run: Setup → Calling → Motif annotation. A second setup job was not started.
 
-`{your work directory}` is confirmed, and the workspace directories are in place. Apptainer 1.4.5 is on the host. The DNase2TF and biotools images are already there. Hosted reference download was skipped because this chr19 demo has nothing further to fetch. PeakSeq reference build is Slurm job `22293383`.
+`{your work directory}` is confirmed, and the workspace directories are in place. Apptainer 1.4.5 is on the host. The DNase2TF and biotools images are already there. Hosted reference download was skipped because this chr19 demo has nothing further to fetch. PeakSeq reference build is Slurm job `{peakseq job}`.
 
 Overall: `[███████████████░░░░░]` 77.1% whole task, Setup → Calling → Motif annotation, about 28 min left. Current step: `[░░░░░░░░░░░░░░░░░░░░]` 0% Calling, about 4 min left.
 
@@ -155,7 +155,7 @@ check states
 :::{container} yeti-msg yeti-agent
 <p class="yeti-who">Agent · 3</p>
 
-Slurm job `22293391` on `{slurm partition}` has finished successfully. It is not still running. Calling and motif annotation are both marked done.
+Slurm job `{progress job}` on `{slurm partition}` has finished successfully. It is not still running. Calling and motif annotation are both marked done.
 
 Overall: `[████████████████████]` 100% whole task, Setup → Calling → Motif annotation, about 15 min left. Current step: `[████████████████████]` 100% Motif annotation, Slurm finished.
 
@@ -168,11 +168,32 @@ Overall: `[████████████████████]` 100% w
 The 15 minutes are the estimates still attached to four setup rows the checkpoint marks pending: `run_setup_environment` (3 min), `prepare_run` (6 min), `run_downstream` (3 min), and `submit_job` (3 min). The setup record itself is done, and `build_peakseq_mapdir` is done. No new job was started.
 :::
 
+## Run record
+
+| Record | Value |
+| --- | --- |
+| Task | `{task id}` |
+| Context | `{context id}` |
+| Assay | ATAC-seq |
+| Cell line | GM12878 |
+| Genome | hg38, fixed by the bulk demo, then restricted to `chr19:0-58617616` |
+| Caller family requested | Motif-agnostic, balanced ranking (`goal=footprint_motif`) |
+| Caller executed | DNase2TF |
+| Executor | SSH `{IP}`, Slurm partition `{slurm partition}`, Apptainer 1.4.5 |
+| Work directory | `{your work directory}` |
+| Run directory | `{your work directory}/runs/DNase2TF` |
+| Progress job | Slurm `{progress job}`, name `yeti-progress`, `COMPLETED`, exit `0:0`, elapsed 3 min 3 s |
+| Calling job | Slurm `{calling job}`, name `fp_dnase2tf`, `COMPLETED`, exit `0:0`, elapsed 1 min 34 s |
+| Motif job | Slurm `{motif job}`, name `fp_motif`, `COMPLETED`, exit `0:0`, elapsed 3 s |
+| PeakSeq reference job | Slurm `{peakseq job}`, name `fp_peakseq_mapdir`, `COMPLETED`, exit `0:0`, elapsed 27 s |
+
+The readable execution log is `{task id}.md`. The same calls are in the sibling `.detail.jsonl`, and the settings for each call are in `.config.jsonl`. The copy written before the work directory existed is under `~/.cache/yeti-mcp/<installation>/logs/`. The same Markdown is on the execution host at `{your work directory}/_workspace/logs/`. The log has 15 footprint-tool sections. It does not copy the sentences typed in the client. Those sentences are the user turns in Demo run.
+
 ## How the workflow ran
 
 These steps are the ones in the execution log or in a Slurm record.
 
-1. Open the task. `context_resolve` creates `task-aded766f1a5e4bd1a4100fef37f1268a`. The objective stored on the task is the bulk demo, motif-agnostic, on `{IP}`, partition `{slurm partition}`, work directory `{your work directory}`.
+1. Open the task. `context_resolve` creates `{task id}`. The objective stored on the task is the bulk demo, motif-agnostic, on `{IP}`, partition `{slurm partition}`, work directory `{your work directory}`.
 2. Plan without a caller. `plan_request(scenario=bulk)` reads the published bulk configuration. The next tool named there is `recommend_caller`.
 3. Rank motif-agnostic callers. `recommend_caller` uses assay ATAC-seq, goal balanced, CPU, `gpu_available` false, cell line GM12878, `n_reads` 2408718, `n_tfs` 3. `suggested_caller` is DNase2TF.
 4. Plan with that caller, still unconfirmed. A second `plan_request` sets caller DNase2TF and strategy `motif-agnostic`.
@@ -181,12 +202,12 @@ These steps are the ones in the execution log or in a Slurm record.
 7. Work directory. `plan_workdir` with `confirm_workdir=True` and `confirm_create_dirs=True` records `{your work directory}`. `directory_exists` is true. `workspace_init.created` is true.
 8. Environment inventory. `plan_setup_environment` probes Apptainer 1.4.5 on the execution host.
 9. Setup attempt that fails. Call 9 in the log, `run_setup_environment`, status failed, elapsed 3.2239 s. No scientific attempt is opened.
-10. Setup that finishes. Call 14, `run_setup_environment`, status ok, elapsed 95.7481 s. Inside that orchestration, `sync_drivers` and the second `check_run_readiness` succeed, `ensure_references` is skipped, and `build_peakseq_mapdir` submits `22293383`. The returned next step is Slurm `22293391`.
-11. Calling. `{your work directory}/runs/DNase2TF/slurm.22293392.out` ends with `[dnase2tf-merge] FDR=0.01 dnase2tf_footprints_fdr0.010000.bed -> .../footprints.bed (57289 rows)`. sacct elapsed is 1 min 34 s. `_setup/execution_record.json` records the caller stage done, estimated 0.0595 h, actual 0.033585 h by `serial_sum`, `slurm_state` `COMPLETED`. The sacct elapsed and the 0.033585 h field are different measurements. Both stay as recorded.
-12. Motif annotation. `motif/slurm.22293419.out` records 3 TFs, 57,289 MAIN_CHR rows from `footprints.bed`, 20,565 footprints written to `motif/footprints_scored.bed`, and 1,532 of those 20,565 annotated. sacct elapsed is 3 s.
+10. Setup that finishes. Call 14, `run_setup_environment`, status ok, elapsed 95.7481 s. Inside that orchestration, `sync_drivers` and the second `check_run_readiness` succeed, `ensure_references` is skipped, and `build_peakseq_mapdir` submits `{peakseq job}`. The returned next step is Slurm `{progress job}`.
+11. Calling. `{your work directory}/runs/DNase2TF/slurm.{calling job}.out` ends with `[dnase2tf-merge] FDR=0.01 dnase2tf_footprints_fdr0.010000.bed -> .../footprints.bed (57289 rows)`. sacct elapsed is 1 min 34 s. `_setup/execution_record.json` records the caller stage done, estimated 0.0595 h, actual 0.033585 h by `serial_sum`, `slurm_state` `COMPLETED`. The sacct elapsed and the 0.033585 h field are different measurements. Both stay as recorded.
+12. Motif annotation. `motif/slurm.{motif job}.out` records 3 TFs, 57,289 MAIN_CHR rows from `footprints.bed`, 20,565 footprints written to `motif/footprints_scored.bed`, and 1,532 of those 20,565 annotated. sacct elapsed is 3 s.
 13. Report files on disk. `runs/DNase2TF/RUN_REPORT.md`, `summary.html`, and `notebook/report.ipynb` (15 cells). The report's unit table still says status `staged`, job not recorded, and "No figures to show." The BED, `footprints.summary.json`, and the Slurm jobs are the execution evidence.
 
-Older Slurm logs remain in `runs/DNase2TF` and `runs/DNase2TF/motif`. Jobs `22293392` and `22293419` are this task.
+Older Slurm logs remain in `runs/DNase2TF` and `runs/DNase2TF/motif`. Jobs `{calling job}` and `{motif job}` are this task.
 
 ## Results
 

@@ -1,38 +1,38 @@
 # 示例
 
+## 数据和方法类别
+
 示例有六种运行。每一种把一份数据和一种方法类别配在一起。数据有批量 ATAC-seq、单细胞 ATAC 和 BMMC。方法类别有不使用模体和使用模体。运行其中一种时，数据从 [Zenodo](https://zenodo.org/records/24527093) 下载，并拉取这次调用工具要用的容器镜像。
 
-| 数据 | 方法类别 |
-| --- | --- |
-| 批量 ATAC-seq，GM12878，19 号染色体 | 不使用模体 |
-| 批量 ATAC-seq，GM12878，19 号染色体 | 使用模体 |
-| 单细胞 ATAC，GM12878，19 号染色体 | 不使用模体 |
-| 单细胞 ATAC，GM12878，19 号染色体 | 使用模体 |
-| BMMC 单细胞 ATAC，19 号染色体，细胞类型 Ery、Mono、HSC | 不使用模体 |
-| BMMC 单细胞 ATAC，19 号染色体，细胞类型 Ery、Mono、HSC | 使用模体 |
+### 批量 ATAC-seq，不使用模体
 
-下面这次已经跑完的运行，是批量 ATAC-seq、不使用模体的示例，任务 `task-aded766f1a5e4bd1a4100fef37f1268a`。`{IP}` 是 SSH 主机，`{Slurm 分区}` 是 Slurm 分区，`{你的工作目录}` 是该主机上的绝对工作目录。对话原文里的 `{slurm partition}` 和 `{your work directory}` 就是这两个占位。
+GM12878，19 号染色体。
 
-| 记录 | 值 |
-| --- | --- |
-| 任务 | `task-aded766f1a5e4bd1a4100fef37f1268a` |
-| 上下文 | `ctx-45b8bea30ece4477a41484708b6a6f0d` |
-| 实验类型 | ATAC-seq |
-| 细胞系 | GM12878 |
-| 基因组 | hg38，由批量示例固定，随后限制到 `chr19:0-58617616` |
-| 请求的调用工具类别 | 不使用模体，均衡排序（`goal=footprint_motif`） |
-| 实际执行的调用工具 | DNase2TF |
-| 执行器 | SSH `{IP}`，Slurm 分区 `{Slurm 分区}`，Apptainer 1.4.5 |
-| 工作目录 | `{你的工作目录}` |
-| 运行目录 | `{你的工作目录}/runs/DNase2TF` |
-| 进度作业 | Slurm `22293391`，名称 `yeti-progress`，`COMPLETED`，退出码 `0:0`，用时 3 分 3 秒 |
-| 调用作业 | Slurm `22293392`，名称 `fp_dnase2tf`，`COMPLETED`，退出码 `0:0`，用时 1 分 34 秒 |
-| 模体作业 | Slurm `22293419`，名称 `fp_motif`，`COMPLETED`，退出码 `0:0`，用时 3 秒 |
-| PeakSeq 参考作业 | Slurm `22293383`，名称 `fp_peakseq_mapdir`，`COMPLETED`，退出码 `0:0`，用时 27 秒 |
+### 批量 ATAC-seq，使用模体
 
-可读执行日志是 `task-aded766f1a5e4bd1a4100fef37f1268a.md`。同一次调用的结构化记录在旁边的 `.detail.jsonl`，当时生效的设置在 `.config.jsonl`。工作目录确认之前的副本在 `~/.cache/yeti-mcp/<installation>/logs/`。同一份记录写在执行主机的 `{你的工作目录}/_workspace/logs/`。日志里有 15 节足迹工具调用。客户端里输入的句子不会抄进这份文件。那些句子是下面的用户轮次。
+GM12878，19 号染色体。
 
-## 交互
+### 单细胞 ATAC，不使用模体
+
+GM12878，19 号染色体。
+
+### 单细胞 ATAC，使用模体
+
+GM12878，19 号染色体。
+
+### BMMC 单细胞 ATAC，不使用模体
+
+19 号染色体。细胞类型 Ery、Mono、HSC。
+
+### BMMC 单细胞 ATAC，使用模体
+
+19 号染色体。细胞类型 Ery、Mono、HSC。
+
+## 示例运行
+
+下面这次已经跑完的运行，是批量 ATAC-seq、不使用模体的示例。
+
+`{IP}` 是 SSH 主机，`{Slurm 分区}` 是 Slurm 分区，`{你的工作目录}` 是该主机上的绝对工作目录。对话原文里的 `{slurm partition}` 和 `{your work directory}` 就是这两个占位。`{任务编号}` 是任务，`{上下文}` 是上下文。`{进度作业}`、`{调用作业}`、`{模体作业}` 和 `{PeakSeq 作业}` 是 Slurm 作业号。`{配置文件}` 是这次运行写下的站点文件。
 
 返回是模型读完工具结果之后给你看的话。
 
@@ -135,11 +135,11 @@ yes
 :::{container} yeti-msg yeti-agent
 <p class="yeti-who">模型 · 2</p>
 
-环境准备先停住，因为执行主机读不到站点文件 `mcp-footprinting-agent/config/site/workstation.example.yaml`。错误是 `configuration fingerprint is empty`。重试把 `execution.config_file` 指到 `{你的工作目录}/config/yeti-config-20261214T021130526441Z-d35fc18e.yaml`，然后继续。
+环境准备先停住，因为执行主机读不到站点文件 `mcp-footprinting-agent/config/site/workstation.example.yaml`。错误是 `configuration fingerprint is empty`。重试把 `execution.config_file` 指到 `{你的工作目录}/config/{配置文件}`，然后继续。
 
-计划随后确认，`{IP}` 上的环境准备结束。分区 `{Slurm 分区}` 上的 Slurm 作业 `22293391` 接着跑剩下的阶段：准备 → 调用 → 模体注释。没有再启动第二次准备。
+计划随后确认，`{IP}` 上的环境准备结束。分区 `{Slurm 分区}` 上的 Slurm 作业 `{进度作业}` 接着跑剩下的阶段：准备 → 调用 → 模体注释。没有再启动第二次准备。
 
-`{你的工作目录}` 已确认，工作区目录已就位。主机上有 Apptainer 1.4.5。DNase2TF 和 biotools 镜像已经在那里。这次 19 号染色体示例没有更多要取的托管参考，所以跳过了参考下载。PeakSeq 参考构建是 Slurm 作业 `22293383`。
+`{你的工作目录}` 已确认，工作区目录已就位。主机上有 Apptainer 1.4.5。DNase2TF 和 biotools 镜像已经在那里。这次 19 号染色体示例没有更多要取的托管参考，所以跳过了参考下载。PeakSeq 参考构建是 Slurm 作业 `{PeakSeq 作业}`。
 
 总体：`[███████████████░░░░░]` 77.1%，整项任务，准备 → 调用 → 模体注释，大约还剩 28 分钟。当前步骤：`[░░░░░░░░░░░░░░░░░░░░]` 0% 调用，大约还剩 4 分钟。
 
@@ -155,7 +155,7 @@ check states
 :::{container} yeti-msg yeti-agent
 <p class="yeti-who">模型 · 3</p>
 
-分区 `{Slurm 分区}` 上的 Slurm 作业 `22293391` 已成功结束。它不再运行。调用和模体注释都标成完成。
+分区 `{Slurm 分区}` 上的 Slurm 作业 `{进度作业}` 已成功结束。它不再运行。调用和模体注释都标成完成。
 
 总体：`[████████████████████]` 100%，整项任务，准备 → 调用 → 模体注释，大约还剩 15 分钟。当前步骤：`[████████████████████]` 100% 模体注释，Slurm 已结束。
 
@@ -168,11 +168,32 @@ check states
 这 15 分钟是检查点仍标成待处理的四行准备估计：`run_setup_environment`（3 分钟）、`prepare_run`（6 分钟）、`run_downstream`（3 分钟）、`submit_job`（3 分钟）。准备记录本身已完成，`build_peakseq_mapdir` 也已完成。没有新作业。
 :::
 
+## 运行记录
+
+| 记录 | 值 |
+| --- | --- |
+| 任务 | `{任务编号}` |
+| 上下文 | `{上下文}` |
+| 实验类型 | ATAC-seq |
+| 细胞系 | GM12878 |
+| 基因组 | hg38，由批量示例固定，随后限制到 `chr19:0-58617616` |
+| 请求的调用工具类别 | 不使用模体，均衡排序（`goal=footprint_motif`） |
+| 实际执行的调用工具 | DNase2TF |
+| 执行器 | SSH `{IP}`，Slurm 分区 `{Slurm 分区}`，Apptainer 1.4.5 |
+| 工作目录 | `{你的工作目录}` |
+| 运行目录 | `{你的工作目录}/runs/DNase2TF` |
+| 进度作业 | Slurm `{进度作业}`，名称 `yeti-progress`，`COMPLETED`，退出码 `0:0`，用时 3 分 3 秒 |
+| 调用作业 | Slurm `{调用作业}`，名称 `fp_dnase2tf`，`COMPLETED`，退出码 `0:0`，用时 1 分 34 秒 |
+| 模体作业 | Slurm `{模体作业}`，名称 `fp_motif`，`COMPLETED`，退出码 `0:0`，用时 3 秒 |
+| PeakSeq 参考作业 | Slurm `{PeakSeq 作业}`，名称 `fp_peakseq_mapdir`，`COMPLETED`，退出码 `0:0`，用时 27 秒 |
+
+可读执行日志是 `{任务编号}.md`。同一次调用的结构化记录在旁边的 `.detail.jsonl`，当时生效的设置在 `.config.jsonl`。工作目录确认之前的副本在 `~/.cache/yeti-mcp/<installation>/logs/`。同一份记录写在执行主机的 `{你的工作目录}/_workspace/logs/`。日志里有 15 节足迹工具调用。客户端里输入的句子不会抄进这份文件。那些句子是上一节示例运行里的用户轮次。
+
 ## 流程如何跑完
 
 这些步骤来自执行日志或 Slurm 记录。
 
-1. 打开任务。`context_resolve` 创建 `task-aded766f1a5e4bd1a4100fef37f1268a`。任务上记下的目标是批量示例、不使用模体，主机 `{IP}`，分区 `{Slurm 分区}`，工作目录 `{你的工作目录}`。
+1. 打开任务。`context_resolve` 创建 `{任务编号}`。任务上记下的目标是批量示例、不使用模体，主机 `{IP}`，分区 `{Slurm 分区}`，工作目录 `{你的工作目录}`。
 2. 还没有调用工具时做计划。`plan_request(scenario=bulk)` 读取已发表的批量配置。下一步点名的工具是 `recommend_caller`。
 3. 给不使用模体的调用工具排序。`recommend_caller` 使用实验类型 ATAC-seq、目标均衡、CPU、`gpu_available` 为假、细胞系 GM12878、`n_reads` 2408718、`n_tfs` 3。`suggested_caller` 是 DNase2TF。
 4. 带上这个调用工具再做计划，仍未确认。第二次 `plan_request` 把调用工具设为 DNase2TF，策略参数设为 `motif-agnostic`。
@@ -181,12 +202,12 @@ check states
 7. 工作目录。`plan_workdir` 使用 `confirm_workdir=True` 和 `confirm_create_dirs=True`，记下 `{你的工作目录}`。`directory_exists` 为真。`workspace_init.created` 为真。
 8. 环境清单。`plan_setup_environment` 在执行主机上探测到 Apptainer 1.4.5。
 9. 失败的那次准备。日志第 9 次调用，`run_setup_environment`，状态 `failed`，用时 3.2239 秒。没有开启科学分析尝试。
-10. 完成的那次准备。第 14 次调用，`run_setup_environment`，状态 `ok`，用时 95.7481 秒。这次编排里 `sync_drivers` 和第二次 `check_run_readiness` 成功，`ensure_references` 被跳过，`build_peakseq_mapdir` 提交了 `22293383`。返回的下一步是 Slurm `22293391`。
-11. 调用。`{你的工作目录}/runs/DNase2TF/slurm.22293392.out` 以 `[dnase2tf-merge] FDR=0.01 dnase2tf_footprints_fdr0.010000.bed -> .../footprints.bed (57289 rows)` 结束。sacct 用时 1 分 34 秒。`_setup/execution_record.json` 记下调用阶段完成，估计 0.0595 小时，`serial_sum` 实际 0.033585 小时，`slurm_state` 为 `COMPLETED`。sacct 用时和 0.033585 小时是两种测量。两者都按记录保留。
-12. 模体注释。`motif/slurm.22293419.out` 记下 3 个转录因子、来自 `footprints.bed` 的 57,289 行 `MAIN_CHR` 记录、写入 `motif/footprints_scored.bed` 的 20,565 个足迹，以及其中 1,532 个已注释。sacct 用时 3 秒。
+10. 完成的那次准备。第 14 次调用，`run_setup_environment`，状态 `ok`，用时 95.7481 秒。这次编排里 `sync_drivers` 和第二次 `check_run_readiness` 成功，`ensure_references` 被跳过，`build_peakseq_mapdir` 提交了 `{PeakSeq 作业}`。返回的下一步是 Slurm `{进度作业}`。
+11. 调用。`{你的工作目录}/runs/DNase2TF/slurm.{调用作业}.out` 以 `[dnase2tf-merge] FDR=0.01 dnase2tf_footprints_fdr0.010000.bed -> .../footprints.bed (57289 rows)` 结束。sacct 用时 1 分 34 秒。`_setup/execution_record.json` 记下调用阶段完成，估计 0.0595 小时，`serial_sum` 实际 0.033585 小时，`slurm_state` 为 `COMPLETED`。sacct 用时和 0.033585 小时是两种测量。两者都按记录保留。
+12. 模体注释。`motif/slurm.{模体作业}.out` 记下 3 个转录因子、来自 `footprints.bed` 的 57,289 行 `MAIN_CHR` 记录、写入 `motif/footprints_scored.bed` 的 20,565 个足迹，以及其中 1,532 个已注释。sacct 用时 3 秒。
 13. 磁盘上的报告。`runs/DNase2TF/RUN_REPORT.md`、`summary.html` 和 `notebook/report.ipynb`（15 个单元格）。报告的单元表仍写着状态 `staged`、作业未记录，以及 “No figures to show.”。BED、`footprints.summary.json` 和 Slurm 作业是执行证据。
 
-`runs/DNase2TF` 和 `runs/DNase2TF/motif` 里还留着更早的 Slurm 日志。作业 `22293392` 和 `22293419` 属于这次任务。
+`runs/DNase2TF` 和 `runs/DNase2TF/motif` 里还留着更早的 Slurm 日志。作业 `{调用作业}` 和 `{模体作业}` 属于这次任务。
 
 ## 结果
 
