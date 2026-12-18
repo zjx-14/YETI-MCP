@@ -51,7 +51,7 @@ is still negative, is flipped once if it is ranked directly. Deviating from
 this rank would make this MCP's Wellington numbers incomparable to the rest of
 the benchmark — a worse failure than a conservative number. Treat the A/B above
 as an open question about the benchmark's definition, to be settled at full
-scale (203 TFs, genome-wide GT), not by flipping this function.
+scale (185 K562 TFs, genome-wide GT), not by flipping this function.
 
 HOW THE DIRECTION IS DECIDED
 ----------------------------

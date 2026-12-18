@@ -1,5 +1,5 @@
 # K562: tf_list.example ∩ K562_TF_chipseq.bed col4 (exact) ∩ per-TF FIMO MA subdirs.
-# Matches evaluate n_tf_detectable on K562 (203 TFs with default example list + FIMO root).
+# Matches evaluate n_tf_detectable on K562 (185 TFs with the Homo sapiens ChIP∩JASPAR list).
 # Names match FIMO root directory spelling exactly.
 # Regenerate: python3 scripts/build_chip_motif_lists.py --fimo-root …/jaspar2026_1e-4_new
 ATF2

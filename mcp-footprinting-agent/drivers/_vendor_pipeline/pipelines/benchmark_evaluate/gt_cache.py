@@ -214,7 +214,7 @@ def _meta_matches(
             if n_meta < 0 or n_meta == len(read_tf_lines(p)):
                 return True
 
-    # Legacy prebuilds: same chip/FIMO and TF count (K562=203 / GM12878=64).
+    # Legacy prebuilds: same chip/FIMO and the current per-cell TF count (K562=185 / GM12878=62).
     if not motif_ma_digest and n_meta == want_n and n_meta > 0:
         return True
     return meta.get("cache_key") == key and meta.get("tf_list_digest") == want
