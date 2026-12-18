@@ -23,15 +23,20 @@ The readable execution log is `task-aded766f1a5e4bd1a4100fef37f1268a.md`. The sa
 
 ## Requirement
 
-The request that opened this task is the first code block in Interaction. That reply states the library size, the +4/−5 shift, the motif list, and which files were already on the host.
+The request that opened this task is the first user message under Interaction. The reply that follows states the library size, the +4/−5 shift, the motif list, and which files were already on the host.
 
 ## Interaction
 
 The replies are what the model showed after it read the tool return.
 
-```
+:::{container} yeti-msg yeti-user
+<p class="yeti-who">User · 1</p>
+
 I want to use YETI-MCP to do footprinting. I want to run demo on {IP}, use bulk data and motif-agnostic method, run use {slurm partition} partition and work directory {your work directory}.
-```
+:::
+
+:::{container} yeti-msg yeti-agent
+<p class="yeti-who">Agent · 1</p>
 
 The bulk demo is planned on `{IP}` (Slurm, partition `{slurm partition}`, work directory `{your work directory}`). The balanced motif-agnostic ranking names DNase2TF. Nothing has been submitted.
 
@@ -112,10 +117,16 @@ Caller sub-steps share one fitted wall of 0.0595 h (about 4 min) and a fitted pe
 Overall: `[░░░░░░░░░░░░░░░░░░░░]` 0% whole task, Setup → Calling → Motif annotation, about 44 min left. Current step: `[░░░░░░░░░░░░░░░░░░░░]` 0% Setup, about 34 min left.
 
 The reply asks for one confirmation. That agreement records the work directory, creates the workspace, checks the cluster, and runs setup through the Slurm submit.
+:::
 
-```
+:::{container} yeti-msg yeti-user
+<p class="yeti-who">User · 2</p>
+
 yes
-```
+:::
+
+:::{container} yeti-msg yeti-agent
+<p class="yeti-who">Agent · 2</p>
 
 Setup first stopped because the execution host cannot read the site file `mcp-footprinting-agent/config/site/workstation.example.yaml`. The error is `configuration fingerprint is empty`. The retry points `execution.config_file` at `{your work directory}/config/yeti-config-20261214T021130526441Z-d35fc18e.yaml` and continues.
 
@@ -126,10 +137,16 @@ The plan is then confirmed and setup on `{IP}` has finished. Slurm job `22293391
 Overall: `[███████████████░░░░░]` 77.1% whole task, Setup → Calling → Motif annotation, about 28 min left. Current step: `[░░░░░░░░░░░░░░░░░░░░]` 0% Calling, about 4 min left.
 
 Motif annotation is still ahead, about 7 min. Queue time is excluded. The driver keeps going through the report unless that job fails.
+:::
 
-```
+:::{container} yeti-msg yeti-user
+<p class="yeti-who">User · 3</p>
+
 check states
-```
+:::
+
+:::{container} yeti-msg yeti-agent
+<p class="yeti-who">Agent · 3</p>
 
 Slurm job `22293391` on `{slurm partition}` has finished successfully. It is not still running. Calling and motif annotation are both marked done.
 
@@ -142,6 +159,7 @@ Overall: `[████████████████████]` 100% w
 | Motif annotation | done, Slurm finished |
 
 The 15 minutes are the estimates still attached to four setup rows the checkpoint marks pending: `run_setup_environment` (3 min), `prepare_run` (6 min), `run_downstream` (3 min), and `submit_job` (3 min). The setup record itself is done, and `build_peakseq_mapdir` is done. No new job was started.
+:::
 
 ## How the workflow ran
 

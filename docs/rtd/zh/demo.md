@@ -23,15 +23,20 @@
 
 ## 要求
 
-打开这次任务的那句话是交互里的第一个代码框，原文是英文。其中 `{slurm partition}` 和 `{your work directory}` 就是下文的 `{Slurm 分区}` 和 `{你的工作目录}`。文库大小、+4/−5 位移、模体名单，以及当时已经在主机上的文件，都写在紧接着的那段返回里。
+打开这次任务的那句话在下面交互一节的第一个用户框里，原文是英文。其中 `{slurm partition}` 和 `{your work directory}` 就是下文的 `{Slurm 分区}` 和 `{你的工作目录}`。文库大小、+4/−5 位移、模体名单，以及当时已经在主机上的文件，都写在紧接着的那段返回里。
 
 ## 交互
 
 返回是模型读完工具结果之后给你看的话。
 
-```
+:::{container} yeti-msg yeti-user
+<p class="yeti-who">用户 · 1</p>
+
 I want to use YETI-MCP to do footprinting. I want to run demo on {IP}, use bulk data and motif-agnostic method, run use {slurm partition} partition and work directory {your work directory}.
-```
+:::
+
+:::{container} yeti-msg yeti-agent
+<p class="yeti-who">模型 · 1</p>
 
 批量示例计划在 `{IP}` 上运行（Slurm，分区 `{Slurm 分区}`，工作目录 `{你的工作目录}`）。均衡、不使用模体的排序给出 DNase2TF。没有提交任何作业。
 
@@ -112,10 +117,16 @@ I want to use YETI-MCP to do footprinting. I want to run demo on {IP}, use bulk 
 总体：`[░░░░░░░░░░░░░░░░░░░░]` 0%，整项任务，准备 → 调用 → 模体注释，大约还剩 44 分钟。当前步骤：`[░░░░░░░░░░░░░░░░░░░░]` 0% 准备，大约还剩 34 分钟。
 
 这一轮要求确认一次。这次同意会记下工作目录、创建工作区、检查集群，并一直做到提交 Slurm。
+:::
 
-```
+:::{container} yeti-msg yeti-user
+<p class="yeti-who">用户 · 2</p>
+
 yes
-```
+:::
+
+:::{container} yeti-msg yeti-agent
+<p class="yeti-who">模型 · 2</p>
 
 环境准备先停住，因为执行主机读不到站点文件 `mcp-footprinting-agent/config/site/workstation.example.yaml`。错误是 `configuration fingerprint is empty`。重试把 `execution.config_file` 指到 `{你的工作目录}/config/yeti-config-20261214T021130526441Z-d35fc18e.yaml`，然后继续。
 
@@ -126,10 +137,16 @@ yes
 总体：`[███████████████░░░░░]` 77.1%，整项任务，准备 → 调用 → 模体注释，大约还剩 28 分钟。当前步骤：`[░░░░░░░░░░░░░░░░░░░░]` 0% 调用，大约还剩 4 分钟。
 
 模体注释还在后面，大约 7 分钟。不含排队时间。除非这个作业失败，驱动会一直做到报告。
+:::
 
-```
+:::{container} yeti-msg yeti-user
+<p class="yeti-who">用户 · 3</p>
+
 check states
-```
+:::
+
+:::{container} yeti-msg yeti-agent
+<p class="yeti-who">模型 · 3</p>
 
 分区 `{Slurm 分区}` 上的 Slurm 作业 `22293391` 已成功结束。它不再运行。调用和模体注释都标成完成。
 
@@ -142,6 +159,7 @@ check states
 | 模体注释 | 完成，Slurm 已结束 |
 
 这 15 分钟是检查点仍标成待处理的四行准备估计：`run_setup_environment`（3 分钟）、`prepare_run`（6 分钟）、`run_downstream`（3 分钟）、`submit_job`（3 分钟）。准备记录本身已完成，`build_peakseq_mapdir` 也已完成。没有新作业。
+:::
 
 ## 流程如何跑完
 
