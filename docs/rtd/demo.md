@@ -4,29 +4,14 @@
 
 The demo has six runs. Each one pairs a dataset with a method category. The datasets are bulk ATAC-seq, scATAC, and BMMC. The method categories are motif-agnostic and motif-informed. Running one of them downloads that data from [Zenodo](https://zenodo.org/records/24527093) and pulls the container image for the caller that runs.
 
-### Bulk ATAC-seq, motif-agnostic
-
-GM12878, chr19.
-
-### Bulk ATAC-seq, motif-informed
-
-GM12878, chr19.
-
-### scATAC, motif-agnostic
-
-GM12878, chr19.
-
-### scATAC, motif-informed
-
-GM12878, chr19.
-
-### BMMC scATAC, motif-agnostic
-
-chr19. Cell types Ery, Mono, and HSC.
-
-### BMMC scATAC, motif-informed
-
-chr19. Cell types Ery, Mono, and HSC.
+| Dataset | Method category |
+| --- | --- |
+| Bulk ATAC-seq, GM12878, chr19 | Motif-agnostic |
+| Bulk ATAC-seq, GM12878, chr19 | Motif-informed |
+| scATAC, GM12878, chr19 | Motif-agnostic |
+| scATAC, GM12878, chr19 | Motif-informed |
+| BMMC scATAC, chr19, cell types Ery, Mono, and HSC | Motif-agnostic |
+| BMMC scATAC, chr19, cell types Ery, Mono, and HSC | Motif-informed |
 
 ## Demo run
 
