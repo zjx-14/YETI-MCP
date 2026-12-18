@@ -12,11 +12,11 @@
 | `config/site/docker.example.yaml` | 本机 Docker |
 | `config/site/hpc.example.yaml` | SSH、Slurm 和 Apptainer |
 
-复制示例后再修改副本。主机名、账号路径和填好的工作目录不要提交到 git。
+复制示例后再修改副本。主机名、账号路径和填好的工作目录不要提交进版本库。
 
 本地模式如果写了 SSH 主机，会被拒绝。SSH 主机为空会被拒绝。Slurm 分区为空会被拒绝。加载文件时不会替你补上这些值。
 
-## HPC 服务
+## 集群服务
 
 本机执行：
 
@@ -27,8 +27,8 @@ HPC_TRANSPORT=local HPC_SCHEDULER=none
 集群还需要：
 
 ```bash
-HPC_SSH_HOST=<cluster-login>
-HPC_SLURM_PARTITION=<partition>
+HPC_SSH_HOST=<集群登录节点>
+HPC_SLURM_PARTITION=<分区>
 ```
 
 这两个变量都没有默认值。工作目录是你在对话里给出的绝对路径，不从示例文件里取。
@@ -47,7 +47,7 @@ HPC_SLURM_PARTITION=<partition>
 
 ## 镜像
 
-镜像名和标签在 `mcp-footprinting-agent/registry/`。拉取到的 Apptainer 镜像会在文件旁边记录 lock digest。拉取发生在有网络的机器上。不假定 Slurm 计算节点可以访问网络。
+镜像名和标签在 `mcp-footprinting-agent/registry/`。拉取到的 Apptainer 镜像会在文件旁边记录锁定摘要。拉取发生在有网络的机器上。不假定 Slurm 计算节点可以访问网络。
 
 ## 提交开关
 

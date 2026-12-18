@@ -4,7 +4,7 @@
 
 ## 你要做的事
 
-需要 Linux 或 macOS、`bash`、`curl`、`tar`，以及第一次安装时的网络。运行 caller 时需要 Docker 或 Apptainer。作业在集群上运行时需要 SSH 和 Slurm。
+需要 Linux 或 macOS、`bash`、`curl`、`tar`，以及第一次安装时的网络。运行调用工具时需要 Docker 或 Apptainer。作业在集群上运行时需要 SSH 和 Slurm。
 
 ```bash
 curl -fsSL -o yeti-mcp-source.tar.gz https://github.com/zjx-14/YETI-MCP/archive/refs/heads/main.tar.gz
@@ -14,7 +14,7 @@ scripts/setup_mcp_venv.sh
 scripts/run_yeti_mcp.sh --check
 ```
 
-检查结果打印在 stderr 上，内容包含 `identity=ok`。没有这一行就先停下来。这一行只有在进程、检出目录和解释器一致时才会写出。被拒绝的进程打印 `identity=rejected`，并且不会启动服务。
+检查结果打印在标准错误上，内容包含 `identity=ok`。没有这一行就先停下来。这一行只有在进程、检出目录和解释器一致时才会写出。被拒绝的进程打印 `identity=rejected`，并且不会启动服务。
 
 检查提示缺少解释器时，再运行一次 `scripts/setup_mcp_venv.sh`。匹配的环境会被继续使用。
 
@@ -25,7 +25,7 @@ scripts/run_yeti_mcp.sh --check
 | 客户端 | 你要设置的内容 |
 | --- | --- |
 | Cursor | 把 `config/cursor/mcp.example.json` 复制为 `.cursor/mcp.json`。打开这个根目录。`${workspaceFolder}` 就是该目录。 |
-| 其他 stdio 客户端 | 命令是示例文件里每个脚本的绝对路径。 |
+| 其他标准输入输出客户端 | 命令是示例文件里每个脚本的绝对路径。 |
 
 ```bash
 mkdir -p .cursor
@@ -36,6 +36,6 @@ cp config/cursor/mcp.example.json .cursor/mcp.json
 
 示例里的站点文件表示本机、Docker、没有队列。集群改用 {doc}`configuration` 里的文件，并设置 `HPC_SSH_HOST` 和 `HPC_SLURM_PARTITION`。
 
-这两个脚本通过 stdio 传输 MCP。它们不监听端口。
+这两个脚本通过标准输入输出传输 MCP。它们不监听端口。
 
 改完这个文件之后，从客户端的 MCP 控件重新加载服务。
