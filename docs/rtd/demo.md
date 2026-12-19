@@ -36,14 +36,14 @@ Motif-agnostic ranking for this GM12878 ATAC-seq library (2,408,718 reads, balan
 
 | Rank | Caller | Preference score | Frozen overall | Estimated wall | Estimated peak memory |
 | --- | --- | --- | --- | --- | --- |
-| 1 | DNase2TF | 0.7125 | 14.75 | 0.0595 h | 4.9333 GiB |
-| 2 | HINT | 0.6937 | 14.5 | 1.2865 h | 1.6886 GiB |
-| 3 | Neph | 0.5688 | 11.375 | 0.155 h | 10.246 GiB |
-| 4 | ChromBPNet | 0.5625 | 10.625 | 0.48 h | 17.44 GiB |
-| 5 | scPrinter | 0.5563 | 11.5 | 75.98 h | 15.76 GiB |
-| 6 | Wellington | 0.5344 | 11.438 | 12.9125 h | 3.798 GiB |
-| 7 | Footprint-tools | 0.4656 | 7.062 | 0.044 h | 1.1357 GiB |
-| 8 | ACCESS-ATAC | 0.4063 | 8.75 | 0.9786 h | 3.7495 GiB |
+| 1 | DNase2TF | 0.7125 | 14.5 | 0.0595 h | 4.9333 GiB |
+| 2 | HINT | 0.6937 | 14.375 | 1.2865 h | 1.6886 GiB |
+| 3 | ChromBPNet | 0.575 | 10.125 | 0.48 h | 17.44 GiB |
+| 4 | Neph | 0.5688 | 11.75 | 0.155 h | 10.246 GiB |
+| 5 | scPrinter | 0.5438 | 11.25 | 75.68 h | 31.19 GiB |
+| 6 | Wellington | 0.5344 | 11.5625 | 12.9125 h | 3.798 GiB |
+| 7 | Footprint-tools | 0.4656 | 7.3125 | 0.044 h | 1.1357 GiB |
+| 8 | ACCESS-ATAC | 0.4063 | 9.125 | 0.9786 h | 3.7495 GiB |
 
 What this run is:
 
