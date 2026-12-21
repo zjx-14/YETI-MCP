@@ -1,5 +1,7 @@
 # YETI-MCP
 
+YETI（Your Expert Transcription-factor footprinting Intelligence）
+
 [English](README.md)
 
 ## 简介
@@ -50,7 +52,7 @@ cp config/cursor/mcp.example.json .cursor/mcp.json
 
 ## 引用
 
-将本软件引用为 YETI-MCP，版本以 `RELEASE.json` 为准。
+将本软件引用为 YETI-MCP。YETI 的全称是 Your Expert Transcription-factor footprinting Intelligence。版本以 `RELEASE.json` 为准。
 
 ## 许可证
 

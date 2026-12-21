@@ -25,7 +25,7 @@ for arg in "$@"; do
     -h|--help)
       sed -n '1,4p' "$0"
       echo ""
-      sed -n '29,36p' "$ROOT/README.md"
+      sed -n '31,38p' "$ROOT/README.md"
       exit 0
       ;;
     -*)

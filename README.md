@@ -1,5 +1,7 @@
 # YETI-MCP
 
+YETI (Your Expert Transcription-factor footprinting Intelligence)
+
 [中文](README.zh.md)
 
 ## Introduction
@@ -52,7 +54,7 @@ Tables and plots are written in a folder next to the run. The main result is a B
 
 ## Citation
 
-Cite this software as YETI-MCP, using the version recorded in `RELEASE.json`.
+Cite this software as YETI-MCP. YETI stands for Your Expert Transcription-factor footprinting Intelligence. Use the version recorded in `RELEASE.json`.
 
 ## License
 

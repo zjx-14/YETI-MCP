@@ -1,5 +1,7 @@
 # 关于 YETI
 
+YETI 的全称是 Your Expert Transcription-factor footprinting Intelligence。
+
 转录因子足迹是一段较短的开放染色质区间，表示当时有蛋白质结合在那里。ATAC-seq、DNase-seq、单细胞 ATAC 和脱氨酶实验都可以带有这种信号。把信号变成区间的各个调用工具，在输入格式、分数含义和计算量上并不相同。
 
 YETI-MCP 把这个选择放进一次 MCP 对话。两个服务在连接时带上使用规则，Cursor 会把这些规则交给它已经加载的模型。模型名称和 API 密钥留在客户端里。
