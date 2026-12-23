@@ -1,7 +1,7 @@
 """Missing demo packages download before the plan is confirmed."""
 
 from mcp_footprint.context_manager import bind_call_context, default_manager, reset_call_context
-from mcp_footprint.request_plan import demo_switch_block
+from mcp_footprint.request_plan import demo_switch_block, reset_request_plan_for_tests
 from mcp_footprint.session_record import _execution_identity_refusal
 
 
@@ -45,6 +45,7 @@ def test_early_demo_download_does_not_need_a_frozen_plan(tmp_path, monkeypatch):
 
 
 def test_confirm_download_opens_the_demo_install_gate():
+    reset_request_plan_for_tests()
     assert demo_switch_block(scenario="bmmc", confirm_download=True) is None
     assert demo_switch_block(package="fimo_chr19", confirm_download=True) is None
     refused = demo_switch_block(scenario="bmmc", confirm_download=False)

@@ -1,9 +1,9 @@
 {
   "schema_version": 2,
   "manifest": {
-    "trained_at": "2026-12-23T08:43:08.597958+00:00",
+    "trained_at": "2026-12-23T09:03:23.944686+00:00",
     "training_tsv": "method_resource_table_main_all_units.tsv",
-    "n_models": 126,
+    "n_models": 130,
     "n_promoted": 0,
     "engine_mode_env": "FOOTPRINT_RESOURCE_ENGINE_MODE",
     "shadow_mode_default": "off",
@@ -15,7 +15,7 @@
       "benchmark_operational"
     ],
     "evidence_tier_env": "FOOTPRINT_RESOURCE_EVIDENCE_TIER",
-    "note": "Refit after ACCESS-ATAC deaminase sample names were rewritten to the original deaminase units."
+    "note": "Refit after ACCESS-ATAC deaminase sample names were rewritten to the original deaminase units. Added DNase2TF and MILLIPEDE scATAC wall-time and peak-memory models from the published resource table."
   },
   "models": {
     "ACCESS-ATAC|atac_bam_mapped_reads|wall_time": {
@@ -13649,6 +13649,468 @@
       "production_approved": false,
       "promoted": false,
       "prediction_fallback": "unavailable"
+    },
+    "DNase2TF|scatac_fragments_cells|wall_time": {
+      "caller": "DNase2TF",
+      "profile_id": "scatac_fragments_cells",
+      "resource_metric": "wall_time",
+      "tracks": {
+        "benchmark_only": {
+          "track": "benchmark_only",
+          "caller": "DNase2TF",
+          "assay": "scATAC",
+          "resource_metric": "wall_time",
+          "family": "loglog",
+          "params": {
+            "alpha": -2.9208991520282552,
+            "beta": 0.19673549526646256
+          },
+          "selected_candidate": "loglog",
+          "train_mae": 0.3089100040022358,
+          "train_mdape": 0.7016296454619757,
+          "train_rmse": 0.5004394335969229,
+          "validation": {
+            "loo_depth_unit": {
+              "mae": 0.3750579398447239,
+              "mdape": 0.8693428323508319,
+              "bias": -0.1475597041729198,
+              "median_bias": -0.1475597041729198,
+              "underestimate_rate": 0.42857142857142855,
+              "mean_underestimate_frac": 0.6382327186723344,
+              "n": 14
+            },
+            "loo_sample_directions": [
+              {
+                "train_sample": "GM12878_scATAC",
+                "test_samples": [
+                  "K562_scATAC_1"
+                ],
+                "mae": 0.6276202835282977,
+                "mdape": 0.8952761603196573,
+                "bias": -0.6276202835282977,
+                "underestimate_rate": 1.0,
+                "n": 7,
+                "family": "loglog"
+              },
+              {
+                "train_sample": "K562_scATAC_1",
+                "test_samples": [
+                  "GM12878_scATAC"
+                ],
+                "mae": 2.9059445078680564,
+                "mdape": 11.842266509123537,
+                "bias": 2.9059445078680564,
+                "underestimate_rate": 0.0,
+                "n": 7,
+                "family": "loglog"
+              }
+            ]
+          },
+          "legacy_baseline_mdape": 0.5384615384615385,
+          "residual_quantiles": {
+            "q10": -0.732330982204686,
+            "q50": 0.02906751184165063,
+            "q90": 0.25514298444110256,
+            "calibrated": true,
+            "n_residuals": 14,
+            "note": "CV residuals from leave-one-depth-unit-out"
+          },
+          "sample_diagnostics": {
+            "GM12878_scATAC": {
+              "n_observations": 7,
+              "n_depth_units": 5,
+              "linear": {
+                "a": 0.030626423690205073,
+                "b": 9.311404435564716e-06
+              },
+              "loglog": {
+                "alpha": -9.303607316896152,
+                "beta": 0.7898872752323081
+              }
+            },
+            "K562_scATAC_1": {
+              "n_observations": 7,
+              "n_depth_units": 5,
+              "linear": {
+                "a": 0.02890660592255101,
+                "b": 0.00015317241629500246
+              },
+              "loglog": {
+                "alpha": -7.995433992254759,
+                "beta": 0.9126415073381475
+              }
+            }
+          },
+          "sample_consistent": false,
+          "evidence_levels": [
+            "curve_fitted"
+          ],
+          "production_approved": false,
+          "promoted": false,
+          "applicability_status": "curve_fitted",
+          "scale_min": 631.05,
+          "scale_max": 67418.0,
+          "n_training_records": 14,
+          "n_independent_samples": 2,
+          "n_distinct_depth_units": 5,
+          "n_benchmark_observations": 14,
+          "n_operational_observations": 0,
+          "model_version": 6,
+          "phase": 6,
+          "trained_at": "2026-12-23T09:03:23.923746+00:00",
+          "training_source": "benchmark_execution_records"
+        },
+        "benchmark_operational": null
+      },
+      "production_approved": false,
+      "promoted": false
+    },
+    "DNase2TF|scatac_fragments_cells|peak_memory": {
+      "caller": "DNase2TF",
+      "profile_id": "scatac_fragments_cells",
+      "resource_metric": "peak_memory",
+      "tracks": {
+        "benchmark_only": {
+          "track": "benchmark_only",
+          "caller": "DNase2TF",
+          "assay": "scATAC",
+          "resource_metric": "peak_memory",
+          "family": "loglog",
+          "params": {
+            "alpha": 1.5386749562219006,
+            "beta": 0.0010089522809054437
+          },
+          "selected_candidate": "loglog",
+          "train_mae": 0.5558206097190913,
+          "train_mdape": 0.1131774198052944,
+          "train_rmse": 0.7565764761253486,
+          "validation": {
+            "loo_depth_unit": {
+              "mae": 0.6154077967477863,
+              "mdape": 0.13459570309313434,
+              "bias": 0.017887087571837768,
+              "median_bias": 0.017887087571837768,
+              "underestimate_rate": 0.14285714285714285,
+              "mean_underestimate_frac": 0.28032286413260576,
+              "n": 14
+            },
+            "loo_sample_directions": [
+              {
+                "train_sample": "GM12878_scATAC",
+                "test_samples": [
+                  "K562_scATAC_1"
+                ],
+                "mae": 0.9987026014001829,
+                "mdape": 0.18848682070689932,
+                "bias": -0.9919704993539523,
+                "underestimate_rate": 0.7142857142857143,
+                "n": 7,
+                "family": "loglog"
+              },
+              {
+                "train_sample": "K562_scATAC_1",
+                "test_samples": [
+                  "GM12878_scATAC"
+                ],
+                "mae": 1.5619090800826734,
+                "mdape": 0.30117003873507037,
+                "bias": 1.5619090800826734,
+                "underestimate_rate": 0.0,
+                "n": 7,
+                "family": "loglog"
+              }
+            ]
+          },
+          "legacy_baseline_mdape": 0.09970674486803528,
+          "residual_quantiles": {
+            "q10": -1.6304354805345946,
+            "q50": 0.10684896076750583,
+            "q90": 0.8096428660588719,
+            "calibrated": true,
+            "n_residuals": 14,
+            "note": "CV residuals from leave-one-depth-unit-out"
+          },
+          "sample_diagnostics": {
+            "GM12878_scATAC": {
+              "n_observations": 7,
+              "n_depth_units": 5,
+              "linear": {
+                "a": 4.3435558086560375,
+                "b": 2.8189142081723074e-06
+              },
+              "loglog": {
+                "alpha": 1.088986393321292,
+                "beta": 0.0404364215680048
+              }
+            },
+            "K562_scATAC_1": {
+              "n_observations": 7,
+              "n_depth_units": 5,
+              "linear": {
+                "a": 4.378464692482916,
+                "b": 0.0001666781274799802
+              },
+              "loglog": {
+                "alpha": 0.8161233496888088,
+                "beta": 0.09997358915602586
+              }
+            }
+          },
+          "sample_consistent": false,
+          "evidence_levels": [
+            "curve_fitted"
+          ],
+          "production_approved": false,
+          "promoted": false,
+          "applicability_status": "curve_fitted",
+          "scale_min": 631.05,
+          "scale_max": 67418.0,
+          "n_training_records": 14,
+          "n_independent_samples": 2,
+          "n_distinct_depth_units": 5,
+          "n_benchmark_observations": 14,
+          "n_operational_observations": 0,
+          "model_version": 6,
+          "phase": 6,
+          "trained_at": "2026-12-23T09:03:23.929752+00:00",
+          "training_source": "benchmark_execution_records"
+        },
+        "benchmark_operational": null
+      },
+      "production_approved": false,
+      "promoted": false
+    },
+    "MILLIPEDE|scatac_fragments_cells|wall_time": {
+      "caller": "MILLIPEDE",
+      "profile_id": "scatac_fragments_cells",
+      "resource_metric": "wall_time",
+      "tracks": {
+        "benchmark_only": {
+          "track": "benchmark_only",
+          "caller": "MILLIPEDE",
+          "assay": "scATAC",
+          "resource_metric": "wall_time",
+          "family": "loglog",
+          "params": {
+            "alpha": 2.5189703281016733,
+            "beta": -0.42635850183227436
+          },
+          "selected_candidate": "loglog",
+          "train_mae": 0.29568513040028177,
+          "train_mdape": 0.606731159460123,
+          "train_rmse": 0.40780301320992923,
+          "validation": {
+            "loo_depth_unit": {
+              "mae": 0.4027673327863047,
+              "mdape": 0.7330556866773568,
+              "bias": -0.08611114879393436,
+              "median_bias": -0.08611114879393436,
+              "underestimate_rate": 0.42857142857142855,
+              "mean_underestimate_frac": 0.651896691715018,
+              "n": 14
+            },
+            "loo_sample_directions": [
+              {
+                "train_sample": "GM12878_scATAC",
+                "test_samples": [
+                  "K562_scATAC_1"
+                ],
+                "mae": 0.7553564368917283,
+                "mdape": 0.9019342218136385,
+                "bias": -0.7553564368917283,
+                "underestimate_rate": 1.0,
+                "n": 7,
+                "family": "loglog"
+              },
+              {
+                "train_sample": "K562_scATAC_1",
+                "test_samples": [
+                  "GM12878_scATAC"
+                ],
+                "mae": 1.0880423624069455,
+                "mdape": 10.56010898003407,
+                "bias": 1.0880423624069455,
+                "underestimate_rate": 0.0,
+                "n": 7,
+                "family": "loglog"
+              }
+            ]
+          },
+          "legacy_baseline_mdape": 2.6363636363636367,
+          "residual_quantiles": {
+            "q10": -0.8462132067389923,
+            "q50": 0.019471114744023216,
+            "q90": 0.4911559342394291,
+            "calibrated": true,
+            "n_residuals": 14,
+            "note": "CV residuals from leave-one-depth-unit-out"
+          },
+          "sample_diagnostics": {
+            "GM12878_scATAC": {
+              "n_observations": 7,
+              "n_depth_units": 5,
+              "linear": {
+                "a": 0.0909248291571754,
+                "b": 7.634348140195757e-07
+              },
+              "loglog": {
+                "alpha": -4.412168125965456,
+                "beta": 0.22334071772275402
+              }
+            },
+            "K562_scATAC_1": {
+              "n_observations": 7,
+              "n_depth_units": 5,
+              "linear": {
+                "a": 0.6900865603644646,
+                "b": 3.213539858994096e-05
+              },
+              "loglog": {
+                "alpha": -2.129257751708271,
+                "beta": 0.236424972092753
+              }
+            }
+          },
+          "sample_consistent": false,
+          "evidence_levels": [
+            "curve_fitted",
+            "internally_validated"
+          ],
+          "production_approved": false,
+          "promoted": false,
+          "applicability_status": "curve_fitted",
+          "scale_min": 631.05,
+          "scale_max": 67418.0,
+          "n_training_records": 14,
+          "n_independent_samples": 2,
+          "n_distinct_depth_units": 5,
+          "n_benchmark_observations": 14,
+          "n_operational_observations": 0,
+          "model_version": 6,
+          "phase": 6,
+          "trained_at": "2026-12-23T09:03:23.936822+00:00",
+          "training_source": "benchmark_execution_records"
+        },
+        "benchmark_operational": null
+      },
+      "production_approved": false,
+      "promoted": false
+    },
+    "MILLIPEDE|scatac_fragments_cells|peak_memory": {
+      "caller": "MILLIPEDE",
+      "profile_id": "scatac_fragments_cells",
+      "resource_metric": "peak_memory",
+      "tracks": {
+        "benchmark_only": {
+          "track": "benchmark_only",
+          "caller": "MILLIPEDE",
+          "assay": "scATAC",
+          "resource_metric": "peak_memory",
+          "family": "loglog",
+          "params": {
+            "alpha": 3.505012004947136,
+            "beta": -0.22028731113892647
+          },
+          "selected_candidate": "loglog",
+          "train_mae": 2.5464540858979774,
+          "train_mdape": 0.44407887165616594,
+          "train_rmse": 3.315280216119087,
+          "validation": {
+            "loo_depth_unit": {
+              "mae": 3.3403410962526885,
+              "mdape": 0.5667659734453333,
+              "bias": -0.4378917069692784,
+              "median_bias": -0.4378917069692784,
+              "underestimate_rate": 0.42857142857142855,
+              "mean_underestimate_frac": 0.46440542378201255,
+              "n": 14
+            },
+            "loo_sample_directions": [
+              {
+                "train_sample": "GM12878_scATAC",
+                "test_samples": [
+                  "K562_scATAC_1"
+                ],
+                "mae": 6.314917181741329,
+                "mdape": 0.7262242825223092,
+                "bias": -6.314917181741329,
+                "underestimate_rate": 1.0,
+                "n": 7,
+                "family": "loglog"
+              },
+              {
+                "train_sample": "K562_scATAC_1",
+                "test_samples": [
+                  "GM12878_scATAC"
+                ],
+                "mae": 11.297597941293175,
+                "mdape": 4.102738221663463,
+                "bias": 11.297597941293175,
+                "underestimate_rate": 0.0,
+                "n": 7,
+                "family": "loglog"
+              }
+            ]
+          },
+          "legacy_baseline_mdape": 0.5859213250517599,
+          "residual_quantiles": {
+            "q10": -5.694996838620104,
+            "q50": 0.44924789850403,
+            "q90": 4.613945380549486,
+            "calibrated": true,
+            "n_residuals": 14,
+            "note": "CV residuals from leave-one-depth-unit-out"
+          },
+          "sample_diagnostics": {
+            "GM12878_scATAC": {
+              "n_observations": 7,
+              "n_depth_units": 5,
+              "linear": {
+                "a": 2.522913439635535,
+                "b": 6.9628160787379535e-06
+              },
+              "loglog": {
+                "alpha": 0.3526454254936128,
+                "beta": 0.06545282476366662
+              }
+            },
+            "K562_scATAC_1": {
+              "n_observations": 7,
+              "n_depth_units": 5,
+              "linear": {
+                "a": 6.4885193621867865,
+                "b": 0.0005156869656621401
+              },
+              "loglog": {
+                "alpha": -0.11564744363301127,
+                "beta": 0.2814366887572449
+              }
+            }
+          },
+          "sample_consistent": false,
+          "evidence_levels": [
+            "curve_fitted",
+            "internally_validated"
+          ],
+          "production_approved": false,
+          "promoted": false,
+          "applicability_status": "curve_fitted",
+          "scale_min": 631.05,
+          "scale_max": 67418.0,
+          "n_training_records": 14,
+          "n_independent_samples": 2,
+          "n_distinct_depth_units": 5,
+          "n_benchmark_observations": 14,
+          "n_operational_observations": 0,
+          "model_version": 6,
+          "phase": 6,
+          "trained_at": "2026-12-23T09:03:23.944661+00:00",
+          "training_source": "benchmark_execution_records"
+        },
+        "benchmark_operational": null
+      },
+      "production_approved": false,
+      "promoted": false
     }
   }
 }

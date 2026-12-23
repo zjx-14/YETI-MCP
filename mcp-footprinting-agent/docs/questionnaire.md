@@ -530,10 +530,12 @@ for a pseudo-cutsite BAM. A cut-site count is not converted into those reads.
 
 ChromBPNet and scPrinter are in the fitted caller sets for the assays they
 support. ChromBPNet is fitted on DNase-seq, ATAC-seq, and scATAC. scPrinter
-is fitted on those three assays and on deaminase. ACCESS-ATAC deaminase uses
-the original deaminase BAM and `deaminase_access_atac_reads`, not the
-pseudo-cutsite profile. A missing fitted model uses the pooled resource
-table. It is not treated as an empty time or memory cell.
+is fitted on those three assays and on deaminase. DNase2TF and MILLIPEDE are
+fitted on scATAC as well as on DNase-seq, ATAC-seq, and deaminase.
+ACCESS-ATAC deaminase uses the original deaminase BAM and
+`deaminase_access_atac_reads`, not the pseudo-cutsite profile. A missing
+fitted model uses the pooled resource table. It is not treated as an empty
+time or memory cell.
 
 The counts stay 8 and 7 unless the user asks to add a method to comparison and
 recommendation. That request is `include_custom=True` on `recommend_caller`.

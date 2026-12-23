@@ -12,6 +12,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import sys
 import threading
 from datetime import datetime, timezone
 from pathlib import Path
@@ -26,9 +27,6 @@ SCHEMA_VERSION = 1
 _HANDLE_RE_TEXT = r"ctx-[0-9a-f]{32}"
 _TASK_RE_TEXT = r"task-[0-9a-f]{32}"
 _RUN_RE_TEXT = r"run-[0-9a-f]{32}"
-_PROCESS_LOCKS: dict[str, threading.Lock] = {}
-_PROCESS_GUARD = threading.Lock()
-_LOCK_DEPTH = threading.local()
 
 
 class _NestedLock:
@@ -39,12 +37,27 @@ class _NestedLock:
         self.key = key
 
 
-def _lock_counts() -> dict[str, int]:
-    found = getattr(_LOCK_DEPTH, "counts", None)
-    if found is None:
-        found = {}
-        _LOCK_DEPTH.counts = found
-    return found
+def _shared_lock_state() -> dict[str, Any]:
+    """Process-wide lock table. A module reload must not open a second flock.
+
+    Darwin ``flock`` waits when the same process locks the same file through a
+    second descriptor. The table lives on ``sys`` so a reimported copy of this
+    module still sees the lock the previous copy holds.
+    """
+    state = getattr(sys, "_yeti_scope_lock_state", None)
+    if state is None:
+        state = {
+            "guard": threading.Lock(),
+            "locks": {},
+            "counts": {},
+            "owners": {},
+        }
+        sys._yeti_scope_lock_state = state  # type: ignore[attr-defined]
+    return state
+
+
+def _lock_key(path: Path) -> str:
+    return str(path.expanduser().resolve())
 
 
 class StoreError(Exception):
@@ -174,19 +187,18 @@ class ScopeStore:
     def lock(self):
         """Serialize writers in this process and across processes.
 
-        ``flock`` does not block a second descriptor in the same process on
-        macOS, so threads also take a process-local lock. The same thread can
-        lock again without opening a second descriptor, because a second
-        ``flock`` on Linux can wait forever for the descriptor this thread
-        already holds. The lock is not distributed across machines.
+        The same thread can lock again without opening a second descriptor.
+        A second ``flock`` on that file waits forever on Darwin and on Linux.
+        The lock is not distributed across machines.
         """
-        key = str(self.directory)
-        counts = _lock_counts()
-        if counts.get(key, 0) > 0:
-            counts[key] += 1
-            return _NestedLock(key)
-        with _PROCESS_GUARD:
-            process_lock = _PROCESS_LOCKS.setdefault(key, threading.Lock())
+        key = _lock_key(self._lock_path)
+        state = _shared_lock_state()
+        ident = threading.get_ident()
+        with state["guard"]:
+            if state["counts"].get(key, 0) > 0 and state["owners"].get(key) == ident:
+                state["counts"][key] += 1
+                return _NestedLock(key)
+            process_lock = state["locks"].setdefault(key, threading.Lock())
         process_lock.acquire()
         handle = None
         try:
@@ -199,7 +211,9 @@ class ScopeStore:
                 handle.close()
             process_lock.release()
             raise
-        counts[key] = 1
+        with state["guard"]:
+            state["counts"][key] = 1
+            state["owners"][key] = ident
         handle._yeti_process_lock = process_lock  # type: ignore[attr-defined]
         handle._yeti_lock_key = key  # type: ignore[attr-defined]
         return handle
@@ -208,9 +222,11 @@ class ScopeStore:
     def unlock(handle) -> None:
         if handle is None:
             return
-        if isinstance(handle, _NestedLock):
-            counts = _lock_counts()
-            counts[handle.key] = max(0, counts.get(handle.key, 1) - 1)
+        state = _shared_lock_state()
+        if getattr(handle, "nested", False) and getattr(handle, "key", None):
+            with state["guard"]:
+                key = handle.key
+                state["counts"][key] = max(0, state["counts"].get(key, 1) - 1)
             return
         key = getattr(handle, "_yeti_lock_key", None)
         process_lock = getattr(handle, "_yeti_process_lock", None)
@@ -221,7 +237,9 @@ class ScopeStore:
                 pass
         handle.close()
         if key is not None:
-            _lock_counts()[key] = 0
+            with state["guard"]:
+                state["counts"][key] = 0
+                state["owners"].pop(key, None)
         if process_lock is not None:
             process_lock.release()
 

@@ -24,6 +24,50 @@ def test_chrombpnet_and_scprinter_are_fitted_callers():
     assert resolve_profile("deaminase", caller="scPrinter").profile_id == "deaminase_pseudocutsite_bam"
 
 
+def test_dnase2tf_and_millipede_are_fitted_on_scatac():
+    for caller in ("DNase2TF", "MILLIPEDE"):
+        profile = resolve_profile("scATAC", caller=caller)
+        assert profile is not None
+        assert profile.profile_id == "scatac_fragments_cells"
+    assert resolve_profile("scATAC", caller="ACCESS-ATAC") is None
+
+
+def test_dnase2tf_and_millipede_scatac_training_rows_are_eligible():
+    for method, sample in (
+        ("DNase2TF", "K562_scATAC_1"),
+        ("MILLIPEDE", "GM12878_scATAC"),
+    ):
+        row = normalize_row({
+            "method": method,
+            "sample": sample,
+            "down_sampling_pct": "100",
+            "effective_time_h": "1.250",
+            "core_max_mem_gib": "6.100",
+            "unit_id": f"{sample}/ds_100pct_s0",
+        })
+        assert not isinstance(row, dict)
+        assert row.caller == method
+        assert row.profile_id == "scatac_fragments_cells"
+        assert row.eligible_for_training
+
+
+def test_dnase2tf_and_millipede_scatac_models_are_fitted():
+    from mcp_footprint.resource_engine.registry_store import (
+        load_model_registry,
+        packaged_registry_path,
+    )
+
+    registry = load_model_registry(packaged_registry_path())
+    for caller in ("DNase2TF", "MILLIPEDE"):
+        for metric in ("wall_time", "peak_memory"):
+            key = f"{caller}|scatac_fragments_cells|{metric}"
+            entry = registry["models"][key]
+            track = entry["tracks"]["benchmark_only"]
+            assert track is not None
+            assert track.get("family")
+            assert track.get("n_training_records") == 14
+
+
 def test_access_atac_deaminase_training_row_uses_reads_profile():
     row = normalize_row({
         "method": "ACCESS-ATAC",

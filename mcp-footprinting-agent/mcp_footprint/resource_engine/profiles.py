@@ -29,8 +29,9 @@ _BULK_CALLERS = frozenset({
 })
 
 _SCATAC_CALLERS = frozenset({
-    "HINT", "Footprint-tools", "Neph", "Wellington", "CENTIPEDE", "PIQ", "FLR",
-    "BinDNase", "msCentipede", "TOBIAS", "Boyle", "ChromBPNet", "scPrinter",
+    "DNase2TF", "HINT", "Footprint-tools", "Neph", "Wellington", "CENTIPEDE",
+    "MILLIPEDE", "PIQ", "FLR", "BinDNase", "msCentipede", "TOBIAS", "Boyle",
+    "ChromBPNet", "scPrinter",
 })
 
 _DEAMINASE_PSEUDOCUTSITE = frozenset({
