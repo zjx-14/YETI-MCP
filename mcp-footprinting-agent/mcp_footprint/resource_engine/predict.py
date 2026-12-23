@@ -88,16 +88,6 @@ def _input_scale_from_kwargs(
     cell_line: str | None = None,
 ) -> dict[str, Any]:
     unit = profile.scale_unit
-    if profile.profile_id == "deaminase_access_atac_reads":
-        if not isinstance(n_reads, (int, float)) or isinstance(n_reads, bool) or float(n_reads) <= 0:
-            return {"ok": False, "note": "n_reads required for ACCESS-ATAC deaminase reads"}
-        return {
-            "ok": True,
-            "scale": float(n_reads),
-            "unit": "reads",
-            "library_fraction": None,
-            "note": "ACCESS-ATAC deaminase input reads. Cut sites are not this scale.",
-        }
     if unit == "reads":
         if n_reads is None:
             return {"ok": False, "note": "n_reads required for reads profile"}

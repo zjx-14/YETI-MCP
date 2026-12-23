@@ -32,18 +32,18 @@ I want to use YETI-MCP to do footprinting. I want to run demo on {IP}, use bulk 
 
 The bulk demo is planned on `{IP}` (Slurm, partition `{slurm partition}`, work directory `{your work directory}`). The balanced motif-agnostic ranking names DNase2TF. Nothing has been submitted.
 
-Motif-agnostic ranking for this GM12878 ATAC-seq library (2,408,718 reads, balanced weights accuracy 0.60, robustness 0.20, time 0.10, memory 0.10). Frozen overall is shown and is not part of the score. Wall time and peak memory are estimates for this library.
+Motif-agnostic ranking for this GM12878 ATAC-seq library (2,408,718 reads, balanced weights accuracy 0.60, robustness 0.20, time 0.10, memory 0.10). Integrated Score is shown and is not part of the score. Wall time and peak memory are estimates for this library.
 
-| Rank | Caller | Preference score | Frozen overall | Estimated wall | Estimated peak memory |
+| Rank | Caller | Preference score | Integrated Score | Estimated wall | Estimated peak memory |
 | --- | --- | --- | --- | --- | --- |
-| 1 | DNase2TF | 0.7125 | 14.5 | 0.0595 h | 4.9333 GiB |
-| 2 | HINT | 0.6937 | 14.375 | 1.2865 h | 1.6886 GiB |
-| 3 | ChromBPNet | 0.575 | 10.125 | 0.48 h | 17.44 GiB |
-| 4 | Neph | 0.5688 | 11.75 | 0.155 h | 10.246 GiB |
-| 5 | scPrinter | 0.5438 | 11.25 | 75.68 h | 31.19 GiB |
-| 6 | Wellington | 0.5344 | 11.5625 | 12.9125 h | 3.798 GiB |
-| 7 | Footprint-tools | 0.4656 | 7.3125 | 0.044 h | 1.1357 GiB |
-| 8 | ACCESS-ATAC | 0.4063 | 9.125 | 0.9786 h | 3.7495 GiB |
+| 1 | DNase2TF | 0.7000 | 14.5 | 0.0595 h | 4.9333 GiB |
+| 2 | RGT-HINT | 0.6875 | 14.375 | 1.2865 h | 1.6886 GiB |
+| 3 | Neph | 0.5875 | 11.75 | 0.155 h | 10.246 GiB |
+| 4 | scPrinter | 0.5562 | 11.25 | 72.5176 h | 32.8102 GiB |
+| 5 | Wellington | 0.5406 | 11.5625 | 12.9125 h | 3.798 GiB |
+| 6 | ChromBPNet | 0.5375 | 10.125 | 0.7662 h | 15.8429 GiB |
+| 7 | Footprint-tools | 0.4657 | 7.3125 | 0.044 h | 1.1357 GiB |
+| 8 | ACCESS-ATAC | 0.4250 | 9.125 | 0.9786 h | 3.7495 GiB |
 
 What this run is:
 
@@ -106,7 +106,7 @@ Step schedule. Sign-off total 44 min (`grand_total_hours` 0.738). Environment se
 
 Caller sub-steps share one fitted wall of 0.0595 h (about 4 min) and a fitted peak memory of 4.9333 GiB. Motif annotation is 7 min for 3 TFs.
 
-Overall: `[░░░░░░░░░░░░░░░░░░░░]` 0% whole task, Setup → Calling → Motif annotation, about 44 min left. Current step: `[░░░░░░░░░░░░░░░░░░░░]` 0% Setup, about 34 min left.
+Overall progress: `[░░░░░░░░░░░░░░░░░░░░]` 0% whole task, Setup → Calling → Motif annotation, about 44 min left. Current step: `[░░░░░░░░░░░░░░░░░░░░]` 0% Setup, about 34 min left.
 
 The reply asks for one confirmation. That agreement records the work directory, creates the workspace, checks the cluster, and runs setup through the Slurm submit.
 :::
@@ -126,7 +126,7 @@ The plan is then confirmed and setup on `{IP}` has finished. Slurm job `{progres
 
 `{your work directory}` is confirmed, and the workspace directories are in place. Apptainer 1.4.5 is on the host. The DNase2TF and biotools images are already there. Hosted reference download was skipped because this chr19 demo has nothing further to fetch. PeakSeq reference build is Slurm job `{peakseq job}`.
 
-Overall: `[███████████████░░░░░]` 77.1% whole task, Setup → Calling → Motif annotation, about 28 min left. Current step: `[░░░░░░░░░░░░░░░░░░░░]` 0% Calling, about 4 min left.
+Overall progress: `[███████████████░░░░░]` 77.1% whole task, Setup → Calling → Motif annotation, about 28 min left. Current step: `[░░░░░░░░░░░░░░░░░░░░]` 0% Calling, about 4 min left.
 
 Motif annotation is still ahead, about 7 min. Queue time is excluded. The driver keeps going through the report unless that job fails.
 :::
@@ -142,7 +142,7 @@ check states
 
 Slurm job `{progress job}` on `{slurm partition}` has finished successfully. It is not still running. Calling and motif annotation are both marked done.
 
-Overall: `[████████████████████]` 100% whole task, Setup → Calling → Motif annotation, about 15 min left. Current step: `[████████████████████]` 100% Motif annotation, Slurm finished.
+Overall progress: `[████████████████████]` 100% whole task, Setup → Calling → Motif annotation, about 15 min left. Current step: `[████████████████████]` 100% Motif annotation, Slurm finished.
 
 | Phase | State |
 | --- | --- |

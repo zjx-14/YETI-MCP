@@ -25,18 +25,18 @@ class AssayInputProfile:
 _BULK_CALLERS = frozenset({
     "DNase2TF", "HINT", "Footprint-tools", "Neph", "Wellington",
     "CENTIPEDE", "MILLIPEDE", "PIQ", "FLR", "BinDNase", "msCentipede", "TOBIAS",
-    "Boyle", "TraceBIND", "ACCESS-ATAC",
+    "Boyle", "TraceBIND", "ACCESS-ATAC", "ChromBPNet", "scPrinter",
 })
 
 _SCATAC_CALLERS = frozenset({
     "HINT", "Footprint-tools", "Neph", "Wellington", "CENTIPEDE", "PIQ", "FLR",
-    "BinDNase", "msCentipede", "TOBIAS", "Boyle",
+    "BinDNase", "msCentipede", "TOBIAS", "Boyle", "ChromBPNet", "scPrinter",
 })
 
 _DEAMINASE_PSEUDOCUTSITE = frozenset({
     "DNase2TF", "HINT", "Footprint-tools", "Neph", "Wellington", "CENTIPEDE",
     "MILLIPEDE", "PIQ", "FLR", "BinDNase", "msCentipede", "TOBIAS", "Boyle",
-    "TraceBIND", "ACCESS-ATAC",
+    "TraceBIND", "scPrinter",
 })
 
 PROFILE_REGISTRY: dict[str, AssayInputProfile] = {
@@ -82,7 +82,8 @@ PROFILE_REGISTRY: dict[str, AssayInputProfile] = {
         notes=(
             "Scale is the methods-section library read total: K562 105000000, "
             "GM12878 250000000. A downsample percent is that fraction of those reads. "
-            "Cut sites are not the scale. ChromBPNet and scPrinter stay outside this set."
+            "Cut sites are not the scale. ACCESS-ATAC uses deaminase_access_atac_reads. "
+            "ChromBPNet does not support deaminase."
         ),
     ),
     "deaminase_access_atac_reads": AssayInputProfile(
@@ -94,9 +95,9 @@ PROFILE_REGISTRY: dict[str, AssayInputProfile] = {
         counting_method="deaminase_input_reads",
         caller_compatibility=frozenset({"ACCESS-ATAC"}),
         notes=(
-            "Explicit reads profile. Default deaminase resolution, including ACCESS-ATAC, "
-            "uses deaminase_pseudocutsite_bam, whose scale is the same K562 and GM12878 "
-            "library read totals. Cut sites are not converted into reads."
+            "ACCESS-ATAC deaminase reads the original deaminase BAM, not the "
+            "pseudo-cutsite BAM. Scale is the same K562 105000000 and GM12878 "
+            "250000000 library read totals. Cut sites are not converted into reads."
         ),
     ),
 }
@@ -118,7 +119,8 @@ def resolve_profile(
 ) -> AssayInputProfile | None:
     """Return a profile or None when assay/profile is unsupported.
 
-    Deaminase, including ACCESS-ATAC, uses the library-reads profile.
+    Cut-site deaminase callers use the pseudo-cutsite BAM profile.
+    ACCESS-ATAC deaminase uses the original deaminase reads profile.
     ATAC-seq and DNase-seq use the bulk reads profile for that assay.
     """
     canon = normalize_assay(assay) if assay else None
@@ -132,6 +134,8 @@ def resolve_profile(
     if not canon:
         return None
     pid = _ASSAY_TO_PROFILE.get(canon)
+    if canon == "deaminase" and caller == "ACCESS-ATAC":
+        pid = "deaminase_access_atac_reads"
     if not pid:
         return None
     profile = PROFILE_REGISTRY[pid]

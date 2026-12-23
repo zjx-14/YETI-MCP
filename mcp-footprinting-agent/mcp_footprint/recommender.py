@@ -4,7 +4,7 @@ Balanced and explicit preference scores are weighted normalized Borda points of 
 benchmark cells. A single accuracy, robustness, speed, or memory goal orders
 by that criterion's recorded-cell Borda point. Pareto and explicit priorities
 compare those same points inside one method category. Frozen
-benchmark composite numbers stay on the row. Overall is not a weight or a tie-break.
+benchmark composite numbers stay on the row. Integrated Score is not a weight or a tie-break.
 Library size selects measured or interpolated runtime and memory.
 """
 
@@ -35,9 +35,12 @@ from .resource_engine.integration import estimate_resources_unified, stamp_publi
 from .resource_estimate import describe_resource, estimate_resources, published_resource, unavailable_estimate
 
 _GOAL_ALIAS = {
-    "balanced": "overall",
-    "default": "overall",
-    "overall": "overall",
+    "balanced": "integrated_score",
+    "default": "integrated_score",
+    "overall": "integrated_score",
+    "integrated_score": "integrated_score",
+    "integrated score": "integrated_score",
+    "integrated-score": "integrated_score",
     "accuracy": "accuracy",
     "robustness": "robustness",
     "speed": "wall_hours",
@@ -54,7 +57,7 @@ _GOAL_ALIAS = {
     "memory-only": "peak_mem_gb",
 }
 _LABEL = {
-    "overall": "Overall",
+    "integrated_score": "Integrated Score",
     "accuracy": "Accuracy",
     "per_tf_auprc": "Per-TF AUPRC",
     "robustness": "Robustness",
@@ -62,9 +65,9 @@ _LABEL = {
     "wall_hours": "Runtime",
     "peak_mem_gb": "Peak memory",
 }
-_HIGHER = {"overall", "accuracy", "per_tf_auprc", "robustness", "scalability"}
-_SCIENTIFIC = ("overall", "accuracy", "per_tf_auprc", "robustness", "scalability")
-_LOSS_OK = {"overall", "accuracy", "per_tf_auprc", "robustness"}
+_HIGHER = {"integrated_score", "accuracy", "per_tf_auprc", "robustness", "scalability"}
+_SCIENTIFIC = ("integrated_score", "accuracy", "per_tf_auprc", "robustness", "scalability")
+_LOSS_OK = {"integrated_score", "accuracy", "per_tf_auprc", "robustness"}
 _SUPPORTED_OBJECTIVES = (
     "balanced, accuracy, accuracy_only, robustness, robustness_only, "
     "speed, speed_only, memory, and memory_only"
@@ -123,7 +126,7 @@ def apply_recommendation_defaults(
     Used by unit tests that pass ``q_table_draft=``. The MCP ``recommend_caller``
     tool passes ``q_table_draft=None`` (no server-side draft store). Explicit
     tool arguments win. Omitted GPU and goal fields may be read from the draft
-    when present. Nothing is filled with Overall when the user has not chosen.
+    when present. Nothing is filled with Integrated Score when the user has not chosen.
     """
     snapshot = q_table_draft or {}
     resources = snapshot.get("resources") if isinstance(snapshot.get("resources"), dict) else {}
@@ -295,17 +298,11 @@ def _resolve_cell_line(
 
 
 def _sample_scope_sentence(scope: Any) -> str:
-    """Say which resource rows were used. An unmatched cell line names no other line."""
+    """Say which resource rows were used. Cell type does not select a different curve."""
     if not isinstance(scope, str) or not scope:
         return ""
-    if scope.startswith("unmatched:"):
-        cell = scope.split(":", 1)[1]
-        return (
-            f"No resource rows match cell line {cell}. "
-            "Other cell lines were not used. Runtime and memory are unavailable."
-        )
-    if scope == "all_recorded_samples":
-        return "Resource sample_scope is all recorded samples for this assay."
+    if scope == "all_recorded_samples" or scope.startswith("unmatched:"):
+        return "Resource sample_scope is all recorded samples for this caller and assay."
     return f"Resource sample_scope is {scope}."
 
 
@@ -412,11 +409,11 @@ def _lift_resources(row: dict[str, Any]) -> str:
         row["wall_hours"] = wall_value
     if mem_value is not None:
         row["peak_mem_gb"] = mem_value
-    overall = _number(row.get("overall"))
-    if overall is None:
-        overall = _number(evidence.get("overall"))
-    if overall is not None:
-        row["overall"] = overall
+    integrated_score = _number(row.get("integrated_score"))
+    if integrated_score is None:
+        integrated_score = _number(evidence.get("integrated_score"))
+    if integrated_score is not None:
+        row["integrated_score"] = integrated_score
     row["resource_basis"] = basis
     return basis
 
@@ -436,18 +433,21 @@ def comparison_markdown(rows: list[dict[str, Any]], *, title: str = "") -> str:
     lines = []
     if title:
         lines.append(title)
-    lines.append(f"| Rank | Caller | Preference score | Frozen overall | {wall_head} | {mem_head} |")
+    lines.append(f"| Rank | Caller | Preference score | Integrated Score | {wall_head} | {mem_head} |")
     lines.append("| --- | --- | --- | --- | --- | --- |")
+    from .method_identity import display_name as method_display_name
+
     for index, row in enumerate(rows, 1):
         score = _plain_number(row.get("preference_score"))
         wall = _plain_number(row.get("wall_hours"))
         memory = _plain_number(row.get("peak_mem_gb"))
+        shown = row.get("display_name") or method_display_name(row.get("caller"))
         lines.append(
-            "| {rank} | {caller} | {score} | {overall} | {wall} | {memory} |".format(
+            "| {rank} | {caller} | {score} | {integrated_score} | {wall} | {memory} |".format(
                 rank=row.get("category_rank") or index,
-                caller=row.get("caller") or "",
+                caller=shown or "",
                 score=score,
-                overall=_plain_number(row.get("overall")),
+                integrated_score=_plain_number(row.get("integrated_score")),
                 wall=f"{wall} h" if wall else "",
                 memory=f"{memory} GiB" if memory else "",
             )
@@ -581,7 +581,7 @@ def _stamp_comparison(result: dict[str, Any], grouped: dict[str, list[dict[str, 
         return result
     result["comparison_markdown"] = "\n\n".join(sections)
     bases = [row.get("resource_basis") for row in stamped if row.get("resource_basis")]
-    preface = "Overall, wall time, and peak memory on each row are recorded values. Keep a number when the cell has one. Do not write a dash."
+    preface = "Integrated Score, wall time, and peak memory on each row are recorded values. Keep a number when the cell has one. Do not write a dash."
     if bases and all(basis == "estimated" for basis in bases):
         preface += " The input scale is known. Wall time and peak memory are estimates."
     scaled = [
@@ -627,7 +627,7 @@ def _parse_objectives(goal: str | None, objectives: list[str] | None) -> tuple[l
 
 def _empty_evidence() -> dict[str, Any]:
     return {
-        "overall": None,
+        "integrated_score": None,
         "accuracy": None,
         "per_tf_auprc": None,
         "robustness": None,
@@ -669,7 +669,7 @@ def _evidence_for(catalog: BenchmarkCatalog | None, caller: str,
                   scale_source: str | None = None) -> dict[str, Any]:
     """Composite science columns, plus a labeled resource estimate.
 
-    Accuracy, Overall, and Robustness stay on the benchmark composite row. They are not
+    Accuracy, Robustness, Scalability and Integrated Score stay on the benchmark composite row. They are not
     rewritten from a downsample. Runtime and memory follow the counted library
     when that match exists.
     """
@@ -974,8 +974,8 @@ def _number(value: Any) -> float | None:
     return float(value)
 
 
-def _overall_table(catalog: BenchmarkCatalog | None, assay: str) -> tuple[dict[str, int], dict[str, float | None]]:
-    """Overall rank inside one motif cohort. Filtering does not renumber it.
+def _integrated_score_table(catalog: BenchmarkCatalog | None, assay: str) -> tuple[dict[str, int], dict[str, float | None]]:
+    """Integrated Score rank inside one motif cohort. Filtering does not renumber it.
 
     Motif-agnostic and motif-informed scores are separate tables. A caller is
     ranked only against the other callers in its cohort.
@@ -991,12 +991,12 @@ def _overall_table(catalog: BenchmarkCatalog | None, assay: str) -> tuple[dict[s
             continue
         cohort = str(row.get("cohort") or "")
         values = grouped.setdefault(cohort, {})
-        overall = _number(row.get("overall"))
+        integrated_score = _number(row.get("integrated_score"))
         if caller not in values:
-            values[caller] = overall
+            values[caller] = integrated_score
             continue
         previous = values[caller]
-        if previous is None or overall is None or abs(previous - overall) > 1e-9:
+        if previous is None or integrated_score is None or abs(previous - integrated_score) > 1e-9:
             values[caller] = None
     ranks: dict[str, int] = {}
     flat: dict[str, float | None] = {}
@@ -1062,11 +1062,6 @@ def _resource_reasons(evidence: dict[str, Any], max_wall_hours: float | None,
         if constraint > limit:
             reasons.append(
                 f"constraint {kind} {constraint} {unit} exceeds {label} {limit}")
-    scope = str((evidence.get("resource_estimate") or {}).get("sample_scope") or "")
-    if scope.startswith("unmatched:") and reasons:
-        cell = scope.split(":", 1)[1]
-        reasons.append(
-            f"No resource rows match cell line {cell}. Other cell lines were not used.")
     return reasons
 
 
@@ -1191,7 +1186,7 @@ def _pareto(rows: list[dict[str, Any]], columns: list[str]) -> list[dict[str, An
     if maps and all(column in maps for column in columns):
         front.sort(key=lambda row: row["caller"])
     else:
-        front.sort(key=lambda row: row.get("overall_rank") or 10**9)
+        front.sort(key=lambda row: row.get("integrated_score_rank") or 10**9)
     return front
 
 
@@ -1257,7 +1252,7 @@ def _sort_rows(rows: list[dict[str, Any]], column: str) -> list[dict[str, Any]]:
             return float("-inf")
         return value if higher else -value
 
-    ordered = sorted(rows, key=lambda row: row.get("overall_rank") or 10**9)
+    ordered = sorted(rows, key=lambda row: row.get("integrated_score_rank") or 10**9)
     ordered.sort(key=primary, reverse=True)
     return ordered
 
@@ -1272,10 +1267,10 @@ def _parameters(name: str) -> dict[str, Any]:
 def _reasons(info: dict[str, Any], assay: str, evidence: dict[str, Any],
              rank: int | None, columns: list[str]) -> list[str]:
     out = [f"Supports {assay}."]
-    overall = _number(evidence.get("overall"))
-    if overall is not None:
+    integrated_score = _number(evidence.get("integrated_score"))
+    if integrated_score is not None:
         rank_text = f", frozen-table rank {rank}" if rank else ""
-        out.append(f"Overall {overall}{rank_text}.")
+        out.append(f"Integrated Score {integrated_score}{rank_text}.")
         out.append(
             "Accuracy {accuracy}, Robustness {robustness}, Scalability {scalability}.".format(
                 accuracy=evidence.get("accuracy"),
@@ -1283,7 +1278,7 @@ def _reasons(info: dict[str, Any], assay: str, evidence: dict[str, Any],
                 scalability=evidence.get("scalability"),
             ))
     for column in columns:
-        if column == "overall":
+        if column == "integrated_score":
             continue
         value = _number(evidence.get(column))
         if value is None:
@@ -1370,12 +1365,14 @@ def _preference_formula(groups: dict[str, Any]) -> str:
 
 
 def _tradeoff(rows: list[dict[str, Any]], columns: list[str]) -> list[str]:
+    from .method_identity import display_name as method_display_name
+
     lines = []
     for row in rows:
-        bits = [row["caller"]]
+        bits = [row.get("display_name") or method_display_name(row.get("caller"))]
         for column in columns:
             bits.append(f"{_LABEL[column]} {row['evidence'].get(column)}")
-        bits.append(f"Overall {row['evidence'].get('overall')} rank {row.get('overall_rank')}")
+        bits.append(f"Integrated Score {row['evidence'].get('integrated_score')} rank {row.get('integrated_score_rank')}")
         lines.append(", ".join(bits))
     return lines
 
@@ -1420,7 +1417,7 @@ def apply_profile(profile: dict[str, Any] | None, *, assay: str,
             notes.append(f"BLOCKING: {issue['message']}")
 
     if aln.get("paired_end") is False:
-        notes.append("library is single-end: paired-end modes in HINT/TOBIAS and any "
+        notes.append("library is single-end: paired-end modes in RGT-HINT/TOBIAS and any "
                      "fragment-length method are unavailable.")
     return assay, depth, notes, pathway
 
@@ -1618,7 +1615,7 @@ def recommend(
             columns = []
             preference_required = True
             preference_note = (
-                "An acceptable loss applies only to Overall, Accuracy, per-TF AUPRC, "
+                "An acceptable loss applies only to Integrated Score, Accuracy, per-TF AUPRC, "
                 "or Robustness, with one secondary column."
             )
     else:
@@ -1653,7 +1650,7 @@ def recommend(
         preference_required = False
         preference_note = (
             "Unsupported objective: " + ", ".join(named_unknown)
-            + f". Supported objectives are {_SUPPORTED_OBJECTIVES}. Overall was not used."
+            + f". Supported objectives are {_SUPPORTED_OBJECTIVES}. Integrated Score was not used."
         )
     elif preference_note.startswith("An acceptable loss"):
         objective_status = "invalid"
@@ -1744,7 +1741,7 @@ def recommend(
         strategy_filter = None
 
     use_catalog = catalog is not None and catalog.available
-    ranks, table_overall = _overall_table(catalog if use_catalog else None, canon_assay)
+    ranks, table_integrated_score = _integrated_score_table(catalog if use_catalog else None, canon_assay)
 
     def request_payload() -> dict[str, Any]:
         return {
@@ -1773,7 +1770,7 @@ def recommend(
         return {
             "request": request_payload(),
             "depth_match": depth_match,
-            "measured": bool(use_catalog and table_overall),
+            "measured": bool(use_catalog and table_integrated_score),
             "ordering": objective,
             "defaults_applied": defaults_applied,
             "strategy_groups": groups,
@@ -1826,7 +1823,7 @@ def recommend(
     if preference_required:
         return publish(finish([], [], [], [], (
             preference_note or "No objective was given."
-            + " Overall is not assumed. Ask for accuracy, robustness, speed, memory, "
+            + " Integrated Score is not assumed. Ask for accuracy, robustness, speed, memory, "
             "or balanced, or name a primary objective, a secondary objective, and an acceptable loss."
         ), None, [], []))
 
@@ -1856,8 +1853,8 @@ def recommend(
             "caller": name,
             "reason": reason,
             "evidence_state": state,
-            "overall": evidence.get("overall"),
-            "overall_rank": ranks.get(name),
+            "integrated_score": evidence.get("integrated_score"),
+            "integrated_score_rank": ranks.get(name),
             "maturity": None if info is None else info.get("maturity"),
             "evidence": evidence,
         })
@@ -1975,7 +1972,7 @@ def recommend(
         weight_text = ", ".join(f"{key}={value}" for key, value in weights.items())
         lines = [
             f"Preference score uses weights {weight_text}.",
-            "Frozen Overall is reported and is not a term in the score.",
+            "Frozen Integrated Score is reported and is not a term in the score.",
             f"Preset is {preference_plan['preset']}.",
         ]
         if preference_plan.get("note"):
@@ -1985,11 +1982,13 @@ def recommend(
                 "Motif-agnostic and motif-informed lists are separate. "
                 "Their leaders are not ranks in one list."
             )
+        from .method_identity import display_name as method_display_name
+
         for name, group in groups.items():
             if group["suggested_caller"]:
                 leader = group["recommendations"][0]
                 lines.append(
-                    f"{name}: suggested {group['suggested_caller']} "
+                    f"{name}: suggested {method_display_name(group['suggested_caller'])} "
                     f"with preference score {leader['preference_score']}."
                 )
                 estimate = (leader.get("evidence") or {}).get("resource_estimate") or {}
@@ -2002,11 +2001,12 @@ def recommend(
                     "Accuracy and robustness use the mean normalized Borda point of the recorded cells. "
                     "Time and memory use the estimated wall time and peak memory. "
                     "The weights are the requested goal. "
-                    "Frozen Overall stays on the row and is not a term."
+                    "Frozen Integrated Score stays on the row and is not a term."
                 )
             elif group["tied_callers"]:
+                tied_shown = ", ".join(method_display_name(item) for item in group["tied_callers"])
                 lines.append(
-                    f"{name}: tied preference score among {', '.join(group['tied_callers'])}."
+                    f"{name}: tied preference score among {tied_shown}."
                 )
             elif not group["recommendations"]:
                 lines.append(f"{name}: the frozen cohort has no callers.")
@@ -2038,7 +2038,7 @@ def recommend(
             "scientific_objective": preference_plan["scientific_objective"],
             "computational_priority": preference_plan["computational_priority"],
             "formula": _preference_formula(groups),
-            "frozen_overall_in_score": False,
+            "frozen_integrated_score_in_score": False,
             "limit": PREFERENCE_LIMIT,
         }
         filters = preference_plan.get("metric_filters") or {}
@@ -2126,7 +2126,7 @@ def recommend(
             else:
                 note = (
                     "Pareto comparison on " + ", ".join(_LABEL[column] for column in columns)
-                    + ". No weighted score was calculated. Overall rank is the frozen table rank."
+                    + ". No weighted score was calculated. Integrated Score rank is the frozen table rank."
                 )
         elif lexicographic:
             ordered = _sort_priority(members, columns)
@@ -2150,7 +2150,7 @@ def recommend(
                 tradeoffs = _tradeoff(
                     [row for row in ordered if row["caller"] in tied], columns)
         else:
-            if columns[0] == "overall":
+            if columns[0] == "integrated_score":
                 balanced_weights = preset_weights("comprehensive", "balanced")
                 scored = rank_group(members, balanced_weights, limit=None)
                 ordered = list(scored["recommendations"])
@@ -2166,7 +2166,7 @@ def recommend(
                 if record_backed:
                     basis = (
                         "Each weight is the mean normalized Borda point of those recorded cells. "
-                        "The frozen Accuracy, Robustness, and Overall numbers are not terms. "
+                        "The frozen Accuracy, Robustness, and Integrated Score numbers are not terms. "
                     )
                 else:
                     basis = (
@@ -2195,7 +2195,7 @@ def recommend(
                 elif columns[0] == "peak_mem_gb":
                     note = f"Lowest recorded peak memory. {label} is not mixed with another column."
                 else:
-                    note = f"Ordered by frozen {_LABEL[columns[0]]}. Overall rank is unchanged."
+                    note = f"Ordered by frozen {_LABEL[columns[0]]}. Integrated Score rank is unchanged."
         return {
             "ordered": ordered,
             "suggested": suggested,
@@ -2259,13 +2259,13 @@ def recommend(
 
     if max_wall_hours is not None or max_mem_gb is not None:
         note += " Hard resource limits were applied before that order."
-    if speed and str(speed).lower() == "fast" and objective == "overall":
-        note += " speed=fast does not change the Overall order."
+    if speed and str(speed).lower() == "fast" and objective == "integrated_score":
+        note += " speed=fast does not change the Integrated Score order."
     if unknown_goals:
         note += " Unrecognized objective " + ", ".join(unknown_goals) + " was not scored."
     if use_catalog:
         note += (
-            " Figure-2 Overall, Accuracy, and Robustness are not depth-specific and were not adjusted."
+            " Figure-2 Integrated Score, Accuracy, and Robustness are not depth-specific and were not adjusted."
         )
         note += _resource_sentence(depth_match, data_profile)
         scoped = ordered + partial + excluded
@@ -2323,7 +2323,7 @@ def recommend(
             "scientific_objective": "comprehensive",
             "computational_priority": "balanced",
             "formula": _preference_formula({"balanced": {"recommendations": ordered}}),
-            "frozen_overall_in_score": False,
+            "frozen_integrated_score_in_score": False,
         }
         leader = next((row for row in result["recommendations"] if row["caller"] == suggested), None)
         if leader is not None:
@@ -2404,8 +2404,8 @@ def _record(name: str, info: dict[str, Any], evidence: dict[str, Any], rank: int
     return {
         "caller": name,
         "display_name": method_display_name(name),
-        "overall": evidence.get("overall"),
-        "overall_rank": rank,
+        "integrated_score": evidence.get("integrated_score"),
+        "integrated_score_rank": rank,
         "current_task_estimate": task,
         "evidence": evidence,
         "evidence_state": _state(evidence),
@@ -2452,7 +2452,7 @@ def _explanation(suggested: str | None, tied: list[str], objective: str | None, 
                  n_unmeasured: int = 0) -> str:
     if objective_status == "unsupported":
         return preference_note or (
-            "Unsupported objective. Overall was not used and no score was calculated."
+            "Unsupported objective. Integrated Score was not used and no score was calculated."
         )
     if objective_status == "invalid":
         return preference_note or "The objective value is not usable. No caller was ranked."
@@ -2461,7 +2461,7 @@ def _explanation(suggested: str | None, tied: list[str], objective: str | None, 
             return preference_note
         return (
             "No recommendation was made. The user did not choose an objective, and "
-            "Overall was not assumed. Ask for accuracy, robustness, speed, memory, "
+            "Integrated Score was not assumed. Ask for accuracy, robustness, speed, memory, "
             "or a comprehensive balanced recommendation. Name more than one objective "
             "for a Pareto set, or pass priorities in order when one objective should decide."
         )
@@ -2474,7 +2474,7 @@ def _explanation(suggested: str | None, tied: list[str], objective: str | None, 
             f"Suggested caller is {suggested}.",
             f"Assay {assay}.",
             f"Decision column is {_LABEL.get(objective, objective)}.",
-            f"Overall {evidence.get('overall')}, frozen-table rank {row.get('overall_rank')}.",
+            f"Integrated Score {evidence.get('integrated_score')}, frozen-table rank {row.get('integrated_score_rank')}.",
         ]
         if row.get("record_score") is not None:
             parts.append(
@@ -2482,7 +2482,7 @@ def _explanation(suggested: str | None, tied: list[str], objective: str | None, 
                 f"({row['record_score']}). The frozen number above is not the sort key."
             )
         for column in columns:
-            if column == "overall":
+            if column == "integrated_score":
                 continue
             parts.append(f"{_LABEL[column]} {evidence.get(column)}.")
         extras = [name for name in ("accuracy", "robustness", "scalability") if name not in columns]
@@ -2499,8 +2499,8 @@ def _explanation(suggested: str | None, tied: list[str], objective: str | None, 
             if memory:
                 parts.append(describe_resource(memory, "peak memory", "GiB"))
             parts.append(
-                "Frozen Accuracy, Robustness, and Overall are benchmark composite values. "
-                "Overall is not a term in a weighted score."
+                "Frozen Accuracy, Robustness, and Integrated Score are benchmark composite values. "
+                "Integrated Score is not a term in a weighted score."
             )
         if estimate.get("sample_note"):
             parts.append(str(estimate["sample_note"]))
@@ -2560,6 +2560,6 @@ def _explanation(suggested: str | None, tied: list[str], objective: str | None, 
         text = " ".join(part for part in (base, detail, scope_text) if part)
         return text
     return "No unique recommendation. " + " ".join(
-        f"{row['caller']} Overall {row.get('overall')} rank {ranks.get(row['caller'])}."
+        f"{row['caller']} Integrated Score {row.get('integrated_score')} rank {ranks.get(row['caller'])}."
         for row in rows[:5]
     )

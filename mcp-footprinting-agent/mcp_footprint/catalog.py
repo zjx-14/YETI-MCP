@@ -126,7 +126,7 @@ class BenchmarkCatalog:
     def benchmark_evidence(self, caller: str, assay: str | None, depth: str | None) -> dict[str, Any]:
         """Frozen composite columns plus recorded runtime and memory.
 
-        Accuracy, Overall, Robustness, Scalability, and per-TF AUPRC come only
+        Accuracy, Integrated Score, Robustness, Scalability, and per-TF AUPRC come only
         from the benchmark composite table. Evaluate medians are not substituted
         for those columns. A specific depth uses the resource table at that
         depth and does not fall back to the composite-table core time. With no
@@ -150,7 +150,7 @@ class BenchmarkCatalog:
                 return None
             return float(vals[0])
 
-        overall = unanimous("overall")
+        integrated_score = unanimous("integrated_score")
         accuracy = unanimous("accuracy")
         per_tf_auprc = unanimous("per_tf_auprc")
         robustness = unanimous("robustness")
@@ -182,7 +182,7 @@ class BenchmarkCatalog:
         f1_vals = [r["f1_per_tf"] for r in eval_rows if isinstance(r.get("f1_per_tf"), (int, float))]
         f1 = _median(f1_vals)
         ran = self.ran_at(caller, canon_depth)
-        scientific = any(v is not None for v in (overall, accuracy, per_tf_auprc, robustness, scalability))
+        scientific = any(v is not None for v in (integrated_score, accuracy, per_tf_auprc, robustness, scalability))
         overview_conflict = None
         if ran is False and (scientific or wall is not None or mem is not None):
             overview_conflict = (
@@ -190,7 +190,7 @@ class BenchmarkCatalog:
                 "or resource rows exist"
             )
         return {
-            "overall": overall,
+            "integrated_score": integrated_score,
             "accuracy": accuracy,
             "per_tf_auprc": per_tf_auprc,
             "robustness": robustness,
@@ -224,19 +224,13 @@ class BenchmarkCatalog:
                        cell_line: str | None = None) -> dict[str, Any]:
         """Recorded wall and peak memory at each depth.
 
-        A requested cell line uses only samples whose names start with that
-        cell line. If none do, the curve is empty: other cell lines are not
-        substituted. With no cell line, the curve is every recorded sample
-        at the assay. No host or CPU model is stored on these rows.
+        The curve is every recorded sample for this caller and assay.
+        Cell type does not select a different curve. ``cell_line`` is kept
+        for callers that still pass it; it does not filter the rows.
+        No host or CPU model is stored on these rows.
         """
         rows = self._match(self.resources, caller, assay)
         scope = "all_recorded_samples"
-        if cell_line:
-            rows = [
-                row for row in rows
-                if str(row.get("sample") or "").startswith(cell_line)
-            ]
-            scope = cell_line if rows else f"unmatched:{cell_line}"
         walls: dict[str, list[float]] = {}
         mems: dict[str, list[float]] = {}
         samples = sorted({str(row.get("sample") or "") for row in rows if row.get("sample")})

@@ -10,8 +10,18 @@ from typing import Any, Iterator
 
 from ..depth_match import canonical_cell_line
 from .caller_alias import normalize_caller
-from .profiles import profile_for_sample_name, profile_summary
+from .profiles import PROFILE_REGISTRY, profile_for_sample_name, profile_summary
 from .scale_reference import derive_primary_count
+
+_ACCESS_DEAMINASE_EXPANDED = "_deaminase_pseudocutsite_expanded"
+_ACCESS_DEAMINASE_SAMPLE = "_deaminase"
+
+
+def canonical_training_sample(caller: str, sample: str) -> str:
+    """ACCESS-ATAC deaminase rows use the original deaminase sample name."""
+    if caller == "ACCESS-ATAC" and _ACCESS_DEAMINASE_EXPANDED in sample:
+        return sample.replace(_ACCESS_DEAMINASE_EXPANDED, _ACCESS_DEAMINASE_SAMPLE)
+    return sample
 
 _DEFAULT_TSV = (
     Path(__file__).resolve().parents[3].parent
@@ -86,10 +96,12 @@ def normalize_row(rec: dict[str, str]) -> ExecutionRecord | dict[str, Any]:
     """Return ExecutionRecord or a rejection dict with reason."""
     method = str(rec.get("method") or "")
     caller = normalize_caller(method)
-    sample = str(rec.get("sample") or "")
+    sample = canonical_training_sample(caller, str(rec.get("sample") or ""))
     profile = profile_for_sample_name(sample)
     if profile is None:
         return {"rejected": True, "reason": f"unknown sample assay for {sample!r}"}
+    if caller == "ACCESS-ATAC" and profile.assay == "deaminase":
+        profile = PROFILE_REGISTRY["deaminase_access_atac_reads"]
     if caller not in profile.caller_compatibility:
         return {
             "rejected": True,
@@ -105,7 +117,7 @@ def normalize_row(rec: dict[str, str]) -> ExecutionRecord | dict[str, Any]:
     cell = canonical_cell_line(sample) or canonical_cell_line(sample.split("_")[0])
     derived = derive_primary_count(
         profile.assay, cell, down_sampling_pct=pct, primary_unit=profile.scale_unit)
-    unit_id = str(rec.get("unit_id") or rec.get("slurm_job_id") or "")
+    unit_id = canonical_training_sample(caller, str(rec.get("unit_id") or rec.get("slurm_job_id") or ""))
     run_id = unit_id or f"{caller}:{sample}:{pct}:{rec.get('slurm_job_id', '')}"
     eligible = bool(derived.get("ok"))
     exclusion = None if eligible else str(derived.get("note") or "scale unavailable")

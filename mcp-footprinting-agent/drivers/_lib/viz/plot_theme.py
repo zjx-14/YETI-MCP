@@ -113,19 +113,19 @@ STATUS_NA_EDGE = "#BBBBBB"
 STATUS_MISSING_FILL = "#F5F5F5"
 STATUS_MISSING_EDGE = "#DDDDDD"
 
-# Figure2 / composite semantics — fixed hues (Accuracy / Robustness / Scalability / Overall).
+# Figure2 / composite semantics — fixed hues (Accuracy / Robustness / Scalability / Integrated Score).
 COMPOSITE_COLORS: dict[str, str] = {
     "accuracy": "#0072B2",
     "robustness": "#009E73",
     "scalability": "#E69F00",
-    "overall": "#CC79A7",
+    "integrated_score": "#CC79A7",
 }
 
 COMPOSITE_SPECS: tuple[tuple[str, str, str], ...] = (
     ("accuracy", "Accuracy", COMPOSITE_COLORS["accuracy"]),
     ("robustness", "Robustness", COMPOSITE_COLORS["robustness"]),
     ("scalability", "Scalability", COMPOSITE_COLORS["scalability"]),
-    ("overall", "Overall", COMPOSITE_COLORS["overall"]),
+    ("integrated_score", "Integrated Score", COMPOSITE_COLORS["integrated_score"]),
 )
 
 BORDA_BAR_COLOR = "#7A9488"  # sage gray-green (Borda column)
@@ -214,11 +214,11 @@ def accuracy_cmap() -> LinearSegmentedColormap:
     )
 
 
-def overall_cmap() -> LinearSegmentedColormap:
-    """Figure2 overall cells — MILLIPEDE pink sequential."""
-    ov = COMPOSITE_COLORS["overall"]
+def integrated_score_cmap() -> LinearSegmentedColormap:
+    """Figure2 Integrated Score cells — MILLIPEDE pink sequential."""
+    ov = COMPOSITE_COLORS["integrated_score"]
     return _linear_cmap(
-        "tfbs_overall",
+        "tfbs_integrated_score",
         [
             (0.0, "#FAEDF4"),
             (0.35, "#E4A4C4"),
@@ -364,7 +364,7 @@ COMPOSITE_ORDER: tuple[tuple[str, str], ...] = (
     ("accuracy", "Accuracy"),
     ("robustness", "Robustness"),
     ("scalability", "Scalability"),
-    ("overall", "Overall"),
+    ("integrated_score", "Integrated Score"),
 )
 
 
@@ -382,7 +382,7 @@ class ThemePalette:
     accuracy_stops: list[tuple[float, str]]
     robustness_stops: list[tuple[float, str]]
     scalability_stops: list[tuple[float, str]]
-    overall_stops: list[tuple[float, str]]
+    integrated_score_stops: list[tuple[float, str]]
     status_colors: tuple[str, str, str] = STATUS_COLORS
     expectation_primary: str = EXPECTATION_PRIMARY
     expectation_secondary: str = EXPECTATION_SECONDARY
@@ -402,7 +402,7 @@ def _theme_from_active() -> ThemePalette:
         accuracy_stops=[(0.0, "#E8F4FA"), (0.35, "#7EB8D4"), (0.7, COMPOSITE_COLORS["accuracy"]), (1.0, "#003F5C")],
         robustness_stops=[(0.0, "#EDF7F4"), (0.35, "#7ECBB5"), (0.7, COMPOSITE_COLORS["robustness"]), (1.0, "#1F4D3A")],
         scalability_stops=[(0.0, "#FBF6EB"), (0.35, "#E8C07A"), (0.7, COMPOSITE_COLORS["scalability"]), (1.0, "#8B5A00")],
-        overall_stops=[(0.0, "#FAEDF4"), (0.35, "#E4A4C4"), (0.7, COMPOSITE_COLORS["overall"]), (1.0, "#7A3D62")],
+        integrated_score_stops=[(0.0, "#FAEDF4"), (0.35, "#E4A4C4"), (0.7, COMPOSITE_COLORS["integrated_score"]), (1.0, "#7A3D62")],
     )
 
 
@@ -434,7 +434,7 @@ THEME_PALETTES: dict[str, ThemePalette] = {
             "accuracy": "#3D6B8E",
             "robustness": "#3A8F6E",
             "scalability": "#C4652D",
-            "overall": "#6E5B8C",
+            "integrated_score": "#6E5B8C",
         },
         borda_color="#9A7340",
         complexity_colors={
@@ -448,12 +448,12 @@ THEME_PALETTES: dict[str, ThemePalette] = {
         accuracy_stops=[(0.0, "#EEF3F7"), (0.35, "#A8C4DA"), (0.7, "#3D6B8E"), (1.0, "#1D3557")],
         robustness_stops=[(0.0, "#EDF5F0"), (0.35, "#9FD4B8"), (0.7, "#3A8F6E"), (1.0, "#245041")],
         scalability_stops=[(0.0, "#FBF3EB"), (0.35, "#E8B48A"), (0.7, "#C4652D"), (1.0, "#7A3E12")],
-        overall_stops=[(0.0, "#F2EFF5"), (0.35, "#C5B8D4"), (0.7, "#6E5B8C"), (1.0, "#44355F")],
+        integrated_score_stops=[(0.0, "#F2EFF5"), (0.35, "#C5B8D4"), (0.7, "#6E5B8C"), (1.0, "#44355F")],
     ),
     "teal_rev": ThemePalette(
         key="teal_rev",
         title="Teal Navy Revised (candidate)",
-        subtitle="Cyan-to-teal methods with violet accents; gold Scalability + dark-red Overall for clear composite contrast.",
+        subtitle="Cyan-to-teal methods with violet accents; gold Scalability + dark-red Integrated Score for clear composite contrast.",
         ink="#34495E",
         method_colors={
             "HINT": "#155A75",
@@ -476,7 +476,7 @@ THEME_PALETTES: dict[str, ThemePalette] = {
             "accuracy": "#1F6F8B",
             "robustness": "#2A9D8F",
             "scalability": "#B58900",
-            "overall": "#7B2D3A",
+            "integrated_score": "#7B2D3A",
         },
         borda_color="#708090",
         complexity_colors={
@@ -490,7 +490,7 @@ THEME_PALETTES: dict[str, ThemePalette] = {
         accuracy_stops=[(0.0, "#EEF5F8"), (0.35, "#9DC4D4"), (0.7, "#1F6F8B"), (1.0, "#0F3A4A")],
         robustness_stops=[(0.0, "#EDF7F4"), (0.35, "#9FD4C4"), (0.7, "#2A9D8F"), (1.0, "#1A5C52")],
         scalability_stops=[(0.0, "#FBF6E8"), (0.35, "#E2C56A"), (0.7, "#B58900"), (1.0, "#6B5200")],
-        overall_stops=[(0.0, "#F8F0F1"), (0.35, "#D4A3AA"), (0.7, "#7B2D3A"), (1.0, "#4A1A22")],
+        integrated_score_stops=[(0.0, "#F8F0F1"), (0.35, "#D4A3AA"), (0.7, "#7B2D3A"), (1.0, "#4A1A22")],
         status_colors=("#D9DEE3", "#5B8DB8", "#4C956C"),
         expectation_primary="#2D6A4F",
         expectation_secondary="#C97B3B",
@@ -505,7 +505,7 @@ THEME_PALETTES: dict[str, ThemePalette] = {
             "accuracy": "#006BA6",
             "robustness": "#2A9D8F",
             "scalability": "#E69F00",
-            "overall": "#004E64",
+            "integrated_score": "#004E64",
         },
         borda_color="#7A9488",
         complexity_colors={
@@ -519,7 +519,7 @@ THEME_PALETTES: dict[str, ThemePalette] = {
         accuracy_stops=[(0.0, "#E8F4FA"), (0.35, "#7EB8D4"), (0.7, "#006BA6"), (1.0, "#003F5C")],
         robustness_stops=[(0.0, "#EDF7F4"), (0.35, "#7ECBB5"), (0.7, "#2A9D8F"), (1.0, "#1F4D3A")],
         scalability_stops=[(0.0, "#FBF6EB"), (0.35, "#E8C07A"), (0.7, "#E69F00"), (1.0, "#8B5A00")],
-        overall_stops=[(0.0, "#E6F2F5"), (0.35, "#7BA8B8"), (0.7, "#004E64"), (1.0, "#002A38")],
+        integrated_score_stops=[(0.0, "#E6F2F5"), (0.35, "#7BA8B8"), (0.7, "#004E64"), (1.0, "#002A38")],
     ),
     "ai": ThemePalette(
         key="ai",
@@ -547,7 +547,7 @@ THEME_PALETTES: dict[str, ThemePalette] = {
             "accuracy": "#0891B2",
             "robustness": "#2D9D78",
             "scalability": "#D4923A",
-            "overall": "#7C6BC4",
+            "integrated_score": "#7C6BC4",
         },
         borda_color="#06B6D4",
         complexity_colors={
@@ -561,7 +561,7 @@ THEME_PALETTES: dict[str, ThemePalette] = {
         accuracy_stops=[(0.0, "#ECFEFF"), (0.35, "#67E8F9"), (0.7, "#0891B2"), (1.0, "#164E63")],
         robustness_stops=[(0.0, "#ECFDF5"), (0.35, "#6EE7B7"), (0.7, "#2D9D78"), (1.0, "#064E3B")],
         scalability_stops=[(0.0, "#FFFBEB"), (0.35, "#FCD34D"), (0.7, "#D4923A"), (1.0, "#92400E")],
-        overall_stops=[(0.0, "#F5F3FF"), (0.35, "#C4B5FD"), (0.7, "#7C6BC4"), (1.0, "#4C1D95")],
+        integrated_score_stops=[(0.0, "#F5F3FF"), (0.35, "#C4B5FD"), (0.7, "#7C6BC4"), (1.0, "#4C1D95")],
     ),
 }
 
@@ -759,7 +759,7 @@ def export_theme_palette_pdf(theme: ThemePalette, out_path: Path) -> Path:
         ("Accuracy", theme.accuracy_stops),
         ("Robustness", theme.robustness_stops),
         ("Scalability", theme.scalability_stops),
-        ("Overall", theme.overall_stops),
+        ("Integrated Score", theme.integrated_score_stops),
     ]
     inner = ax_cmaps.inset_axes([0, 0, 1, 0.92])
     inner.axis("off")

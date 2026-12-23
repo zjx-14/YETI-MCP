@@ -1158,7 +1158,7 @@ def resolve_caller_assay_token(assay: str | None, caller_info: dict[str, Any]) -
         listed = ", ".join(str(item) for item in (caller_info.get("assays") or []))
         raise ValueError(
             f"assay {canon} is not listed for this caller"
-            f" (listed: {listed}); another assay was not substituted"
+            f" (listed: {listed}); ask the user to choose another caller or assay"
         )
     return token
 

@@ -54,9 +54,9 @@ Ask with `prompt_fixed_choice(slot='Q1')`. Show each option's explanation and ju
   (K562 / GM12878 / other).
 - `assay == scATAC` + main goals → prep must include `scatac_pseudobulk`; typical mode is
   **library** (barcode whitelist → one bulk), not per-CT unless the user wants CTs.
-- `assay == deaminase` + Footprint-tools → add caveat
-  (`ft_learn_dm_incompatible_input`): the pseudocutsite adaptation (expanded
-  cut-site BAM) is incompatible with Footprint-tools; use HINT / DNase2TF / ACCESS-ATAC.
+- `assay == deaminase` + Footprint-tools → Footprint-tools can run on the expanded
+  pseudo-cutsite BAM. Keep the depth caveat for `learn_dm`. Do not drop the caller
+  for deaminase.
 
 ### `Q2` — Assay (single choice)
 
@@ -176,7 +176,7 @@ Ask with `prompt_fixed_choice(slot='Q9')`. Show each option's explanation and ju
 | 只看速度 | `speed_only` | Time 1. Accuracy, robustness, and memory are 0. |
 | 准确性优先 | `accuracy` | Accuracy 0.80; the other 0.20 splits Robustness:time:memory 2:1:1. |
 | 只看准确性 | `accuracy_only` | Accuracy 1. Robustness, time, and memory are 0. |
-| 平衡 | `balanced` | **Preference score** (0.60 accuracy, 0.20 robustness, 0.10 time, 0.10 memory). The six Accuracy metrics and two Robustness metrics each count as 0.10, as do time and memory. Overall on the row is **not** a term. There is no `balanced_only`. |
+| 平衡 | `balanced` | **Preference score** (0.60 accuracy, 0.20 robustness, 0.10 time, 0.10 memory). The six Accuracy metrics and two Robustness metrics each count as 0.10, as do time and memory. Integrated Score on the row is **not** a term. There is no `balanced_only`. |
 | 降采样稳健性优先 | `robustness` | Robustness 0.80; the other 0.20 splits Accuracy:time:memory 6:1:1. |
 | 只看降采样稳健性 | `robustness_only` | Robustness 1. Accuracy, time, and memory are 0. |
 | 内存优先 | `memory` | Memory 0.80; the other 0.20 splits Accuracy:Robustness:time 6:2:1. |
@@ -184,7 +184,7 @@ Ask with `prompt_fixed_choice(slot='Q9')`. Show each option's explanation and ju
 
 A stated “优先” stays the shared-weight row. Pass `*_only` only when the user wants that axis alone. Both use the same preference score.
 
-Pass the chosen value as `goal=`. An omitted goal asks the user; Overall is not assumed. Per-TF AUPRC
+Pass the chosen value as `goal=`. An omitted goal asks the user; Integrated Score is not assumed. Per-TF AUPRC
 is one of the six Accuracy metrics, not a separate goal. `objectives` and `priorities` are preference weights unless the user asks for a non-weighted comparison: `comparison=pareto`, `tradeoffs_ok=true`, or `comparison=lexicographic`.
 
 **Table A row `Q9`** also shows the **confirmed footprint caller** after
@@ -242,7 +242,7 @@ mpbs_peak, LDSC, g-chromVAR, and finemapping scale from the historical reference
 table by assay, cell line, depth, and group count.
 During setup or a run, call **`workflow_health`**
 (`job_id` / `prep_run_dir` when relevant) and write the bars in the user's
-language. `bars.text` is the English log. Keep one overall bar weighted
+language. `bars.text` is the English log. Keep one Overall progress bar weighted
 by `plan_request` `step_estimates`, the current step and its macro phase,
 and the remaining time for each phase, including the inner setup tools.
 `setup_health` / `job_health` / `preprocess_health` stay segment-only diagnostics.
@@ -365,7 +365,7 @@ fragments but no peaks. MCP `plan_peaks_source` → `confirm_peaks_source`;
 
 MCP shows `bam_layout_plan` (default **paired**) before pseudo-bulk or pseudo-cutsite
 prep; submit only with `confirm_bam_layout=True`. Paired is required for
-`pseudo_bulk.paired.bam` (bedpetobam) and matches HINT `--paired-end` / MACS2 BAMPE.
+`pseudo_bulk.paired.bam` (bedpetobam) and matches RGT-HINT `--paired-end` / MACS2 BAMPE.
 
 ### `Q18` — ACCESS-ATAC k-mer bias
 
@@ -498,13 +498,13 @@ Per-stage defaults and the full gate tables stay in
 The agent **must not** invent rankings or reorder `recommend_caller` results.
 MCP implements the order in `mcp_footprint/recommender.py`.
 
-An omitted objective asks the user; **Overall is never assumed**. Each list is
+An omitted objective asks the user; **Integrated Score is never assumed**. Each list is
 the published cohort for that assay: **8 motif-agnostic** and **7 motif-informed**.
 The same names are the sets for ATAC-seq, DNase-seq, scATAC, and deaminase.
 
 | Cohort | Members |
 |--------|---------|
-| motif-agnostic (8) | ACCESS-ATAC, ChromBPNet, DNase2TF, Footprint-tools, HINT (shown as RGT-HINT), Neph, Wellington, scPrinter |
+| motif-agnostic (8) | ACCESS-ATAC, ChromBPNet, DNase2TF, Footprint-tools, RGT-HINT, Neph, Wellington, scPrinter |
 | motif-informed (7) | BinDNase, CENTIPEDE, FLR, MILLIPEDE, PIQ, TOBIAS, msCentipede |
 
 The percentile denominator is that full set. Do not rank a CPU-only subset, and
@@ -528,10 +528,11 @@ uses the methods-section read totals, K562 105000000 and GM12878 250000000.
 A user read count is placed on that grid, and the time estimate does not wait
 for a pseudo-cutsite BAM. A cut-site count is not converted into those reads.
 
-ChromBPNet and scPrinter stay outside the fitted caller sets. scPrinter still
-has resource-table rows: 56 runs, both cell lines, all four assays, with wall
-time and peak memory filled. Those rows stay on the published depth table.
-They do not enter a fitted curve. A missing fitted model uses that pooled
+ChromBPNet and scPrinter are in the fitted caller sets for the assays they
+support. ChromBPNet is fitted on DNase-seq, ATAC-seq, and scATAC. scPrinter
+is fitted on those three assays and on deaminase. ACCESS-ATAC deaminase uses
+the original deaminase BAM and `deaminase_access_atac_reads`, not the
+pseudo-cutsite profile. A missing fitted model uses the pooled resource
 table. It is not treated as an empty time or memory cell.
 
 The counts stay 8 and 7 unless the user asks to add a method to comparison and
@@ -558,7 +559,7 @@ change the order.
 Each component is a normalized Borda point `(n - k + 1) / n`. Rank `k` starts at 1 for the best value, and tied values share the average of the ranks they occupy. A missing value ties at the bottom. `n` is the cohort being scored.
 Weights are shown on the result and are **not** renormalized when a value is
 missing. That missing value is the worst percentile, and its weight stays.
-Figure-2 Overall stays on each row for display; it is not a default sort key.
+Figure-2 Integrated Score stays on each row for display; it is not a default sort key.
 
 | Request | Sort key | Direction |
 |---------|----------|-----------|
@@ -571,21 +572,21 @@ Figure-2 Overall stays on each row for display; it is not a default sort key.
 
 - A missing runtime or memory value is the worst score on that component. It does not fail a hard limit and it does not leave the cohort.
 - A caller with no frozen row is listed under `unmeasured` until the user asks to add it. It is not recommended, and it does not change the 8 or the 7.
-- A null Overall stays unranked. It is not replaced by another metric.
+- A null Integrated Score stays unranked. It is not replaced by another metric.
 - Ties set `suggested_caller` to null and list `tied_callers`.
-- `speed='fast'` does not change the Overall order.
-- An acceptable loss is `acceptable_loss` on Overall, Accuracy, per-TF AUPRC, or Robustness, together with `secondary`. Callers inside that band are then ordered by the secondary column. No weight is invented. A missing objective asks. An unsupported objective, including Scalability, is reported as unsupported and is not replaced by Overall.
+- `speed='fast'` does not change the Integrated Score order.
+- An acceptable loss is `acceptable_loss` on Integrated Score, Accuracy, per-TF AUPRC, or Robustness, together with `secondary`. Callers inside that band are then ordered by the secondary column. No weight is invented. A missing objective asks. An unsupported objective, including Scalability, is reported as unsupported and is not replaced by Integrated Score.
 - ATAC-seq, DNase-seq, and deaminase depths are published read totals. Deaminase uses K562 105000000 and GM12878 250000000. A fragment count is not converted into reads. A paired-end BAM index counts alignment records and is not matched to that read total. scATAC matches barcode count only; per-cell depth is not on the benchmark grid. A deaminase cut-site count is not placed on the read grid.
 - Extrapolated runtime or memory is shown and cannot win a speed or memory comparison or pass a hard cap. An interpolated value is checked against the higher of the two bracketing measurements.
 - A counted library does not need a cell line to estimate runtime and memory. The fitted model takes an absolute count (reads or cells). Training converts each benchmark cell line's downsample percent into that count and pools the rows onto one curve per method and assay. Prediction does not take cell line as a feature. A missing cell line, an unrecognized cell line, or disagreeing cell-line sources do not block the fit.
 - `exact_match` is a numerical match to the stored methods-section total. That total is approximate and was not re-counted from the frozen benchmark BAM.
-- `estimate_resources_unified` (default mode `fitted`) uses the fitted wall time and peak memory, including counts outside the training range. That outside value is labeled `extrapolated` and still ranks and meets a hard limit. A metric with no fitted model falls back to the pooled resource table (every recorded sample, not one cell line). Proportional extrapolation of that table cannot pass a hard limit. Benchmark Overall, Accuracy, and Robustness are not adjusted. With no counted library, runtime and memory stay on the published benchmark core values. `off` and `shadow` still read the cell-line depth curve.
+- `estimate_resources_unified` (default mode `fitted`) uses the fitted wall time and peak memory, including counts outside the training range. That outside value is labeled `extrapolated` and still ranks and meets a hard limit. A metric with no fitted model falls back to the pooled resource table (every recorded sample, not one cell line). Proportional extrapolation of that table cannot pass a hard limit. Benchmark Integrated Score, Accuracy, and Robustness are not adjusted. With no counted library, runtime and memory stay on the published benchmark core values. `off` and `shadow` still read the cell-line depth curve.
 - Resource rows do not record the host or CPU model. A runtime number is a
   benchmark-environment reference, not a prediction for the user's machine.
 
 ### Recommendation payload
 
-Each ranked row has `overall`, `overall_rank`, `evidence` (Accuracy, Robustness,
+Each ranked row has `integrated_score`, `integrated_score_rank`, `evidence` (Accuracy, Robustness,
 Scalability, per-TF AUPRC, runtime, memory), `reasons`, and `maturity`.
 `explanation` is built from those values. There is no `score`.
 
@@ -599,8 +600,8 @@ recommendation:
   recommendations:
     - caller: TOBIAS
       preference_score: 0.7107
-      overall: 14.75
-      overall_rank: 1
+      integrated_score: 14.75
+      integrated_score_rank: 1
       maturity: integrated
 ```
 

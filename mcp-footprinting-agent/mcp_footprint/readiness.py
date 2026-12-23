@@ -6,7 +6,7 @@ import shlex
 from typing import Any
 
 from .config import Config
-from .genome_refs import resolve_blacklist, resolve_genome_build
+from .genome_refs import resolve_blacklist, resolve_fimo_root, resolve_genome_build
 from .method_identity import canonical_method_id
 from .peaks_plan import assay_is_scatac
 from .prep_chain import infer_input_kind
@@ -58,7 +58,7 @@ def _caller_params(
         "motif_db_meme": cfg.motif_db_meme or cfg.motif_db,
         "motif_db_transfac": cfg.motif_db_transfac or cfg.motif_db,
         "rgtdata": cfg.rgtdata,
-        "fimo_root": cfg.fimo_root,
+        "fimo_root": resolve_fimo_root(cfg, genome_build),
         "assemseqdir": cfg.assemseqdir,
         "mapdir": cfg.mapdir,
         "blacklist": resolve_blacklist(cfg, genome_build),
@@ -419,6 +419,24 @@ def _ensure_hints(cfg: Config, used: set[str], params: dict[str, Any],
             "reason": f"missing managed assets: {', '.join(managed)}",
             "names": managed,
         })
+    motif_path = str(params.get("motif_db") or "")
+    if "motif_db" in used and (not motif_path or _downloadable_gap(motif_path, present, states)):
+        hints.append({
+            "tool": "ensure_references",
+            "reason": (
+                "motif_db is missing. Ask whether to download it with ensure_references, "
+                "or ask the user to provide a motif database path."
+            ),
+        })
+    fimo_path = str(params.get("fimo_root") or "")
+    if "fimo_root" in used and (not fimo_path or _downloadable_gap(fimo_path, present, states)):
+        hints.append({
+            "tool": "ensure_fimo / plan_fimo_cache_staging",
+            "reason": (
+                "fimo_root is missing. Ask whether to stage the FIMO cache or run ensure_fimo, "
+                "or ask the user to provide a FIMO root path."
+            ),
+        })
     if not present.get(cfg.drivers_dir, True) and cfg.drivers_dir:
         hints.append({"tool": "sync_drivers", "reason": "drivers_dir absent on execution host"})
     return hints
@@ -765,7 +783,10 @@ def check_run_readiness(
         canon = assay_family(assay)
         assays = {assay_family(a) for a in info.get("assays", [])}
         if assays and canon not in assays:
-            warnings.append(f"assay {canon!r} not in caller assays {sorted(assays)!r}")
+            warnings.append(
+                f"assay {canon!r} is not listed for this caller "
+                f"(listed: {sorted(assays)!r}). Ask the user to choose another caller or assay."
+            )
 
     input_plan = prep_input_plan(
         assay, caller, bam, fragments, fastq_r1, phase=phase,
@@ -925,7 +946,7 @@ def check_run_readiness(
         blockers.append("peaks path not found on execution host")
     if hint_rgtdata_status and not hint_rgtdata_status.get("ok"):
         for msg in hint_rgtdata_status.get("missing") or []:
-            blockers.append(f"HINT rgtdata: {msg}")
+            blockers.append(f"RGT-HINT rgtdata: {msg}")
     if scprinter_cache_status and not scprinter_cache_status.get("ok"):
         for msg in scprinter_cache_status.get("missing") or []:
             blockers.append(f"scPrinter cache: {msg}")
@@ -982,9 +1003,62 @@ def check_run_readiness(
         )
     except (OSError, ValueError):
         chromosome_report = None
+    chromosome_ask = None
     if chromosome_report and chromosome_report.get("status") == "BLOCKED":
+        from .chromosome_gate import execution_block
+
+        chromosome_ask = execution_block(chromosome_report)
         reason = (chromosome_report.get("block_reasons") or ["chromosome compatibility failed"])[0]
         blockers.append(f"chromosome compatibility: {reason}")
+    assay_ask = None
+    if assay:
+        canon = assay_family(assay)
+        assays = {assay_family(a) for a in info.get("assays", [])}
+        if assays and canon not in assays:
+            assay_ask = {
+                "needs_confirmation": True,
+                "needs_input": ["caller", "assay"],
+                "ask": (
+                    f"Caller {caller} does not support assay {canon}. "
+                    f"Listed assays: {sorted(assays)}. "
+                    "Ask the user to choose another caller or another assay."
+                ),
+            }
+            blockers.append(assay_ask["ask"])
+    motif_ask = None
+    motif_gaps = []
+    if "motif_db" in used:
+        motif_path = str(params.get("motif_db") or "")
+        if not motif_path or any(
+            row.get("path") == motif_path and row.get("state") == "missing" for row in path_checks
+        ):
+            motif_gaps.append("motif_db")
+    if "fimo_root" in used:
+        fimo_path = str(params.get("fimo_root") or "")
+        if not fimo_path or any(
+            row.get("path") == fimo_path and row.get("state") == "missing" for row in path_checks
+        ):
+            motif_gaps.append("fimo_root")
+    if motif_gaps:
+        motif_ask = {
+            "needs_confirmation": True,
+            "needs_input": motif_gaps,
+            "ask": (
+                "Missing " + ", ".join(motif_gaps) + ". "
+                "Ask whether to run ensure_references, ensure_fimo, or FIMO cache staging, "
+                "or ask the user to provide the path."
+            ),
+        }
+    path_ask = None
+    missing_user = [
+        row for row in path_checks
+        if row.get("state") == "missing" and str(row.get("label") or "").startswith("user.")
+    ]
+    if missing_user or (bam and any(r["path"] == bam and r.get("state") == "missing" for r in path_checks)):
+        path_ask = {
+            "needs_input": ["bam", "peaks"],
+            "ask": "An input path is missing. Ask the user to provide the file.",
+        }
     caller_blocked = bool(blockers or paths_missing or caller_images_missing)
     caller_ready = not caller_blocked
     downstream = [row for row in stage_reports if row["role"] == "downstream"]
@@ -1097,6 +1171,34 @@ def check_run_readiness(
     }
     if chromosome_report:
         out["chromosome_compatibility"] = chromosome_report
+    if chromosome_ask:
+        out["needs_confirmation"] = True
+        out["needs_input"] = list(dict.fromkeys([
+            *(out.get("needs_input") or []),
+            *(chromosome_ask.get("needs_input") or []),
+        ]))
+        out["ask"] = chromosome_ask.get("ask")
+        out["next"] = chromosome_ask.get("next")
+    if assay_ask:
+        out["needs_confirmation"] = True
+        out["needs_input"] = list(dict.fromkeys([
+            *(out.get("needs_input") or []),
+            *(assay_ask.get("needs_input") or []),
+        ]))
+        out["ask"] = assay_ask.get("ask")
+    if motif_ask:
+        out["needs_confirmation"] = True
+        out["needs_input"] = list(dict.fromkeys([
+            *(out.get("needs_input") or []),
+            *(motif_ask.get("needs_input") or []),
+        ]))
+        out.setdefault("ask", motif_ask.get("ask"))
+    if path_ask:
+        out["needs_input"] = list(dict.fromkeys([
+            *(out.get("needs_input") or []),
+            *(path_ask.get("needs_input") or []),
+        ]))
+        out.setdefault("ask", path_ask.get("ask"))
     if hint_rgtdata_status is not None:
         out["hint_rgtdata"] = hint_rgtdata_status
     if scprinter_cache_status is not None:

@@ -490,7 +490,7 @@ def assess_external_footprint(
 
     if caller_alias is None and bed_profile.get("col5_numeric_frac", 0) > 0:
         questions.append(
-            "caller_alias: if this result comes from a known tool such as Wellington or HINT, name it so the score direction matches the evaluate filter. "
+            "caller_alias: if this result comes from a known tool such as Wellington or RGT-HINT, name it so the score direction matches the evaluate filter. "
             "An unknown tool can be left blank. Say whether a larger column 5 is stronger or weaker."
         )
 

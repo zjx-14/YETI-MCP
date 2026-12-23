@@ -5,9 +5,11 @@ rows and the id whose command list ``prepare_run`` renders. Display names,
 paper labels, and historical spellings are aliases of that id.
 
 These aliases do not rename container images, SIF files, or in-container
-executables. HINT still runs ``rgt-hint`` inside ``yetifootprint/hint``.
-scPrinter still runs the scPrinter command list. PRINT and seq2PRINT are
-output branches of that one method, not a second caller.
+executables. The everyday method name is ``RGT-HINT``. ``HINT`` remains the
+registry id and an accepted alias. RGT-HINT still runs ``rgt-hint`` inside
+``yetifootprint/hint``. scPrinter still runs the scPrinter command list.
+PRINT and seq2PRINT are output branches of that one method, not a second
+caller.
 """
 
 from __future__ import annotations

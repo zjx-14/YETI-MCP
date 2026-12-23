@@ -1172,7 +1172,8 @@ def style_alias_issues(
                     "field": "chromosome_compatibility",
                     "message": (
                         f"peak contig {name} is {resolved['status']} against the alignment "
-                        f"({resolved.get('reason') or 'no alias'})"
+                        f"({resolved.get('reason') or 'no alias'}). "
+                        "Explain this mismatch and ask the user."
                     ),
                 })
     if fasta_names and catalog:
@@ -1184,7 +1185,8 @@ def style_alias_issues(
                     "field": "reference",
                     "message": (
                         f"reference contig {name} is {resolved['status']} against the alignment "
-                        f"({resolved.get('reason') or 'no alias'})"
+                        f"({resolved.get('reason') or 'no alias'}). "
+                        "Explain this mismatch and ask the user."
                     ),
                 })
     return issues

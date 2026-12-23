@@ -862,7 +862,18 @@ def input_artifact_decision(plan: dict[str, Any], step_id: str, unit_id: str | N
         if state == "UNKNOWN":
             return {"action": "UNKNOWN", "submit": False, "reason": "input artifact is unknown", "artifact": artifact_id}
         reason = "input artifact is invalid" if state == "INVALID" else "input artifact is missing"
-        return {"action": "BLOCKED", "submit": False, "reason": reason, "artifact": artifact_id, "artifact_status": state}
+        from .workflow_gate import _unready_artifact_ask
+
+        producer = str((spec or {}).get("producer") or "")
+        return {
+            "action": "BLOCKED",
+            "submit": False,
+            "reason": reason,
+            "artifact": artifact_id,
+            "artifact_status": state,
+            "needs_confirmation": True,
+            "ask": _unready_artifact_ask(artifact_id, producer, state),
+        }
     return {"action": "RUN", "submit": True}
 
 
@@ -1179,12 +1190,38 @@ def resolve_downstream_contract(plan: dict[str, Any], stage: str, *, manager=Non
 
             view = validate_task_input(spec, unit_id)
             if view.get("status") != "READY":
-                return {"ok": False, "action": "BLOCKED", "executes": False, "submit": False, "reason": view.get("reason") or "input artifact is not ready", "artifact": chosen, "artifact_status": view.get("status"), "stage": stage}
+                from .workflow_gate import _unready_artifact_ask
+
+                return {
+                    "ok": False,
+                    "action": "BLOCKED",
+                    "executes": False,
+                    "submit": False,
+                    "reason": view.get("reason") or "input artifact is not ready",
+                    "artifact": chosen,
+                    "artifact_status": view.get("status"),
+                    "stage": stage,
+                    "needs_confirmation": True,
+                    "ask": _unready_artifact_ask(chosen, str(spec.get("producer") or ""), str(view.get("status") or "MISSING")),
+                }
             argv[argument] = str(view.get("physical_location") or "")
             continue
         location = _ready_step_output(plan, chosen, unit_id) if manager is None else _ready_step_output_with_manager(plan, chosen, unit_id, manager)
         if not location:
-            return {"ok": False, "action": "BLOCKED", "executes": False, "submit": False, "reason": "input artifact is not ready", "artifact": chosen, "artifact_status": "MISSING", "stage": stage}
+            from .workflow_gate import _unready_artifact_ask
+
+            return {
+                "ok": False,
+                "action": "BLOCKED",
+                "executes": False,
+                "submit": False,
+                "reason": "input artifact is not ready",
+                "artifact": chosen,
+                "artifact_status": "MISSING",
+                "stage": stage,
+                "needs_confirmation": True,
+                "ask": _unready_artifact_ask(chosen, str(spec.get("producer") or ""), "MISSING"),
+            }
         argv[argument] = location
     return {
         "ok": True,

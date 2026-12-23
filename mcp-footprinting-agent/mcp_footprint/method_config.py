@@ -93,7 +93,7 @@ def _knobs(canon: str) -> tuple[Knob, ...]:
 METHOD_KNOBS: dict[str, tuple[Knob, ...]] = {
     "HINT": (
         _k("bias_correction", "BIAS", "0",
-           "0 = off (HINT / HINT-ATAC). 1 = HINT-BC."),
+           "0 = off (RGT-HINT / HINT-ATAC). 1 = HINT-BC."),
     ),
     "TOBIAS": (
         _k("bindetect", "BINDETECT", "--skip-excel",
@@ -326,7 +326,7 @@ def situation_for(
             "key": "rgtdata",
             "value": "references.rgtdata",
             "reason": (
-                "HINT needs a complete RGT tree (data.config + "
+                "RGT-HINT needs a complete RGT tree (data.config + "
                 "<organism>/genome_<organism>.fa). Run ensure_hint_rgtdata on a "
                 "networked host before prepare_run; plan_method_config reports hint_rgtdata status."
             ),
@@ -347,7 +347,7 @@ def situation_for(
             "value": "0",
             "reason": (
                 "Keep bias correction off. This assay selects the ATAC model; "
-                "1 would switch on HINT-BC."
+                "1 would switch on RGT-HINT bias correction (HINT-BC)."
             ),
         })
 

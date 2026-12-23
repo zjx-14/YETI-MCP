@@ -423,7 +423,7 @@ def build_metrics(
         source = f"{track_kind}:{track_path.name}"
         note = (
             f"Scored FIMO sites inside peaks from {track_path.name}. "
-            "HINT, Wellington, ChromBPNet, TOBIAS, ACCESS, Footprint-tools, and scPrinter "
+            "RGT-HINT, Wellington, ChromBPNet, TOBIAS, ACCESS, Footprint-tools, and scPrinter "
             "use a wig, bigWig, or bedGraph. Site-table callers fall back to the footprint BED."
         )
     else:

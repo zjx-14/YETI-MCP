@@ -245,6 +245,219 @@ def present_inputs(ex: Any, directory: str, *patterns: str) -> dict[str, Any]:
     }
 
 
+def stopped_package_error(package: str, observed: dict[str, Any]) -> str | None:
+    """A finished non-zero install is an error. A live process is not relaunched."""
+    if observed.get("alive"):
+        return None
+    code = observed.get("exit_code")
+    if code in (None, 0):
+        return None
+    tail = str(observed.get("log_tail") or "").strip()
+    detail = f"{package} stopped with exit {code}."
+    if tail:
+        detail = f"{detail} {tail}"
+    return detail
+
+
+def package_chain_script(items: list[dict[str, Any]]) -> str:
+    """Install the remaining packages in order. The first failure stops the script."""
+    from .net_proxy import system_proxy_shell
+
+    if not items:
+        return "exit 0\n"
+    q = shlex.quote
+    extractor = str(items[0]["extractor"])
+    lines = [
+        system_proxy_shell(),
+        "set -e\n",
+        "current_exit=\n",
+        "trap 'status=$?; if [ -n \"$current_exit\" ]; then echo $status > \"$current_exit\"; fi' EXIT\n",
+        f"cat > {q(extractor)} << 'PY'\n{_EXTRACT_PY}\nPY\n",
+    ]
+    for item in items:
+        archive = str(item["archive"])
+        part = archive + ".part"
+        pid = archive + ".install.pid"
+        exit_path = archive + ".install.exit"
+        expected = str(item["sha256"]).lower()
+        url = str(item["url"])
+        args = " ".join(q(str(arg)) for arg in (
+            archive,
+            item["destination"],
+            item["top_name"],
+            item["how"],
+            str(item["destination"]) + ".extract",
+            item["package"],
+            item.get("version") or "",
+            item["reference"],
+        ))
+        lines.append(
+            f"current_exit={q(exit_path)}\n"
+            f"echo $$ > {q(pid)}\n"
+            f"rm -f {q(exit_path)}\n"
+            "ready=0\n"
+            f"if [ -f {q(archive)} ]; then\n"
+            f"  got=$(sha256sum {q(archive)} | awk '{{print $1}}')\n"
+            f"  if [ \"$got\" = {q(expected)} ]; then ready=1; fi\n"
+            "fi\n"
+            "if [ \"$ready\" != 1 ]; then\n"
+            f"{resume_curl_shell(q(part), q(url))}"
+            f"  mv -f {q(part)} {q(archive)}\n"
+            f"  got=$(sha256sum {q(archive)} | awk '{{print $1}}')\n"
+            f"  test \"$got\" = {q(expected)}\n"
+            "fi\n"
+            f"python3 {q(extractor)} {args}\n"
+            f"echo 0 > {q(exit_path)}\n"
+            f"rm -f {q(pid)}\n"
+        )
+    lines.append("current_exit=\ntrap - EXIT\n")
+    return "".join(lines)
+
+
+def _chain_items(runs_root: str, packages: list[str], resources: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
+    parent = f"{str(runs_root).rstrip('/')}/_demo_cache"
+    extractor = f"{parent}/yeti-demo-packages.extract.py"
+    items = []
+    for package in packages:
+        resource = resources[package]
+        layout = remote_demo_layout(runs_root, package, resource)
+        items.append({
+            "package": package,
+            "archive": layout["archive"],
+            "destination": layout["destination"],
+            "top_name": layout["top_name"],
+            "how": layout["how"],
+            "reference": f"{layout['demo']}/reference",
+            "sha256": resource["sha256"],
+            "url": resource["source"],
+            "version": str(resource.get("version") or ""),
+            "extractor": extractor,
+        })
+    return items
+
+
+def launch_package_chain(ex: Any, runs_root: str, items: list[dict[str, Any]]) -> Any:
+    """Start one background job for the remaining packages. A live job is not started again."""
+    parent = f"{str(runs_root).rstrip('/')}/_demo_cache"
+    script = f"{parent}/yeti-demo-packages.install.sh"
+    log = f"{parent}/yeti-demo-packages.install.log"
+    q = shlex.quote
+    body = package_chain_script(items)
+    guards = " || ".join(
+        f'(test -f {q(item["archive"] + ".install.pid")} && kill -0 "$(cat {q(item["archive"] + ".install.pid")})" 2>/dev/null)'
+        for item in items
+    )
+    command = (
+        f"mkdir -p {q(parent)}; "
+        f"if {guards}; then echo installing; exit 0; fi; "
+        f"cat > {q(script)} << 'END'\n{body}END\n"
+        f"setsid nohup bash {q(script)} </dev/null >{q(log)} 2>&1 & "
+        f"echo installing; exit 0"
+    )
+    return ex.run(command, timeout=60)
+
+
+def prepare_packages_on_host(
+    ex: Any,
+    runs_root: str,
+    scenario: str,
+    packages: list[str],
+    demo_root: Path,
+    compute: dict[str, Any],
+) -> dict[str, Any]:
+    """Download the scenario packages that are not unpacked, in plan order.
+
+    One background job continues from the first missing package through the
+    last. A package that already failed is returned as that error and is not
+    started again.
+    """
+    from .demo_packages import _MANIFEST_NAME, _resource_rows, load_demo_manifest, scenario_defaults
+
+    manifest = load_demo_manifest(demo_root)
+    resources = {
+        name: _resource_rows(manifest)[_MANIFEST_NAME[name]]
+        for name in packages
+    }
+    ready = ready_map(ex, runs_root, resources)
+    missing = [name for name in packages if not ready.get(name)]
+    defaults = scenario_defaults(scenario, demo_root)
+    if not missing:
+        return {
+            "ok": True,
+            "in_progress": False,
+            "scenario": scenario,
+            "packages": list(packages),
+            "defaults": defaults,
+            "compute": compute,
+            "stages": [
+                {"ok": True, "package": name, "reused": True}
+                for name in packages
+            ],
+            "ready": {name: True for name in packages},
+            "demo_root": f"{str(runs_root).rstrip('/')}/demo",
+            "next": (
+                "These packages are already unpacked. They are complete in the plan. "
+                "Continue the remaining plan steps through the report."
+            ),
+        }
+    probed = probe_install_files(ex, runs_root, resources)
+    if not probed.get("ok"):
+        return {
+            "ok": False,
+            "scenario": scenario,
+            "packages": list(packages),
+            "error": probed.get("error") or "install progress probe failed",
+        }
+    observed = {
+        str(row.get("package")): row
+        for row in probed.get("packages") or []
+        if isinstance(row, dict)
+    }
+    active = ""
+    for name in missing:
+        row = observed.get(name) or {}
+        if row.get("alive"):
+            active = name
+            break
+        failed = stopped_package_error(name, row)
+        if failed:
+            return {
+                "ok": False,
+                "scenario": scenario,
+                "packages": list(packages),
+                "package": name,
+                "error": failed,
+            }
+    if not active:
+        items = _chain_items(runs_root, missing, resources)
+        launched = launch_package_chain(ex, runs_root, items)
+        if not launched.ok:
+            detail = (launched.stderr or launched.stdout or "the package chain did not start").strip()
+            return {
+                "ok": False,
+                "scenario": scenario,
+                "packages": list(packages),
+                "package": missing[0],
+                "error": detail,
+            }
+        active = missing[0]
+    return {
+        "ok": True,
+        "in_progress": True,
+        "scenario": scenario,
+        "packages": list(packages),
+        "defaults": defaults,
+        "compute": compute,
+        "package": active,
+        "summary": f"{active} is downloading on the execution host",
+        "next": (
+            "One background job continues through the remaining packages in order. "
+            "Do not start a second download. The confirmed plan continues when this step finishes. "
+            "A failure stops the run with that package's exit code and log line."
+        ),
+    }
+
+
 def resume_curl_shell(part: str, url: str) -> str:
     """Keep the partial file and continue it after a dropped connection.
 
@@ -866,7 +1079,7 @@ def build_demo_download_report(
         sections.extend(["", _process_sentence(active)])
     sections.extend([
         "",
-        "Overall",
+        "Overall progress",
         f"{package_bar}  {_fmt_pct(overall)}  ·  {overall_detail}",
         "",
         _package_table(rows),

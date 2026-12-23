@@ -39,7 +39,7 @@ HEADER = [
     "assay", "gpu_available", "strategy", "goal", "depth_status",
     "suggested_caller", "tied_callers", "rank", "caller", "display_name",
     "caller_strategy", "compute", "preference_score", "record_score",
-    "per_tf_auprc", "overall", "accuracy", "robustness", "wall_hours",
+    "per_tf_auprc", "integrated_score", "accuracy", "robustness", "wall_hours",
     "peak_mem_gb", "resource_depth", "resource_source",
 ]
 
@@ -116,7 +116,7 @@ def _tsv_rows(reg, bench, cat) -> list[dict[str, str]]:
                             "preference_score": _fmt(row.get("preference_score")),
                             "record_score": _fmt(row.get("record_score")),
                             "per_tf_auprc": _fmt(evidence.get("per_tf_auprc")),
-                            "overall": _fmt(row.get("overall")),
+                            "integrated_score": _fmt(row.get("integrated_score")),
                             "accuracy": _fmt(evidence.get("accuracy")),
                             "robustness": _fmt(evidence.get("robustness")),
                             "wall_hours": _fmt(evidence.get("wall_hours")),

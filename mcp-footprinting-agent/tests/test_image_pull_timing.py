@@ -2,7 +2,11 @@
 
 from mcp_footprint.runtime_knowledge import session_bootstrap
 from mcp_footprint.step_eta import (
+    _IMAGE_PROBE_SAMPLE_S,
+    _IMAGE_PROBE_START_WAIT_S,
+    _IMAGE_PROBE_TIMEOUT_S,
     _fill_short_image_samples,
+    apptainer_pull_probe_command,
     parse_apptainer_pull_probe,
     plan_image_keys,
 )
@@ -23,6 +27,17 @@ def test_empty_caller_does_not_select_every_image():
     assert plan_image_keys(None) == []
     assert plan_image_keys("") == []
     assert plan_image_keys("   ") == []
+
+
+def test_image_probe_waits_for_a_slow_start():
+    command = apptainer_pull_probe_command("docker://docker.1ms.run/yetifootprint/tobias")
+    assert _IMAGE_PROBE_START_WAIT_S == 30
+    assert _IMAGE_PROBE_SAMPLE_S == 15
+    assert _IMAGE_PROBE_TIMEOUT_S == 50
+    assert _IMAGE_PROBE_START_WAIT_S + _IMAGE_PROBE_SAMPLE_S < _IMAGE_PROBE_TIMEOUT_S
+    assert f"seq 1 {_IMAGE_PROBE_START_WAIT_S}" in command
+    assert f"seq 1 {_IMAGE_PROBE_SAMPLE_S}" in command
+    assert "seq 1 8" not in command
 
 
 def test_short_sample_keeps_a_speed():

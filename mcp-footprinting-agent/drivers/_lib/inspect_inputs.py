@@ -352,8 +352,11 @@ def cross_check(aln: dict, peaks: dict, fasta_chroms: list[str]) -> list[dict]:
         })
     if aln.get("format") in ("bam", "cram") and not aln.get("coordinate_sorted"):
         issues.append({"severity": "error", "field": "sort_order",
-                       "message": "alignment is not coordinate-sorted; region fetches "
-                                  "will return nothing even though indexing may succeed",
+                       "message": (
+                           "alignment is not coordinate-sorted; region fetches "
+                           "will return nothing even though indexing may succeed. "
+                           "Tell the user, then sort with prepare_inputs or samtools sort."
+                       ),
                        "fix": "samtools sort (run_prepare_inputs.sh does this)"})
     if aln.get("format") == "bam" and not aln.get("indexed"):
         issues.append({"severity": "warning", "field": "index",
@@ -361,7 +364,12 @@ def cross_check(aln: dict, peaks: dict, fasta_chroms: list[str]) -> list[dict]:
                        "fix": "samtools index (run_prepare_inputs.sh does this)"})
     if peaks and peaks.get("n_peaks") == 0:
         issues.append({"severity": "error", "field": "peaks",
-                       "message": "peak file parsed to zero usable intervals"})
+                       "message": (
+                           "peak file parsed to zero usable intervals. "
+                           "Tell the user, then re-call peaks with plan_peaks_source "
+                           "and run_peak_calling."
+                       ),
+                       "fix": "plan_peaks_source / run_peak_calling"})
     if peaks and peaks.get("columns", 0) < 10 and peaks.get("n_peaks"):
         issues.append({"severity": "warning", "field": "peaks",
                        "message": f"peaks have {peaks['columns']} columns; g-chromVAR and "

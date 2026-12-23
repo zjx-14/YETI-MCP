@@ -5,9 +5,9 @@
 #
 # Trigger is the declared convention, not the file format:
 #   pre_shifted=4/-5     Cell Ranger / already cut-centered (ATAC or scATAC)
-#   scATAC and unset     same default (raw possorted BAM must pass 0)
 #   pre_shifted=0        raw BAM — leave it; HINT applies +4/−5 itself
 #   pre_shifted=4/-4     not this convention; the driver still refuses
+#   empty Tn5 record     stop; 4/-5 is not assumed
 #
 # Writes:
 #   hint_bam.plan    BAM path rgt-hint should read
@@ -48,11 +48,8 @@ case "$PROFILE" in
 esac
 TAG="$PROFILE"
 WANT=0
-if [ "$NORM" = SCATAC ] && [ "$MODE" = UNSET ]; then
-  echo "[$TAG] scATAC: Cell Ranger fragment convention is +4/-5 already applied." >&2
-  echo "[$TAG]         Pass --pre-shifted 0 if this is a raw possorted BAM." >&2
-  WANT=1
-elif [ "$MODE" = PRESHIFT45 ] && { [ "$NORM" = ATAC ] || [ "$NORM" = SCATAC ]; }; then
+assay_require_tn5_shift_record "$ASSAY" "$PRE_SHIFTED" || exit $?
+if [ "$MODE" = PRESHIFT45 ] && { [ "$NORM" = ATAC ] || [ "$NORM" = SCATAC ]; }; then
   WANT=1
 elif [ "$PROFILE" = tobias ] && { [ "$NORM" = DEAMINASE ] || [ "$NORM" = PSEUDOCUTSITE ]; }; then
   # ATACorrect always adds +4/−5. Move edit-site coordinates back first so that

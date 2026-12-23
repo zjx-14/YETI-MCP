@@ -202,7 +202,7 @@ mpbs_peak:
   caveats:
     - "Primary published axis remains the evaluate stage (footprint AUPRC → metrics.json)."
     - "An existing metrics.json with status ok is left unchanged. Pass force=1 to rebuild."
-    - "Scores come from this run's wig, bigWig, or bedGraph when the caller wrote one (HINT calling_signal.wig → method RGT-HINT-MPBS-TC; Wellington wig; ChromBPNet/TOBIAS/ACCESS/scPrinter bigWig; Footprint-tools bedGraph). Site-table callers use the footprint BED."
+    - "Scores come from this run's wig, bigWig, or bedGraph when the caller wrote one (RGT-HINT calling_signal.wig → method RGT-HINT-MPBS-TC; Wellington wig; ChromBPNet/TOBIAS/ACCESS/scPrinter bigWig; Footprint-tools bedGraph). Site-table callers use the footprint BED."
     - "Pass motif_accessions= (cell-line MA allowlist) to filter FIMO subdirs. Use plan_mpbs_backend for literature vs track labels, then run_downstream(stage=mpbs_peak)."
     - "Do not treat evaluate AUPRC as peak MPBS. The ranked objects are FIMO sites inside peaks, not footprint intervals."
   inputs:
@@ -487,7 +487,7 @@ hint_rgtdata:
   default_mem: 16G
   notes: "Download RGT-HINT rgtdata into the reference cache (data.config + organism genome)."
   caveats:
-    - "Environment setup downloads this tree (fetch_genome=1). After submit, the directory is references.rgtdata and is what HINT calls use. A specific rgtdata path may be passed."
+    - "Environment setup downloads this tree (fetch_genome=1). After submit, the directory is references.rgtdata and is what RGT-HINT calls use. A specific rgtdata path may be passed."
     - "Default fetch_genome=1 runs setupGenomicData.py and needs network. fetch_genome=0 only extracts the skeleton from hint.sif and fails if the genome FASTA is missing."
   inputs:
     required: [rgtdata]

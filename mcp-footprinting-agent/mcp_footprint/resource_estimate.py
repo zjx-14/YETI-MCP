@@ -2,7 +2,7 @@
 
 A value is measured only at a recorded depth, interpolated only between two
 recorded depths, or extrapolated outside that range. One recorded depth is not
-scaled. Figure-2 Overall and Accuracy are not estimated here.
+scaled. Figure-2 Integrated Score and Accuracy are not estimated here.
 """
 
 from __future__ import annotations
@@ -205,32 +205,12 @@ def estimate_resources(
     depth_unit = curve.get("depth_unit")
     for block in (wall, memory):
         block["depth_unit"] = depth_unit
-    scope = str(curve.get("scope") or "")
     sample_note = None
-    if scope.startswith("unmatched:"):
-        cell = scope.split(":", 1)[1]
-        missing = (
-            f"No resource rows match cell line {cell}. "
-            "Other cell lines were not used."
-        )
-        for block in (wall, memory):
-            block.clear()
-            block.update({
-                **_status_fields(
-                    evidence="unavailable", provenance="cell_line_conflict",
-                    value=None, constraint=None, comparable=False,
-                ),
-                "method": None,
-                "limit_value": None,
-                "depth_unit": depth_unit,
-                "note": missing,
-            })
-        sample_note = missing + " Runtime and memory are unavailable."
-    elif curve.get("expanded_pseudocutsite"):
+    if curve.get("expanded_pseudocutsite"):
         sample_note = (
-            "Recorded deaminase rows are labeled pseudocutsite_expanded. "
-            "ACCESS-ATAC's benchmark design uses the original deaminase sample. "
-            "These rows were not rewritten."
+            "Recorded deaminase rows for cut-site callers are labeled "
+            "pseudocutsite_expanded. ACCESS-ATAC deaminase rows use the "
+            "original deaminase sample."
         )
     return {
         "wall_hours": wall["ranking_value"],

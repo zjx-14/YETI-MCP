@@ -31,7 +31,7 @@ Recommend a caller for this demo.
 :::{container} yeti-msg yeti-agent
 <p class="yeti-who">Agent · 1</p>
 
-The plan is not confirmed, and nothing has been downloaded or submitted. Two lists come back, scored apart. One is motif-agnostic. The other is motif-informed. A leader on one list is not a rank on the other. Each row has a rank, a caller name, a preference score, the frozen overall, an estimated wall time, and an estimated peak memory. Frozen overall is shown and is not a term in the score. A missing number stays on its list. Pick one name from one list, and name the partition and the absolute work directory.
+The plan is not confirmed, and nothing has been downloaded or submitted. Two lists come back, scored apart. One is motif-agnostic. The other is motif-informed. A leader on one list is not a rank on the other. Each row has a rank, a caller name, a preference score, Integrated Score, an estimated wall time, and an estimated peak memory. Integrated Score is shown and is not a term in the score. A missing number stays on its list. Pick one name from one list, and name the partition and the absolute work directory.
 :::
 
 :::{container} yeti-msg yeti-user

@@ -186,7 +186,7 @@ _USER_PHASE_LABELS: dict[str, str] = {
     "prep:peak_calling": "Peak calling (MACS2)",
     "prep:peakseq_mapdir": "Prepare the PeakSeq reference (DNase2TF)",
     "setup:caller_images": "Pull this caller's images",
-    "setup:hint_rgtdata": "Prepare HINT rgtdata",
+    "setup:hint_rgtdata": "Prepare RGT-HINT rgtdata",
     "setup:references": "Fill references for this path",
     "setup:readiness": "Check whether this caller is ready",
     "prep:compute_jobs": "Preprocessing compute jobs",

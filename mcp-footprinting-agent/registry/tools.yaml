@@ -104,13 +104,13 @@
 # Nothing in a BAM records that a Tn5 shift was applied upstream, so shifting
 # again silently doubles it. {pre_shifted} lets the caller declare the convention
 # already in force. Pass it via prepare_run(extra={"pre_shifted": "..."}):
-#     unset / 0 / raw   the BAM is raw; we apply the full correction
+#     0 / raw           the BAM is raw; we apply the full correction
 #     4/-5              standard ATAC pipeline output; already on target
 #     4/-4              PRINT/scPrinter's internal convention; walked back -1
-# scATAC DEFAULTS to 4/-5, because CellRanger-ATAC fragments arrive shifted.
-# If you are feeding a raw CellRanger possorted BAM (which is NOT shifted),
-# override with extra={"pre_shifted": "0"}.
-# Cell Ranger +4/-5 (and scATAC with the flag unset):
+# An empty Tn5 record is a question. 4/-5 is not assumed, including for scATAC.
+# plan_cut_shift proposes 4/-5 for CellRanger fragments; prepare_run writes the
+# confirmed value. A raw CellRanger possorted BAM needs extra={"pre_shifted": "0"}.
+# Cell Ranger +4/-5:
 #   HINT and TOBIAS reverse-shift the BAM, then let the tool apply +4/−5
 #   (TOBIAS 0.17.3 ATACorrect has no --read-shift).
 #   msCentipede keeps --protocol ATAC_seq: +4/−5 → shift 0/0, +4/−4 → 0/−1.
@@ -128,7 +128,7 @@ HINT:
   in_ranking: true
   notes: "RGT-HINT motif-agnostic footprinting with bias correction."
   caveats:
-    - "Environment setup must call ensure_hint_rgtdata and download the genome (fetch_genome on). Pass rgtdata to choose the directory. After that job is submitted, references.rgtdata is that directory and HINT calls use it."
+    - "Environment setup must call ensure_hint_rgtdata and download the genome (fetch_genome on). Pass rgtdata to choose the directory. After that job is submitted, references.rgtdata is that directory and RGT-HINT calls use it."
   container:
     apptainer: {sif: hint.sif, pull: "docker://yetifootprint/hint:latest"}
     docker: {image: "yetifootprint/hint:latest"}
@@ -137,9 +137,9 @@ HINT:
     footprints: "footprints.bed"
     calling_signal: "*_calling_signal.wig"
   # Ported from pipelines/hint/pipeline.py. {assay} selects DNase vs ATAC (hint-atac).
-  # Cell Ranger +4/-5 (pre_shifted=4/-5, or scATAC with the flag unset) is
-  # reverse-shifted in biotools, then rgt-hint still runs --atac-seq so the ATAC
-  # PDM is kept. Deaminase reads are Tn5 fragments and go through the ATAC mode.
+  # Cell Ranger +4/-5 (pre_shifted=4/-5) is reverse-shifted in biotools, then
+  # rgt-hint still runs --atac-seq so the ATAC PDM is kept. An empty Tn5
+  # record stops. Deaminase reads are Tn5 fragments and go through the ATAC mode.
   # rgtdata genome MUST be pre-staged (or built via ensure_hint_rgtdata); compute
   # nodes typically have no network for setupGenomicData.
   command_status: ported
@@ -277,7 +277,7 @@ Footprint-tools:
   maturity: stable
   in_ranking: true
   notes: "Vierstra footprint-tools; empirical expected cleavage (learn_dm)."
-  caveats: ["Needs sufficient depth for learn_dm; the pseudocutsite adaptation of deaminase is incompatible with learn_dm."]
+  caveats: ["Needs sufficient depth for learn_dm. Deaminase uses the expanded pseudo-cutsite BAM."]
   container:
     apptainer: {sif: footprint_tools.sif, pull: "docker://yetifootprint/footprint-tools:latest"}
     docker: {image: "yetifootprint/footprint-tools:latest"}
@@ -367,7 +367,7 @@ ACCESS-ATAC:
   command_status: ported
   commands:
     - {image: biotools, run: "bash {drivers}/_lib/run_prepare_inputs.sh --bam {bam} --peaks {peaks} --ref-fasta {genome_fasta} --outdir {outdir} --sample {sample} --assay {assay} --macs-genome {genome_size} --chroms {chroms}"}
-    - {image: self, run: "bash {drivers}/access_atac/run_access_atac.sh --bam {bam} --peaks {peaks} --ref-fasta {genome_fasta} --chrom-sizes {chrom_sizes} --macs-genome {genome_size} --outdir {outdir} --sample {sample} --threads {threads} --pre-shifted {pre_shifted}"}
+    - {image: self, run: "bash {drivers}/access_atac/run_access_atac.sh --bam {bam} --peaks {peaks} --ref-fasta {genome_fasta} --chrom-sizes {chrom_sizes} --macs-genome {genome_size} --outdir {outdir} --sample {sample} --threads {threads} --assay {assay} --pre-shifted {pre_shifted}"}
     - {image: biotools, run: "python3 {drivers}/_lib/finalize_outputs.py --outdir {outdir} --caller access-atac"}
 
 scPrinter:

@@ -137,7 +137,7 @@ _CARDS: dict[str, dict[str, Any]] = {
                 "deaminase",
                 "Deaminase",
                 "One assay. Cut-site methods expand pseudo-cuts first. ACCESS-ATAC reads the original BAM and does not expand it.",
-                "Choose this for a deaminase experiment. A pseudo-cut BAM cannot be given to Footprint-tools. Do not skip ACCESS-ATAC because the expanded sample has no ACCESS-ATAC result.",
+                "Choose this for a deaminase experiment. Cut-site callers, including Footprint-tools, use the expanded pseudo-cutsite BAM. ACCESS-ATAC reads the original BAM. Do not skip ACCESS-ATAC because the expanded sample has no ACCESS-ATAC result.",
             ),
         ],
     ),
@@ -233,8 +233,8 @@ _CARDS: dict[str, dict[str, Any]] = {
         question="What should the caller recommendation emphasize?",
         judgment=(
             "This is the recommend_caller goal, not the Q1 analysis step. "
-            "Without a choice there is no caller ranking, and Overall or a default balanced goal is not substituted. "
-            "Overall stays on the result row and is not a term in the score. "
+            "Without a choice there is no caller ranking, and Integrated Score or a default balanced goal is not substituted. "
+            "Integrated Score stays on the result row and is not a term in the score. "
             "The four only options use the same weight table as the prefer options: only sets that term to 1 and the other three to 0. "
             "When the user says prefer, do not change that to only. Use only when the user explicitly wants no share for the other terms. "
             "GPU, a maximum runtime, and a memory cap are hard limits. Ask them separately. They do not become these weights. "
@@ -263,13 +263,13 @@ _CARDS: dict[str, dict[str, Any]] = {
                 "accuracy_only",
                 "Rank by accuracy alone",
                 "Accuracy weight 1. Robustness, time, and memory are 0. The score is still the percentile mean of the six Accuracy metrics.",
-                "Choose this when only agreement with ChIP should rank methods and time and memory do not enter. It is still not the frozen Overall.",
+                "Choose this when only agreement with ChIP should rank methods and time and memory do not enter. It is still not the frozen Integrated Score.",
             ),
             _opt(
                 "balanced",
                 "Balance accuracy, robustness, time, and memory",
                 "Accuracy 0.60, Robustness 0.20, time 0.10, memory 0.10. Each of the six Accuracy metrics and each of the two Robustness metrics is 0.10.",
-                "Choose this when all four terms should enter the score and none is singled out. It is not Overall. Do not choose it because the user said nothing. There is no balanced_only.",
+                "Choose this when all four terms should enter the score and none is singled out. It is not Integrated Score. Do not choose it because the user said nothing. There is no balanced_only.",
             ),
             _opt(
                 "robustness",

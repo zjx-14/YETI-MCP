@@ -469,6 +469,224 @@ def record_tool_exchange(
         return {"ok": False, "error": "archive_failed", "detail": str(exc)}
 
 
+def _plain_text(value: Any, field: str) -> tuple[str | None, dict[str, Any] | None]:
+    text = value if isinstance(value, str) else ""
+    if not text.strip():
+        return None, {"ok": False, "error": "dialogue_incomplete", "detail": f"{field} is empty"}
+    return text, None
+
+
+def _choice_card(slot: str | None) -> dict[str, Any] | None:
+    if not str(slot or "").strip():
+        return None
+    from .choice_prompts import prompt_fixed_choice
+
+    card = prompt_fixed_choice(str(slot).strip())
+    if not isinstance(card, dict) or card.get("ok") is False or not card.get("options"):
+        return None
+    return card
+
+
+def _card_options(card: dict[str, Any]) -> list[dict[str, str]]:
+    rows: list[dict[str, str]] = []
+    for item in card.get("options") or []:
+        if not isinstance(item, dict) or not str(item.get("id") or "").strip():
+            continue
+        rows.append({
+            "id": str(item.get("id")),
+            "label": str(item.get("label_en") or item.get("label_zh") or ""),
+            "explanation": str(item.get("explanation_zh") or ""),
+            "judgment": str(item.get("judgment_zh") or ""),
+        })
+    return rows
+
+
+def _submitted_options(options: Any) -> tuple[list[dict[str, str]] | None, dict[str, Any] | None]:
+    if options is None:
+        return None, None
+    if not isinstance(options, list) or not options:
+        return None, {"ok": False, "error": "dialogue_incomplete", "detail": "options must list each offered choice"}
+    rows: list[dict[str, str]] = []
+    seen: set[str] = set()
+    for item in options:
+        if isinstance(item, str):
+            option_id = item.strip()
+            label = explanation = judgment = ""
+        elif isinstance(item, dict):
+            option_id = str(item.get("id") or "").strip()
+            label = str(item.get("label") or item.get("label_en") or item.get("label_zh") or "")
+            explanation = str(item.get("explanation") or item.get("explanation_zh") or "")
+            judgment = str(item.get("judgment") or item.get("judgment_zh") or "")
+        else:
+            return None, {"ok": False, "error": "dialogue_incomplete", "detail": "each option needs an id"}
+        if not option_id or option_id in seen:
+            return None, {"ok": False, "error": "dialogue_incomplete", "detail": "each option id must be unique"}
+        seen.add(option_id)
+        rows.append({
+            "id": option_id,
+            "label": label,
+            "explanation": explanation,
+            "judgment": judgment,
+        })
+    return rows, None
+
+
+def _resolve_choice(
+    slot: str | None,
+    selected_id: str | None,
+    options: Any,
+) -> tuple[dict[str, Any] | None, dict[str, Any] | None]:
+    """Pair a reply with the options that belong to it.
+
+    A fixed-choice slot stores that slot's full option list. Any list the
+    caller also passes must be the same ids. Other turns store the offered
+    list when the caller passes one.
+    """
+    chosen = str(selected_id or "").strip() or None
+    card = _choice_card(slot)
+    submitted, error = _submitted_options(options)
+    if error:
+        return None, error
+    if card is not None:
+        official = _card_options(card)
+        allowed = {row["id"] for row in official}
+        if not chosen:
+            return None, {
+                "ok": False,
+                "error": "dialogue_incomplete",
+                "detail": "a fixed-choice reply needs selected_id",
+                "allowed_values": sorted(allowed),
+            }
+        if chosen not in allowed:
+            return None, {
+                "ok": False,
+                "error": "dialogue_incomplete",
+                "detail": f"selected_id {chosen!r} is not one of this slot's options",
+                "allowed_values": sorted(allowed),
+            }
+        if submitted is not None and {row["id"] for row in submitted} != allowed:
+            return None, {
+                "ok": False,
+                "error": "dialogue_incomplete",
+                "detail": "options must be this slot's full option list",
+                "allowed_values": sorted(allowed),
+            }
+        return {"slot": str(card.get("slot") or slot), "selected_id": chosen, "options": official}, None
+    if submitted is not None and not chosen:
+        return None, {"ok": False, "error": "dialogue_incomplete", "detail": "selected_id is missing"}
+    if chosen and (submitted is None or chosen not in {row["id"] for row in submitted}):
+        return None, {
+            "ok": False,
+            "error": "dialogue_incomplete",
+            "detail": "selected_id is not one of the offered options",
+        }
+    return {
+        "slot": str(slot).strip() or None if slot else None,
+        "selected_id": chosen,
+        "options": submitted,
+    }, None
+
+
+def record_dialogue_turn(
+    *,
+    assistant_text: str,
+    user_text: str,
+    slot: str | None = None,
+    selected_id: str | None = None,
+    options: Any = None,
+) -> dict[str, Any]:
+    """Append one shown reply to the bound task. Does not read the host chat.
+
+    ``assistant_text`` and ``user_text`` are stored as submitted. A known
+    fixed-choice slot also stores that slot's full option list and the
+    selected id. A missing context or task does not create one.
+    """
+    shown, error = _plain_text(assistant_text, "assistant_text")
+    if error:
+        return error
+    reply, error = _plain_text(user_text, "user_text")
+    if error:
+        return error
+    choice, error = _resolve_choice(slot, selected_id, options)
+    if error:
+        return error
+    assert shown is not None and reply is not None and choice is not None
+    if not _enabled():
+        return {"ok": True, "skipped": True, "stored": False}
+    try:
+        from .context_manager import bound_resolution, resolve_tool_task_id
+        from .runtime_guard import checkpoint_execution, note_completed
+
+        checkpoint_execution("dialogue")
+        resolved = resolve_tool_task_id(None)
+        if not resolved.get("ok"):
+            failed = dict(resolved)
+            failed["written"] = False
+            return failed
+        task_id = str(resolved["task_id"])
+        bound = bound_resolution() or {}
+        context_id = str(bound.get("context_handle") or resolved.get("context_handle") or "").strip() or None
+        now = utc_now()
+        interaction_id = "int-" + uuid.uuid4().hex
+        with _locked():
+            root = _task_root(task_id)
+            if not (root / "task.json").is_file():
+                return {"ok": False, "error": "task_not_found", "detail": task_id, "written": False}
+            index_path = root / "dialogue" / "index.jsonl"
+            seq = len(_manager().store.read_jsonl(index_path)) + 1
+            turn = {
+                "schema_version": SCHEMA_VERSION,
+                "interaction_id": interaction_id,
+                "interaction_type": "dialogue",
+                "task_id": task_id,
+                "context_id": context_id,
+                "seq": seq,
+                "timestamp": now,
+                "slot": choice["slot"],
+                "assistant_text": shown,
+                "user_text": reply,
+                "options": choice["options"],
+                "selected_id": choice["selected_id"],
+            }
+            stored = _safe_summary(turn)
+            if not isinstance(stored, dict):
+                return {"ok": False, "error": "dialogue_incomplete", "detail": "the turn could not be stored"}
+            path = root / "interactions" / f"interaction-{interaction_id}.json"
+            _write(path, stored)
+            _append(root / "interactions" / "index.jsonl", {
+                "interaction_id": interaction_id,
+                "interaction_type": "dialogue",
+                "task_id": task_id,
+                "seq": seq,
+                "timestamp": now,
+                "slot": stored.get("slot"),
+                "selected_id": stored.get("selected_id"),
+            })
+            _append(index_path, {
+                "seq": seq,
+                "interaction_id": interaction_id,
+                "timestamp": now,
+                "slot": stored.get("slot"),
+                "selected_id": stored.get("selected_id"),
+                "path": str(path),
+            })
+        note_completed({"action": "dialogue", "command": str(path), "ok": True})
+        return {
+            "ok": True,
+            "stored": True,
+            "interaction_id": interaction_id,
+            "task_id": task_id,
+            "context_handle": context_id,
+            "seq": seq,
+            "slot": stored.get("slot"),
+            "selected_id": stored.get("selected_id"),
+            "options": stored.get("options"),
+            "path": str(path),
+        }
+    except Exception as exc:
+        return {"ok": False, "error": "archive_failed", "detail": str(exc), "written": False}
+
+
 def note_job(record: dict[str, Any], path: str) -> dict[str, Any]:
     """Index a job file that already exists. Does not copy it or query a scheduler."""
     if not _enabled():

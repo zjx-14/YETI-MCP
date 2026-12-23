@@ -47,7 +47,7 @@ EVALUATE_VS_MPBS: dict[str, Any] = {
         "ranking_unit": "Each FIMO motif site overlapping sample peaks (MPBSs)",
         "labels": "ChIP bound at that motif site (same TF panel)",
         "scores": "Method-native track or site table at the MPBS coordinate "
-        "(not footprint-BED ranking, not legacy HINT BAM TC)",
+        "(not footprint-BED ranking, not legacy RGT-HINT BAM TC)",
         "paper_role": "Secondary comparison; read mpbs_vs_evaluate_compare.tsv",
     },
     "do_not_confuse": [
@@ -71,7 +71,7 @@ EVALUATE_VS_MPBS: dict[str, Any] = {
         },
         "mcp_generic": (
             "run_downstream(mpbs_peak) uses drivers/mpbs/run_mpbs_peak.py — auto track discovery "
-            "or footprint BED fallback. HINT with calling_signal.wig is scored as RGT-HINT-MPBS-TC."
+            "or footprint BED fallback. RGT-HINT with calling_signal.wig is scored as RGT-HINT-MPBS-TC."
         ),
         "batch_compare_note": (
             "For numbers comparable to mpbs_vs_evaluate_compare.tsv, run "
@@ -86,7 +86,9 @@ def resolve_mpbs_backend(caller: str | None) -> dict[str, Any]:
     name = (caller or "").strip()
     if not name:
         return {"ok": False, "error": "caller required"}
-    if name.upper() == "HINT" or name.lower() == "hint":
+    from .method_identity import canonical_method_id
+
+    if canonical_method_id(name) == "HINT" or name.upper() == "HINT" or name.lower() == "hint":
         return {
             "ok": True,
             "caller": "HINT",

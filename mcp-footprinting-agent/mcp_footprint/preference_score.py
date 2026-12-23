@@ -1,6 +1,6 @@
 """User preference score on top of frozen benchmark columns.
 
-The score does not replace benchmark Overall. Weights are the named preset or
+The score does not replace benchmark Integrated Score. Weights are the named preset or
 the four numbers the user passed. A missing value is the worst percentile in
 that component. The caller stays in the group. Weights are not renormalized.
 """
@@ -16,7 +16,7 @@ _UNSURE = {"unsure", "undecided", "explore", "exploration"}
 # Accuracy has six recorded metrics, robustness two, time one, memory one.
 # ``balanced`` gives each of those ten units weight 0.1 (6:2:1:1). Prefer goals
 # put 0.8 on the named axis and split the remaining 0.2 across the other axes
-# in that same 6:2:1:1 ratio. The frozen Overall number is not a term.
+# in that same 6:2:1:1 ratio. The frozen Integrated Score number is not a term.
 _AXIS_UNITS = {"accuracy": 6, "robustness": 2, "time": 1, "memory": 1}
 _PRIMARY_SHARE = 0.8
 _BALANCED_WEIGHTS = {
@@ -73,7 +73,7 @@ _GOAL_PRIMARY = {
     "memory": "memory",
     "mem": "memory",
 }
-_BALANCED_GOALS = {"balanced", "overall", "default"}
+_BALANCED_GOALS = {"balanced", "overall", "default", "integrated_score", "integrated score", "integrated-score"}
 # Legacy scientific/computational pair names still map onto the same tables.
 _PRESET_PRIMARY = {
     ("accuracy", "balanced"): "accuracy",

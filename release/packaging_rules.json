@@ -18,6 +18,8 @@
     }
   },
   "common_exclude": [
+    {"prefix": ".git/", "reason": "version-control metadata is not part of a release"},
+    {"exact": ".git", "reason": "version-control metadata is not part of a release"},
     {"prefix": ".cursor/", "reason": "local IDE configuration"},
     {"prefix": "_acceptance_runs/", "reason": "run records belong in the work directory"},
     {"prefix": ".pytest_cache/", "reason": "test cache"},

@@ -667,6 +667,11 @@ def _canon_caller(name: Any) -> str | None:
     raw = str(name or "").strip()
     if not raw:
         return None
+    from .method_identity import canonical_method_id
+
+    mapped = canonical_method_id(raw)
+    if mapped and mapped in CALLER_STEPS:
+        return mapped
     if raw in CALLER_STEPS:
         return raw
     folded = raw.lower().replace("_", "-")
@@ -753,7 +758,7 @@ def _locate_step(
     progress: dict[str, Any],
     step_pct: float,
 ) -> tuple[list[tuple[str, str]], int | None, float | None, bool]:
-    """Return plan, index, fill used for the overall bar, and whether the live step is coarse.
+    """Return plan, index, fill used for the Overall progress bar, and whether the live step is coarse.
 
     The coarse caller slot (``step_id=caller``) is spread across that method's steps.
     A concrete step id stays on that step and keeps its own percent.
@@ -1130,14 +1135,14 @@ def build_progress_bars(
 ) -> dict[str, Any]:
     """Two bars: overall run position, and percent inside the active step.
 
-    Overall walks only the stages in ``workflow_stages`` / ``goal`` (from
+    Overall progress walks only the stages in ``workflow_stages`` / ``goal`` (from
     ``job_scope.json`` or ``spec.json``). Default when unset: caller steps plus motif → evaluate →
     mpbs_peak. A single caller-wide percent is spread
     across those caller steps. A concrete step id stays on that step.     The step
     bar uses ``current_step.txt`` percent when that percent has moved, then
     done/total, then the matching checkpoint (``done_tfs``). A still-zero
     checkpoint uses elapsed time over that step's estimate, and stays below
-    100 until the step finishes. The overall bar counts finished steps plus
+    100 until the step finishes. The Overall progress bar counts finished steps plus
     that same fraction. An estimate line is always included, then one
     remaining time per step and a total. Caller and motif come from previous
     runs. Caller, evaluate, mpbs_peak, LDSC, g-chromVAR, and finemapping scale
@@ -1338,14 +1343,14 @@ def _bars_at(
     step_bar = render_bar(step_pct)
     eta = eta or _eta_view({})
     eta_text = str(eta.get("text") or "").strip()
-    lines = [_bar_line("Overall", overall_bar, overall_pct, overall_detail)]
+    lines = [_bar_line("Overall progress", overall_bar, overall_pct, overall_detail)]
     if eta_text:
         lines.append(eta_text)
     lines.append(_bar_line("Current step", step_bar, step_pct, step_label_detail))
     text = "\n".join(lines)
     return {
         "overall": {
-            "label": "Overall",
+            "label": "Overall progress",
             "pct": _clamp_pct(overall_pct),
             "bar": overall_bar,
             "detail": overall_detail,

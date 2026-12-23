@@ -4,7 +4,7 @@ Before `prepare_run` / `submit_job`, the agent should confirm **data**, **shared
 
 ## Request plan (first)
 
-1. Confirm input mode, assay, goal, caller, genome, and data source. `apply_omitted_plan_defaults` does not fill an omitted genome or data source, and it does not read `config.genome` or `references.genome_fasta`. `draft_request_plan` then returns `ok: false` and `needs_confirmation` until both are present. A user-supplied genome must be `hg38`, `hg19`, `mm39`, or `mm10`. `GRCh38`, `GRCh37`, `GRCm39`, and `GRCm38` are aliases of those four. Any other token stays unresolved and is not replaced with hg38. An `input_profile` may suggest a candidate assembly, but `confirm=True` still fails until the user passes that genome. `prepare_run` refuses an omitted genome and does not substitute the configured FASTA. Data source must be one of `user_paths`, `encode_search`, `sra_search`, or `benchmark_template`. Example: `plan_request(input_mode="call_with_registry", data_source="user_paths", assay="ATAC-seq", genome="hg38", goal="footprint_only", caller="HINT")`. A demo may pass `scenario` so the published manifest supplies the fields that scenario already records, including its genome. Do not omit genome expecting hg38, and do not omit data source expecting the benchmark template. Use `user_paths` only when the user already gave BAM, peaks, or fragments.
+1. Confirm input mode, assay, goal, caller, genome, and data source. `apply_omitted_plan_defaults` does not fill an omitted genome or data source, and it does not read `config.genome` or `references.genome_fasta`. `draft_request_plan` then returns `ok: false` and `needs_confirmation` until both are present. A user-supplied genome must be `hg38`, `hg19`, `mm39`, or `mm10`. `GRCh38`, `GRCh37`, `GRCm39`, and `GRCm38` are aliases of those four. Any other token stays unresolved and is not replaced with hg38. An `input_profile` may suggest a candidate assembly, but `confirm=True` still fails until the user passes that genome. `prepare_run` refuses an omitted genome and does not substitute the configured FASTA. Data source must be one of `user_paths`, `encode_search`, `sra_search`, or `benchmark_template`. Example: `plan_request(input_mode="call_with_registry", data_source="user_paths", assay="ATAC-seq", genome="hg38", goal="footprint_only", caller="RGT-HINT")`. A demo may pass `scenario` so the published manifest supplies the fields that scenario already records, including its genome. Do not omit genome expecting hg38, and do not omit data source expecting the benchmark template. Use `user_paths` only when the user already gave BAM, peaks, or fragments.
 2. `plan_request(...)` with `confirm` omitted shows What this run is (`what_this_run_is.markdown_table`) every time, then `downloads_and_prep.markdown_table`, the plan, and `setup_steps`. Environment setup and preprocessing are two different major steps. `setup_steps` lists only steps that will run. A finished or skipped step is not listed. Show the Q question table (Table A, every Q1–Q21 row) and the E question table (Table B, every E row or an empty table) in that same turn, demo or not. Then stop so the user can confirm execution or request a change. Pass `confirm=True` only after the user confirms that complete plan.
 3. Configure the environment and download data only for the steps on that list.
 
@@ -14,7 +14,7 @@ Before `prepare_run` / `submit_job`, the agent should confirm **data**, **shared
 2. User explicitly OKs the workspace (quota, cluster path, bind mounts).
 3. `plan_workdir(confirm_workdir=True)` or pass `confirm_workdir=True` on the first `prepare_run` / `fetch_benchmark_data` / `benchmark_*` call.
 
-Mutating tools refuse with `needs_confirmation` until step 3. **Heavy remote probes** also wait: `inspect_inputs(...)` and `check_images(probe=True)` return `needs_confirmation` until workdir is confirmed (use `check_images(probe=False)` or `plan_container_images` for path planning only). `server_config()` includes `workdir_needs_confirmation`.
+Mutating tools ask for confirmation with `needs_confirmation` until step 3. A missing confirmation asks the user. It does not start submit, pull, or mkdir. **Heavy remote probes** also wait: `inspect_inputs(...)` and `check_images(probe=True)` return `needs_confirmation` until workdir is confirmed (use `check_images(probe=False)` or `plan_container_images` for path planning only). `server_config()` includes `workdir_needs_confirmation`.
 
 ## Automated remediation (audited)
 
@@ -37,9 +37,12 @@ Returns:
 
 - `missing_required` — registry inputs still empty
 - `paths` — batched `test -e` for placeholders the caller uses (FASTA, FIMO, rgtdata, user BAM, …)
-- `warnings` — e.g. hg38 blacklist while `genome=mm39`
+- `warnings` — e.g. hg38 blacklist while `genome=mm39`. Auto-repairable input warnings stay warnings.
 - `next_steps` — which `ensure_*` tool to run next
 - `images` — caller + biotools image present under `containers_dir`
+- `ask` — when a path is missing, a caller does not support the assay, motif_db or fimo_root is missing, or chromosome names or lengths conflict. The check explains the gap and asks the user. It does not replace the caller or start the run.
+
+A missing BAM or peaks path asks the user for the file. An alignment that is not coordinate-sorted is reported to the user, and it can then be sorted with prepare_inputs or samtools sort. A peak file that parses to zero intervals is reported to the user, and peaks can then be called again with `plan_peaks_source` and `run_peak_calling`. Peak or FASTA contigs that do not match the alignment are explained, and the user is asked. Missing `motif_db` or `fimo_root` asks whether to run `ensure_references`, `ensure_fimo`, or FIMO cache staging, or asks the user to provide the path. A caller that does not support the assay asks the user to choose again.
 
 ## External footprint BED / track (no registry caller)
 
@@ -86,7 +89,7 @@ Build images locally with your existing Dockerfiles; MCP pulls registry refs —
 | Gap | MCP tool |
 |-----|----------|
 | Managed URL assets (e.g. mm39 FASTA) | `ensure_references(names=[...])` |
-| HINT `rgtdata` / genome | `ensure_hint_rgtdata` (checked in `check_run_readiness`, `plan_method_config`, and `prepare_run`) |
+| RGT-HINT `rgtdata` / genome | `ensure_hint_rgtdata` (checked in `check_run_readiness`, `plan_method_config`, and `prepare_run`) |
 | scPrinter `scprinter_data` cache (cold start) | `bootstrap_scprinter_offline_cache` — see [scprinter_cold_start_orchestration.md](scprinter_cold_start_orchestration.md) |
 | scPrinter cache (six-file top-up) | `ensure_scprinter_cache` |
 | Driver scripts | `sync_drivers` |

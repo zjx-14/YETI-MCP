@@ -244,7 +244,7 @@ _ROWS: tuple[tuple[str, str, int, str, str, str, str], ...] = (
     ),
     (
         "cd34_lineage_tf_profiles", "supplementary", 20,
-        "HINT differential Tn5 for ten lineage factors",
+        "RGT-HINT differential Tn5 for ten lineage factors",
         "Twenty subplots: ten factors by scPrinter and ChromBPNet. Factors are MEIS1, HOXA9, TCF3, BCL11A, GATA1, KLF1, CEBPA, BATF3, IRF8, and TCF4. Shared FIMO hits that overlap a footprint in any of the eight CD34 populations. Each subplot has its own y-axis.",
         "", "",
     ),

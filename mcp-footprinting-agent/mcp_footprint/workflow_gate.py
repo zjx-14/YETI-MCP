@@ -23,6 +23,31 @@ _TERMINAL = {"SUCCEEDED", "FAILED", "SKIPPED", "BLOCKED"}
 _OPEN = {"PREPARED", "RUNNING", "UNKNOWN"}
 
 
+def _unready_artifact_ask(artifact_id: str, producer: str, state: str) -> str:
+    """Ask the user how to fill an unready input. Downstream still does not consume it."""
+    name = str(artifact_id or "")
+    source = str(producer or "")
+    if source in {"motif", "motif_import", "annotation"} or "motif" in name:
+        return (
+            f"Motif product {name} is not READY ({state}). "
+            "If motif scoring or import has not finished, ask whether to run that step. "
+            "Otherwise ask the user to provide the motif output. "
+            "A later step does not consume this artifact until it is READY."
+        )
+    if source in {"caller", "prep", "peaks", "pseudocutsite", "pseudobulk"}:
+        return (
+            f"Artifact {name} from {source} is not READY ({state}). "
+            "Ask whether to run the corresponding prep or caller step, "
+            "or ask the user to provide the file. "
+            "A later step does not consume this artifact until it is READY."
+        )
+    return (
+        f"Artifact {name} is not READY ({state}). "
+        "Ask the user to provide it, or to run the step that produces it. "
+        "A later step does not consume this artifact until it is READY."
+    )
+
+
 def classify_contract(plan: dict[str, Any] | None) -> dict[str, Any]:
     """Frozen contract, explicit legacy, or blocked. Never a silent phase fallback."""
     plan = plan if isinstance(plan, dict) else {}
@@ -801,7 +826,19 @@ def decide_step(workflow: dict[str, Any], journal: dict[str, Any], step_id: str,
         if state == "UNKNOWN":
             return {"action": "UNKNOWN", "submit": False, "reason": view.get("reason") or "input artifact is unknown", "artifact": artifact_id, "step_id": step_id, "unit_id": unit}
         reason = view.get("reason") or ("input artifact is invalid" if state == "INVALID" else "input artifact is missing")
-        return {"action": "BLOCKED", "submit": False, "reason": reason, "artifact": artifact_id, "artifact_status": state, "step_id": step_id, "unit_id": unit}
+        producer = str(spec.get("producer") or "")
+        ask = _unready_artifact_ask(artifact_id, producer, state)
+        return {
+            "action": "BLOCKED",
+            "submit": False,
+            "reason": reason,
+            "artifact": artifact_id,
+            "artifact_status": state,
+            "step_id": step_id,
+            "unit_id": unit,
+            "needs_confirmation": True,
+            "ask": ask,
+        }
     return {"action": "RUN", "submit": True, "reason": "", "step_id": step_id, "unit_id": unit, "operation_key": key}
 
 

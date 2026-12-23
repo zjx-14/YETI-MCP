@@ -16,7 +16,7 @@ PHASE_LABELS: dict[str, str] = {
     "peaks_optional": "Peak calling",
     "caller": "Calling",
     "motif": "Motif annotation",
-    "motif_import": "motif 信息整理",
+    "motif_import": "Motif import",
     "evaluate": "Footprint evaluate",
     "genetic": "Genetic enrichment",
     "figures": "Figures",
@@ -27,7 +27,7 @@ PHASE_LABELS: dict[str, str] = {
 # They stay on the same bar as the rest of the plan.
 REFERENCE_STEPS: dict[str, str] = {
     "build_peakseq_mapdir": "PeakSeq mappability",
-    "ensure_hint_rgtdata": "HINT rgtdata",
+    "ensure_hint_rgtdata": "RGT-HINT rgtdata",
     "bootstrap_scprinter_offline_cache": "scPrinter cache",
     "ensure_scprinter_cache": "scPrinter cache",
     "fetch_benchmark_data": "Benchmark download",
@@ -109,7 +109,7 @@ def present_full_bars(
     run_dir: str | None = None,
     job_elapsed_hours: float | None = None,
 ) -> dict[str, Any]:
-    """The bar labeled Overall is the confirmed plan, not one segment of it.
+    """The bar labeled Overall progress is the confirmed plan, not one segment of it.
 
     Setup and job checks keep their own numbers. Those numbers feed this bar.
     A reference job such as PeakSeq mappability is one of the plan steps.
@@ -463,7 +463,7 @@ def _budget_from_step_schedule(
     est: dict[str, Any],
     phases: list[str],
 ) -> dict[str, float] | None:
-    """Weight the overall bar by the step-time table shown when the method was chosen.
+    """Weight the Overall progress bar by the step-time table shown when the method was chosen.
 
     Hours that are not on that table are not added.
     """
@@ -808,7 +808,7 @@ def _plan_report(
         overall_detail += f" · about {format_duration(float(total_remain))} left"
     step_detail_line = title if not bits else f"{title}  ·  {' · '.join(bits)}"
     sections = [
-        _bar_line("Overall", render_bar(overall_pct), overall_pct, overall_detail),
+        _bar_line("Overall progress", render_bar(overall_pct), overall_pct, overall_detail),
         _bar_line("Current step", render_bar(step_pct), step_pct, step_detail_line),
     ]
     process = _process_sentence(
@@ -904,7 +904,7 @@ def build_workflow_bars(
     figure_snap: dict[str, Any] | None = None,
     report_snap: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """One overall bar plus current step, with per-phase ETA lines."""
+    """One Overall progress bar plus current step, with per-phase ETA lines."""
     plan = plan or {}
     phases = phases_in_scope(plan)
     budgets = _hours_budget(plan, phases)

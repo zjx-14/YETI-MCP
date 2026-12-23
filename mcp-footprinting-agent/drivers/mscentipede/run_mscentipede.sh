@@ -45,19 +45,21 @@ fi
 
 # --protocol ATAC_seq applies MSCENTIPEDE_ATAC_PLUS_SHIFT / MINUS_SHIFT
 # (default +4/−5). Residuals against that target:
-#   4/-5 or scATAC unset (Cell Ranger)  already there → 0/0
+#   4/-5                                already there → 0/0
 #   4/-4 (PRINT/scPrinter)              minus strand is 1 bp short → 0/-1
 #   raw                                 apply the full +4/−5
+# An empty Tn5 record stops; 4/-5 is not assumed.
 MODE=$(assay_pre_shifted_mode "$PRE_SHIFTED") || exit $?
 NORM=$(assay_norm "$ASSAY") || {
   echo "[mscentipede] ERROR: assay ${ASSAY:-<empty>} is unresolved. DNASE was not assumed." >&2
   exit 2
 }
+assay_require_tn5_shift_record "$ASSAY" "$PRE_SHIFTED" || exit $?
 if [ -z "$PROTOCOL" ]; then
   if assay_is_tn5 "$ASSAY"; then PROTOCOL="ATAC_seq"; else PROTOCOL="DNase_seq"; fi
 fi
 if [ "$PROTOCOL" = ATAC_seq ]; then
-  if { [ "$NORM" = SCATAC ] && [ "$MODE" = UNSET ]; } || [ "$MODE" = PRESHIFT45 ]; then
+  if [ "$MODE" = PRESHIFT45 ]; then
     export MSCENTIPEDE_ATAC_PLUS_SHIFT=0
     export MSCENTIPEDE_ATAC_MINUS_SHIFT=0
     echo "[mscentipede] Cell Ranger +4/-5 already applied: --protocol ATAC_seq shift 0/0" >&2

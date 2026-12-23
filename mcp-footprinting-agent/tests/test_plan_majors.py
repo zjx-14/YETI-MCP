@@ -71,6 +71,12 @@ def test_plan_lists_only_steps_that_will_run():
     assert "already present" not in listed
     assert "biotools" in listed
     assert "mini_reference" not in listed
+    completed = [row["name"] for row in out["completed_steps"]]
+    assert "mini_reference" in completed
+    assert "dnase2tf" in completed
+    assert "biotools" not in completed
+    assert "build_peakseq_mapdir" not in completed
+    assert "already complete" in out["completed_markdown_table"]
 
     schedule = build_step_schedule(out)
     majors = [row["name"] for row in schedule["major_rows"]]
@@ -84,6 +90,32 @@ def test_plan_lists_only_steps_that_will_run():
     assert "ensure_references" not in detail
     assert "| Environment setup |" in schedule["markdown_table"]
     assert "| Preprocessing |" in schedule["markdown_table"]
+
+
+def test_a_major_sums_estimated_steps_and_names_the_rest():
+    schedule = build_step_schedule({
+        "locked_steps": [
+            _row("plan_setup_environment", "plan_setup_environment", 0.05),
+            _row("tobias", "pull_container_images", None, id="pull_container_images:tobias"),
+            _row("biotools", "pull_container_images", 0.17, id="pull_container_images:biotools"),
+            _row("scatac_pseudobulk", "run_prep", None, id="scatac_pseudobulk", kind="compute"),
+            _row("peaks_optional", "run_peak_calling", None, id="peaks_optional", kind="compute"),
+            _row("prepare_run", "prepare_run", 0.1),
+        ],
+    })
+    by_name = {row["name"]: row for row in schedule["major_rows"]}
+    environment = by_name["Environment setup"]
+    preprocessing = by_name["Preprocessing"]
+    assert environment["hours"] == 0.22
+    assert environment["unestimated_steps"] == ["tobias"]
+    assert environment["estimate_complete"] is False
+    assert preprocessing["hours"] == 0.1
+    assert preprocessing["unestimated_steps"] == ["scatac_pseudobulk", "peaks_optional"]
+    table = schedule["markdown_table"]
+    assert "| Environment setup | 13 min; unestimated: tobias |" in table
+    assert "| Preprocessing | 6 min; unestimated: scatac_pseudobulk, peaks_optional |" in table
+    assert "| Environment setup | no estimate |" not in table
+    assert "| Preprocessing | no estimate |" not in table
 
 
 def test_a_major_with_nothing_to_run_is_omitted():

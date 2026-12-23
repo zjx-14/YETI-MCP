@@ -37,7 +37,7 @@ The six paths are peers. They do not depend on each other. Running only one of t
 | BMMC motif-agnostic | `./run_singlecell.sh bmmc motif-agnostic` |
 | BMMC motif-informed | `./run_singlecell.sh bmmc motif-informed` |
 
-When the peer, dataset, or strategy is not named, a terminal asks one item at a time. For a non-TTY or a batch run, pass the arguments, or set `YETI_DEMO_PEER` and `YETI_DEMO_ACCEPT_PEER=1` (`run_demos_matrix.sh` already passes explicit arguments for each peer). `./run_demo.sh` asks only the bulk strategy. `./run_singlecell.sh` can ask for the dataset and the strategy. `./run_peer.sh` covers all six in one menu. HINT needs `ensure_hint_rgtdata` to download a genome for the organism. Footprints still use only the chr19 BAM and peaks.
+When the peer, dataset, or strategy is not named, a terminal asks one item at a time. For a non-TTY or a batch run, pass the arguments, or set `YETI_DEMO_PEER` and `YETI_DEMO_ACCEPT_PEER=1` (`run_demos_matrix.sh` already passes explicit arguments for each peer). `./run_demo.sh` asks only the bulk strategy. `./run_singlecell.sh` can ask for the dataset and the strategy. `./run_peer.sh` covers all six in one menu. RGT-HINT needs `ensure_hint_rgtdata` to download a genome for the organism. Footprints still use only the chr19 BAM and peaks.
 
 Running both strategies for one dataset in one process (`both`) is still supported. With `--continue-on-error`, a failure of the first does not block the second (useful for diagnosis):
 
@@ -101,7 +101,7 @@ Developers diagnosing an archive that is already checksummed can set `YETI_DEMO_
 
 ## MCP flow
 
-`config/request.txt` is the fixed description of this chr19 ATAC-seq analysis. `run_demo.sh` starts `python -m mcp_footprint` through `agent/yeti_mcp/McpClient`. Both paths use `goal=balanced` and pass `strategy`. The caller comes from that `recommend_caller`. The recorded motif-agnostic value is DNase2TF. The recorded motif-informed value is TOBIAS. If the bulk recommendation does not match that record, the script stops and does not switch callers. The confirmed `plan_request.setup_steps` decide the environment steps. Images, the reference, DNase2TF `build_peakseq_mapdir`, and HINT `ensure_hint_rgtdata` run only when the plan lists them.
+`config/request.txt` is the fixed description of this chr19 ATAC-seq analysis. `run_demo.sh` starts `python -m mcp_footprint` through `agent/yeti_mcp/McpClient`. Both paths use `goal=balanced` and pass `strategy`. The caller comes from that `recommend_caller`. The recorded motif-agnostic value is DNase2TF. The recorded motif-informed value is TOBIAS. If the bulk recommendation does not match that record, the script stops and does not switch callers. The confirmed `plan_request.setup_steps` decide the environment steps. Images, the reference, DNase2TF `build_peakseq_mapdir`, and RGT-HINT `ensure_hint_rgtdata` run only when the plan lists them.
 
 `plan_workdir` matches production MCP: it shows `runs_root` first, and sets `confirm_workdir=True` only after the terminal enters `y` or `yes`. Unattended batches (`run_demos_matrix.sh`) default to `YETI_DEMO_ACCEPT_WORKDIR=1`. A single run can set that variable or pass `--accept-workdir`.
 

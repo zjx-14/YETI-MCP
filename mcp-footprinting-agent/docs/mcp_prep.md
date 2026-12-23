@@ -30,4 +30,4 @@ Legacy external runner (unusual): [`legacy_prep.md`](legacy_prep.md).
 Use `run_benchmark_preprocess` / `run_prep` / `run_bedpe_pseudobulk` / `run_peak_calling`
 per `execution.roadmap`, then `prepare_run` → `submit_job`. No second prep system.
 
-`prepare_run` confirms `pre_shifted`. A fragments input writes `pre_shifted.path` as `4/-5`. ACCESS-ATAC receives that value and does not shift an already corrected BAM again. If neither the argument nor `pre_shifted.path` is set, ACCESS stops and asks. An omitted assay is not treated as ATAC-seq. An omitted genome is not treated as hg38.
+`prepare_run` confirms `pre_shifted`. A fragments input writes `pre_shifted.path` as `4/-5`. Every caller receives that value and does not shift an already corrected BAM again. If neither the argument nor `pre_shifted.path` is set on a Tn5 assay, the caller stops and asks. An omitted assay is not treated as ATAC-seq. An omitted genome is not treated as hg38.

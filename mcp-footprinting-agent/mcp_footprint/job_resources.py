@@ -217,24 +217,21 @@ def _reuse_metrics(
     n_cut_sites: float | None,
     execution_context: dict[str, Any] | None = None,
 ) -> tuple[bool, bool]:
-    """Runtime and memory are reusable on their own once the shared context matches.
+    """Reuse the fitted curve when caller and assay match.
 
-    Shared context is the scale, unit, caller, assay, profile, input type,
-    engine mode, and evidence tier. A model id, version, or family change
-    drops only that metric. Local calibration drops only the metric whose
-    executor or calibration records changed.
+    Profile and scale are inputs used to fit and evaluate that curve.
+    A scale change recomputes the numeric estimate from the same curve.
+    Different cell types share the curve. Wall time and memory stay separate.
+    A model id, version, or family change drops only that metric. Local
+    calibration drops only the metric whose executor or calibration records
+    changed.
     """
-    from .resource_engine.predict import engine_mode, evidence_tier
     from .resource_engine.profiles import resolve_profile
 
     profile = resolve_profile(assay, caller=caller)
     expected = {
         "caller": caller,
         "assay": normalize_assay(assay) if assay else None,
-        "profile_id": None if profile is None else profile.profile_id,
-        "input_type": None if profile is None else profile.input_format,
-        "engine_mode": engine_mode(),
-        "evidence_tier": evidence_tier(),
     }
     if not _same_stored_identity(decision, expected):
         return False, False
@@ -242,7 +239,7 @@ def _reuse_metrics(
         decision, n_reads=n_reads, n_barcodes=n_barcodes, n_cut_sites=n_cut_sites,
     ):
         return False, False
-    profile_id = expected["profile_id"]
+    profile_id = None if profile is None else profile.profile_id
     profile_assay = profile.assay if profile is not None else ""
     profile_unit = profile.scale_unit if profile is not None else ""
     runtime_ok = _model_matches(decision, "runtime", _current_metric_model(caller, profile_id, "wall_time"))

@@ -16,7 +16,7 @@ from .clarification import remember_fact
 
 _ASK = (
     "Should this recommendation use a balance of accuracy, robustness, runtime, "
-    "and memory (Overall / Balanced), or one of those on its own? "
+    "and memory (Integrated Score / Balanced), or one of those on its own? "
     "I will not use a balanced ranking until you choose."
 )
 _UNRECOGNIZED = (
@@ -43,7 +43,7 @@ _OBJECTIVES: tuple[tuple[str, tuple[str, ...]], ...] = (
         r"\bmemory\b", r"peak memory", r"less memory",
     )),
     ("balanced", (
-        r"\bbalanced\b", r"\boverall\b",
+        r"\bbalanced\b", r"\boverall\b", r"integrated score", r"\bintegrated_score\b",
     )),
 )
 

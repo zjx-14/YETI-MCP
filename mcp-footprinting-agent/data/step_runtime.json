@@ -68,7 +68,11 @@
     "ACCESS-ATAC": 1.719,
     "CENTIPEDE": 0.533,
     "DNase2TF": 3.114,
-    "HINT": 0.951
+    "HINT": 0.951,
+    "BinDNase": 0.033,
+    "FLR": 0.297,
+    "MILLIPEDE": 0.319,
+    "msCentipede": 0.119
   },
   "rows": [
     {

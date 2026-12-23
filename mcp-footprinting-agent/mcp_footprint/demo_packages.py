@@ -289,7 +289,8 @@ _SCENARIO_DATA: dict[str, dict[str, Any]] = {
     },
 }
 
-# The scenario selected for a plan estimate. prepare_demo installs it after confirmation.
+# The scenario selected for a plan estimate. Missing packages download first
+# with confirm_download=True. A full install waits for plan confirmation.
 _CALL_DEMO: ContextVar[dict[str, Any] | None] = ContextVar("yeti_call_demo", default=None)
 _DEMO_BOUND: ContextVar[bool] = ContextVar("yeti_call_demo_bound", default=False)
 
@@ -1341,6 +1342,14 @@ def prepare_demo(
     except DemoPackageError as exc:
         return {"ok": False, "scenario": name, "error": str(exc)}
     packages = SCENARIO_PACKAGES[name]
+    from .demo_remote import execution_binding, prepare_packages_on_host
+
+    bound = execution_binding()
+    if bound is not None:
+        catalog = resolve_demo_root(demo_root)
+        return prepare_packages_on_host(
+            bound[0], bound[1], name, list(packages), catalog, compute,
+        )
     stages: list[dict[str, Any]] = []
     for package in packages:
         result = install_demo_package(package, demo_root=demo_root, force=force)
@@ -1399,7 +1408,7 @@ def demo_download_health(scenario: str | None = None) -> dict[str, Any]:
     """Byte progress of the scenario packages on the execution host.
 
     Does not download. An omitted scenario uses the one recorded by
-    ``prepare_demo``. The overall bar is the sum of those package sizes.
+    ``prepare_demo``. The Overall progress bar is the sum of those package sizes.
     """
     from .demo_remote import (
         build_demo_download_report,
@@ -1505,10 +1514,46 @@ def _confirmed_plan_order(ex: Any) -> str:
         return ""
 
 
+def _setup_progress_doc(out: dict[str, Any]) -> dict[str, Any]:
+    progress = out.get("progress")
+    if isinstance(progress, dict) and (progress.get("steps") or progress.get("orchestrated")):
+        return progress
+    setup = out.get("setup")
+    if isinstance(setup, dict) and isinstance(setup.get("progress"), dict):
+        return setup["progress"]
+    return {}
+
+
+def _another_setup_step_is_running(progress: dict[str, Any]) -> bool:
+    """True when a setup step other than the demo download is the active step."""
+    for key in ("orchestrated", "steps"):
+        for row in progress.get(key) or []:
+            if not isinstance(row, dict):
+                continue
+            if str(row.get("tool") or "") == "prepare_demo":
+                continue
+            if str(row.get("status") or "").lower() == "in_progress":
+                return True
+    return False
+
+
+def _demo_packages_unfinished(demo: dict[str, Any]) -> bool:
+    packages = demo.get("packages")
+    if not isinstance(packages, list) or not packages:
+        return False
+    return any(
+        isinstance(row, dict) and str(row.get("state") or "") != "ready"
+        for row in packages
+    )
+
+
 def overlay_demo_download(out: dict[str, Any], *, setup_started: bool) -> None:
-    """Fill bars from the demo cache when setup has not written its progress file."""
-    if setup_started:
-        return
+    """Keep the package overall while a demo package is still unfinished.
+
+    Bytes already unpacked stay on that overall. A setup progress file does
+    not replace it with a 0% confirmed-plan bar. The plan bar returns when
+    another setup step is running, or when every package is unpacked.
+    """
     try:
         demo = demo_download_health()
     except Exception as exc:
@@ -1516,6 +1561,9 @@ def overlay_demo_download(out: dict[str, Any], *, setup_started: bool) -> None:
         return
     out["demo_download"] = demo
     if not demo.get("ok") or not demo.get("measured"):
+        return
+    unfinished = _demo_packages_unfinished(demo)
+    if setup_started and (not unfinished or _another_setup_step_is_running(_setup_progress_doc(out))):
         return
     out["bars"] = demo.get("bars") or {}
     prior = str(out.get("note") or "").strip()
@@ -1655,7 +1703,8 @@ def demo_configuration(
             "Pass n_reads, n_fragments, and n_barcodes unchanged. "
             "Wall time and peak memory are the estimates for this library. "
             "Return to the same plan_request with suggested_caller. "
-            "prepare_demo installs packages only after the user agrees and plan_request(confirm=True). "
+            "If packages are missing, download them first with prepare_demo and confirm_download=True. "
+            "That download does not confirm the plan. A full install waits for plan_request(confirm=True). "
             "The scatac and bmmc defaults are aggregation inputs already in the package: "
             "scatac uses library and barcodes.txt and has no cell-type table; "
             "bmmc uses by-celltype, barcode_map.tsv, cell_class.tsv, and Ery, Mono, and HSC. "

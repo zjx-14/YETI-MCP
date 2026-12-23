@@ -354,18 +354,29 @@ def launch_from_spec(spec: dict[str, Any] | None) -> dict[str, Any] | None:
 
 
 def execution_block(report: dict[str, Any] | None) -> dict[str, Any] | None:
-    """Payload for a blocked gate. Confirmation flags are left unchanged."""
+    """Ask the user to confirm and correct a chromosome mismatch. Do not run."""
     if not report or report.get("status") != "BLOCKED":
         return None
     reasons = report.get("block_reasons") or ["chromosome compatibility failed"]
+    detail = "; ".join(str(item) for item in reasons[:5])
     return {
         "ok": False,
+        "needs_confirmation": True,
+        "needs_input": ["bam", "peaks", "reference"],
         "execution_ready": False,
-        "error": "chromosome compatibility blocked: " + "; ".join(str(item) for item in reasons[:5]),
+        "submitted": False,
+        "executed": False,
+        "error": "chromosome names or lengths do not match: " + detail,
         "chromosome_compatibility": report,
-        "next": (
+        "ask": (
             "The chromosome names, reference lengths, or coordinates do not match. "
-            "Input files were not modified."
+            "Confirm this report and change the BAM, peaks, or reference so they agree. "
+            "The run stays stopped until the inputs are corrected."
+        ),
+        "next": (
+            "Show the chromosome report to the user. Ask them to confirm the mismatch "
+            "and change the inputs. Do not modify the files, and do not start the caller "
+            "or a Slurm submit until a later check passes."
         ),
     }
 

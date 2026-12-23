@@ -371,11 +371,21 @@ def _drop_present_downloads(
     tools_seen: set[str] = set()
     runnable_tools: set[str] = set()
     kept_locked: list[dict[str, Any]] = []
+    completed: list[dict[str, Any]] = []
     for row in rows:
         tool = _prep_tool_name(row)
         if tool:
             tools_seen.add(tool)
         if omit_from_plan(row, drop_finished=True):
+            state = str(row.get("state") or "").lower()
+            if _already_present(row) or state in {"done", "complete", "ok", "finished"}:
+                completed.append({
+                    "id": str(row.get("id") or tool),
+                    "name": str(row.get("name") or tool),
+                    "tool": tool,
+                    "state": "done",
+                    "note": str(row.get("note") or "already complete; not part of the remaining run"),
+                })
             continue
         if workdir_confirmed and tool == "plan_workdir":
             continue
@@ -410,6 +420,14 @@ def _drop_present_downloads(
         kept = [step for step in kept if step.get("tool") != "run_setup_environment"]
     forecast["resolved_setup_steps"] = kept
     forecast["locked_steps"] = kept_locked
+    forecast["completed_steps"] = completed
+    completed_lines = ["| Item | State |", "| --- | --- |"]
+    if completed:
+        for item in completed:
+            completed_lines.append(f"| {item['name']} | already complete |")
+    else:
+        completed_lines.append("| (none) | nothing already complete |")
+    forecast["completed_markdown_table"] = "\n".join(completed_lines)
     lines = [
         "| Item | Status | Run step |",
         "| --- | --- | --- |",
@@ -713,6 +731,10 @@ def _setup_steps(
     user_inputs: dict[str, Any] | None = None,
 ) -> list[dict[str, str]]:
     steps: list[dict[str, str]] = []
+    if caller:
+        from .method_identity import canonical_method_id
+
+        caller = canonical_method_id(str(caller).strip()) or str(caller).strip()
     runtime = _container_runtime()
     needs_containers = any(
         s in stages
@@ -780,7 +802,7 @@ def _setup_steps(
             "reason": reference_reason,
         })
         if caller == "HINT":
-            steps.append({"tool": "ensure_hint_rgtdata", "reason": "HINT needs rgtdata"})
+            steps.append({"tool": "ensure_hint_rgtdata", "reason": "RGT-HINT needs rgtdata"})
         if caller.startswith("scPrinter"):
             steps.append({
                 "tool": "bootstrap_scprinter_offline_cache",
@@ -967,26 +989,134 @@ def _flat_demo_defaults(demo_view: dict[str, Any] | None) -> dict[str, Any]:
     return {}
 
 
+# Published 4-core hygon walls. Plan time uses the current fragments, mode,
+# and cell-type count. It does not look up old run records.
+_LIBRARY_PSEUDOBULK_FRAGMENTS = 1_912_206
+_LIBRARY_PSEUDOBULK_SECONDS = 84
+_BY_CELLTYPE_FRAGMENTS = 2_913_320
+_BY_CELLTYPE_SECONDS = 115
+_BY_CELLTYPE_REF_UNITS = 3
+_PEAKS_FRAGMENTS = 1_912_206
+_PEAKS_SECONDS = 28
+# HINT collect median of completed downsample walls.
+_DOWNSAMPLE_SECONDS = 352
+# Later completed 8-core peaks-FIMO walls, median, scaled to 4 cores.
+_PEAKS_FIMO_SECONDS = 1230
+_K562_DEAMINASE_READS = 105_000_000
+_GM12878_DEAMINASE_READS = 250_000_000
+# Completed 16-core deaminase_prep walls, scaled to 4 cores.
+_K562_DEAMINASE_PREP_SECONDS = 79_770 * 4
+_GM12878_DEAMINASE_PREP_SECONDS = 91_989 * 4
+# Completed 4-core pseudocutsite walls.
+_K562_PSEUDOCUTSITE_SECONDS = 7_978
+_GM12878_PSEUDOCUTSITE_SECONDS = 17_900
+
+
+def _fragment_scale(n_fragments: float | None, reference: float) -> tuple[float, bool]:
+    if isinstance(n_fragments, (int, float)) and not isinstance(n_fragments, bool) and float(n_fragments) > 0:
+        return float(n_fragments) / float(reference), True
+    return 1.0, False
+
+
+def _deaminase_reference(cell_line: str) -> tuple[float, float, float, str]:
+    key = str(cell_line or "").strip().lower().replace("_", "")
+    if key == "gm12878":
+        return (
+            float(_GM12878_DEAMINASE_READS),
+            float(_GM12878_DEAMINASE_PREP_SECONDS),
+            float(_GM12878_PSEUDOCUTSITE_SECONDS),
+            "GM12878",
+        )
+    return (
+        float(_K562_DEAMINASE_READS),
+        float(_K562_DEAMINASE_PREP_SECONDS),
+        float(_K562_PSEUDOCUTSITE_SECONDS),
+        "K562",
+    )
+
+
+def published_prep_prior(
+    stage: str,
+    n_fragments: float | None,
+    *,
+    mode: str = "",
+    cell_line: str = "",
+) -> tuple[float, str] | None:
+    """One unit's wall time from the published 4-core prep prior."""
+    name = str(stage or "")
+    mode_name = str(mode or "").strip().lower().replace("_", "-")
+    scale_label = "fragments"
+    if name == "scatac_pseudobulk" and mode_name == "by-celltype":
+        seconds = _BY_CELLTYPE_SECONDS / _BY_CELLTYPE_REF_UNITS
+        reference = float(_BY_CELLTYPE_FRAGMENTS)
+        basis = "published 4-core by-celltype prior, 115 s for 3 cell types, one unit"
+    elif name in {"scatac_pseudobulk", "bedpe_pseudobulk"}:
+        seconds = float(_LIBRARY_PSEUDOBULK_SECONDS)
+        reference = float(_LIBRARY_PSEUDOBULK_FRAGMENTS)
+        basis = "published 4-core library prior, 84 s at 1912206 fragments"
+        if name == "bedpe_pseudobulk":
+            basis = "published 4-core library pseudobulk prior used for BEDPE aggregation, 84 s at 1912206 fragments"
+    elif name in {"peaks", "peaks_optional"}:
+        seconds = float(_PEAKS_SECONDS)
+        reference = float(_PEAKS_FRAGMENTS)
+        basis = "published 4-core peaks prior, 28 s"
+    elif name == "downsample":
+        seconds = float(_DOWNSAMPLE_SECONDS)
+        reference = 0.0
+        basis = "published downsample prior, median 352 s from completed benchmark downsample walls"
+    elif name == "peaks_fimo":
+        seconds = float(_PEAKS_FIMO_SECONDS)
+        reference = 0.0
+        basis = "published 4-core peaks-FIMO prior, 1230 s"
+    elif name in {"deaminase_prep", "pseudocutsite"}:
+        reads, prep_seconds, cut_seconds, label = _deaminase_reference(cell_line)
+        seconds = prep_seconds if name == "deaminase_prep" else cut_seconds
+        reference = reads
+        scale_label = "reads"
+        basis = f"published 4-core {name} prior for {label}, {int(seconds)} s at {int(reads)} reads"
+    else:
+        return None
+    if reference > 0:
+        scale, measured = _fragment_scale(n_fragments, reference)
+    else:
+        scale, measured = 1.0, False
+    hours = round((seconds * scale) / 3600.0, 4)
+    if measured and scale != 1.0:
+        basis = f"{basis}, scaled by current {scale_label}"
+    elif reference > 0 and not measured:
+        missing = "fragment count missing" if scale_label == "fragments" else f"{scale_label} count missing"
+        basis = f"{basis}; {missing}, using the reference wall"
+    return hours, basis
+
+
 def _prior_labels(stage: str, n_fragments: float | None) -> dict[str, Any]:
-    """No preparation step has a default coefficient. History supplies the estimate."""
-    del stage, n_fragments
+    """Default labels before the published prior or a matching history fills them."""
+    del stage
     return {
         "time_estimation_source": "unavailable",
         "memory_estimation_source": "unavailable",
         "time_estimation_method": "",
         "memory_estimation_method": "",
         "estimation_model_id": None,
-        "estimation_input_scale": None,
-        "estimation_input_unit": "",
+        "estimation_input_scale": n_fragments,
+        "estimation_input_unit": "fragments" if n_fragments else "",
         "estimation_confidence": "unavailable",
         "estimation_fallback_reason": "no_matching_history",
     }
 
 
-def preparation_step_hours(stage: str, n_fragments: float | None) -> tuple[float | None, str]:
-    """Fragment count is not a default preparation model for any assay."""
-    del stage, n_fragments
-    return None, "no verified preparation model for this step"
+def preparation_step_hours(
+    stage: str,
+    n_fragments: float | None,
+    *,
+    mode: str = "",
+    cell_line: str = "",
+) -> tuple[float | None, str]:
+    """Published 4-core prior for preparation steps."""
+    prior = published_prep_prior(stage, n_fragments, mode=mode, cell_line=cell_line)
+    if prior is None:
+        return None, "no verified preparation model for this step"
+    return prior
 
 
 def _identity_holds(row: dict[str, Any], key: str, expected: str) -> bool:
@@ -1135,8 +1265,9 @@ def estimate_preparation(
     environment: str = "",
     tool_version: str = "",
     records: list[dict[str, Any]] | None = None,
+    mode: str = "",
 ) -> dict[str, Any]:
-    """Match completed runs, then an explicit transfer. Otherwise leave the step unavailable."""
+    """Match completed runs, then an explicit transfer, then the published 4-core prior."""
     matched = _match_preparation_records(
         records, stage=stage, assay=assay, executor_id=executor_id, cell_line=cell_line,
         unit=unit, method=method, environment=environment, tool_version=tool_version,
@@ -1178,6 +1309,21 @@ def estimate_preparation(
         )
         if transferred is not None:
             return transferred
+        prior = published_prep_prior(stage, n_fragments, mode=mode, cell_line=cell_line)
+        if prior is not None:
+            hours, note = prior
+            memory, memory_source = _memory_from_rows([])
+            return {
+                "estimated_hours": hours,
+                "estimated_peak_mem_gb": memory,
+                "time_estimation_source": "planning_prior",
+                "memory_estimation_source": memory_source,
+                "time_estimation_method": "published_prep_prior",
+                "estimation_confidence": "prior",
+                "estimation_fallback_reason": "no_historical_duration",
+                "n_history": 0,
+                "note": note,
+            }
         hours = None
         time_source = "unavailable"
         method_name = ""
@@ -1194,6 +1340,7 @@ def estimate_preparation(
         "estimation_confidence": confidence,
         "estimation_fallback_reason": reason,
         "n_history": len(used),
+        "note": reason or time_source,
     }
 
 
@@ -1219,8 +1366,9 @@ def preparation_resource_prior(
     if call_peaks:
         names.append("peaks_optional")
     stages = []
+    mode = "by-celltype" if n_units > 1 else "library"
     for stage in names:
-        estimate = estimate_preparation(stage, n_fragments, assay=assay or "scATAC")
+        estimate = estimate_preparation(stage, n_fragments, assay=assay or "scATAC", mode=mode)
         stages.append({
             "stage": stage,
             "resource_source": estimate["time_estimation_source"],
@@ -1246,7 +1394,11 @@ def preparation_resource_prior(
         if isinstance(row.get("estimated_peak_mem_gb"), (int, float))
     ]
     return {
-        "source": "unavailable" if not hours else "historical_observation",
+        "source": "unavailable" if not hours else (
+            "planning_prior" if all(
+                row.get("time_estimation_source") == "planning_prior" for row in stages
+            ) else "historical_observation"
+        ),
         "caller_resource_decision": "not_included",
         "wall_hours": round(sum(hours) * n_units, 4) if hours else None,
         "peak_mem_gb": max(memories) if memories else None,
@@ -1309,10 +1461,14 @@ def _scatac_prep_steps(
         order = int(raw.get("order") or len(steps) + 1)
         directory = _prep_directory(runs_root, f"{base}_prep_{order:02d}_{stage}")
         estimate = estimate_preparation(
-            stage, n_fragments, assay="scATAC", cell_line=cell_type or "",
+            stage, n_fragments, assay="scATAC", cell_line=cell_type or "", mode=mode,
         )
         hours = estimate["estimated_hours"]
-        note = str(estimate.get("estimation_fallback_reason") or estimate["time_estimation_source"])
+        note = str(
+            estimate.get("note")
+            or estimate.get("estimation_fallback_reason")
+            or estimate["time_estimation_source"]
+        )
         memory = estimate["estimated_peak_mem_gb"]
         memory_note = estimate["memory_estimation_source"]
         depends_on = [str(item["stage"]) for item in steps]
@@ -1636,7 +1792,7 @@ def _include_preparation_estimates(
             "estimation_input_scale": step.get("estimation_input_scale"),
             "estimation_input_unit": step.get("estimation_input_unit") or "",
             "estimation_confidence": step.get("estimation_confidence") or "unavailable",
-            "estimation_fallback_reason": step.get("estimation_fallback_reason") or "no_matching_history",
+            "estimation_fallback_reason": step.get("estimation_fallback_reason"),
         })
     copies = preparation.get("units")
     n_units = len(copies) if isinstance(copies, list) and copies else 1
@@ -1802,7 +1958,14 @@ def _demo_caller_refusal(
             else f"is {method_strategy}, not {strategy}"
         )
         text = f"{canon} {why}. It was not replaced."
-        nxt = "Choose a caller that supports this assay and method category. The plan was not built."
+        listed = ", ".join(str(item) for item in (info.get("assays") or [])) or "none listed"
+        nxt = (
+            f"{canon} does not support this assay. Assays listed for that caller: {listed}. "
+            "Ask the user to choose another caller or another assay. "
+            "The named caller and assay were not replaced."
+        ) if not supports_assay else (
+            "Choose a caller that supports this assay and method category. The plan was not built."
+        )
     else:
         kind = "demo_restricted"
         scientific = "compatible"
@@ -2121,6 +2284,10 @@ def draft_request_plan(
     else:
         genome = genome_from_input_profile(input_profile)
         genome_status = "inferred" if genome else "unresolved"
+    if caller:
+        from .method_identity import canonical_method_id
+
+        caller = canonical_method_id(str(caller).strip()) or str(caller).strip()
     missing: list[str] = []
     if input_mode not in INPUT_MODES:
         missing.append("input_mode: call again, or only evaluate existing footprints")
@@ -2450,7 +2617,7 @@ def draft_request_plan(
                     "then each later major step that will run, each with its estimated time. "
                     "Show step_schedule.detail_markdown_table for the steps under those major steps. "
                     "Do not list a step that is already finished or will be skipped. "
-                    "The overall progress bar uses those same hours as its weights. "
+                    "The Overall progress bar uses those same hours as its weights. "
                     "Do not confirm until the user has seen that table. "
                 )
                 if plan.get("caller")
@@ -2625,11 +2792,16 @@ def _caller_phrase(plan: dict[str, Any]) -> str:
             strategy = _first_text(info.get("strategy"))
         except Exception:
             strategy = ""
+    shown = caller
+    if caller != "not chosen":
+        from .method_identity import display_name as method_display_name
+
+        shown = method_display_name(caller)
     rank = _first_text(rec.get("goal"), rec.get("objective")).lower()
     bits = [part for part in (strategy, f"{rank} ranking" if rank in _RANK_GOALS else "") if part]
     if caller != "not chosen" and bits:
-        return f"{caller} ({', '.join(bits)})"
-    return caller
+        return f"{shown} ({', '.join(bits)})"
+    return shown
 
 
 def _genome_phrase(plan: dict[str, Any]) -> str:
@@ -2808,7 +2980,10 @@ def _front_continuation(payload: dict[str, Any]) -> dict[str, Any]:
         "preparation": "not_started",
         "execution": "not_started",
         "report": "not_started",
-        "next_tool": "prepare_demo" if confirmed and first == "prepare_demo" else ("recommend_caller" if scenario and not confirmed else first or None),
+        "next_tool": (
+            "prepare_demo" if confirmed and first == "prepare_demo"
+            else ("recommend_caller" if scenario and not confirmed else first or None)
+        ),
         "scenario": scenario or None,
         "caller": plan.get("caller"),
         "assay": plan.get("assay"),
@@ -2829,6 +3004,10 @@ def _front_continuation(payload: dict[str, Any]) -> dict[str, Any]:
             confirmed=confirmed,
         )
         presented["download_pending"] = early
+        if early and not confirmed:
+            continuation["next_tool"] = "prepare_demo" if scenario else "install_demo_package"
+            continuation["blocks_next_tool"] = True
+            continuation["download_pending"] = early
         out["user_confirmations"] = presented
         card = build_what_this_run_is(plan)
         out["what_this_run_is"] = card
@@ -2994,9 +3173,12 @@ def demo_switch_block(
             ),
             "blocked_tool": "prepare_demo" if scenario else "install_demo_package",
             "next": (
-                "Call recommend_caller, then plan_request with scenario set. "
-                "Show the plan. After the user agrees and confirm=True, "
-                "install only the packages named in that plan's setup_steps."
+                "If demo packages are not on disk, ask permission to download "
+                "them, then call prepare_demo or install_demo_package with "
+                "confirm_download=True. That download does not confirm the plan. "
+                "After those files are on disk, rank callers and show the complete "
+                "plan. A full install without confirm_download waits for "
+                "plan_request(confirm=True)."
             ),
         }
     chosen = str(active.get("demo_scenario") or "")

@@ -10,10 +10,10 @@ _STRATEGY_LABELS: dict[str, dict[str, str]] = {
     "motif-agnostic": {
         "label_zh": "Motif-agnostic — footprint signal without motif-specific models at call time",
         "label_en": "Motif-agnostic — footprint signal without motif-specific models at call time",
-        "explanation_zh": "Calling does not use a known motif or PWM. Examples: HINT, Wellington, DNase2TF, Footprint-tools, ChromBPNet, scPrinter.",
-        "explanation_en": "Calling does not use a known motif or PWM. Examples: HINT, Wellington, DNase2TF, Footprint-tools, ChromBPNet, scPrinter.",
+        "explanation_zh": "Calling does not use a known motif or PWM. Examples: RGT-HINT, Wellington, DNase2TF, Footprint-tools, ChromBPNet, scPrinter.",
+        "explanation_en": "Calling does not use a known motif or PWM. Examples: RGT-HINT, Wellington, DNase2TF, Footprint-tools, ChromBPNet, scPrinter.",
         "judgment_zh": "Choose this when the question is where the signal is. Before evaluate, the usual path is FIMO plus motif annotation, not the caller's own motif labels.",
-        "examples": "HINT, Wellington, DNase2TF, Footprint-tools, ChromBPNet, scPrinter, …",
+        "examples": "RGT-HINT, Wellington, DNase2TF, Footprint-tools, ChromBPNet, scPrinter, …",
         "downstream_motif": "Before evaluate, the usual path is FIMO intersected with motif annotation (the motif stage).",
     },
     "motif-informed": {
@@ -57,7 +57,7 @@ def prompt_motif_strategy() -> dict[str, Any]:
         "judgment_zh": (
             "This is the method category. It is not a motif family, not one caller, not the Q3 motif-annotation scope, and not the Q10b evaluate metric. "
             "There is no default category. When the user has not named a category, show both ranked lists first. Pass strategy to recommend_caller only when narrowing. "
-            "A deaminase pseudo-cut BAM cannot be given to Footprint-tools."
+            "Deaminase cut-site callers, including Footprint-tools, use the expanded pseudo-cutsite BAM. ACCESS-ATAC reads the original deaminase BAM."
         ),
         "next_zh": (
             "By default, call recommend_caller first and show the ranks and suggested_caller, then ask the user to confirm the caller. "

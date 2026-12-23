@@ -68,7 +68,7 @@ def _method_overview_files(variants: Sequence[str]) -> list[str]:
 
 
 # ---------------------------------------------------------------------------
-# caller ranks: accuracy, robustness, scalability, overall
+# caller ranks: accuracy, robustness, scalability, integrated_score
 # ---------------------------------------------------------------------------
 
 ACCURACY_ROBUSTNESS_SCALABILITY_SCRIPT = "dnase_figure2_square_heatmap/plot_rank_heatmap.py"
@@ -253,7 +253,7 @@ def plan_accuracy_robustness_scalability(
     cohort: str | None = None,
     pack: str | None = None,
 ) -> tuple[list[PaperFigureCommand], list[str], list[str]]:
-    """Plan the accuracy, robustness, scalability, and overall rank panel, one script run per assay.
+    """Plan the accuracy, robustness, scalability, and Integrated Score rank panel, one script run per assay.
 
     ``replot_from_metrics=True`` (the default) rebuilds from the
     ``{assay}_accuracy_robustness_scalability_metrics.tsv`` already in ``out_dir`` and needs no
@@ -323,7 +323,7 @@ def plan_gwas_enrichment(
 ) -> tuple[list[PaperFigureCommand], list[str], list[str]]:
     """Plan the LDSC / g-chromVAR enrichment figures.
 
-    ``ldsc``/``gchromvar``/``pvalue`` are three panels of one run of the HINT
+    ``ldsc``/``gchromvar``/``pvalue`` are three panels of one run of the RGT-HINT
     enrichment script, so that script runs once and the requested filenames are
     collected. ``scbenchmark``/``multimethod``/``boxplot`` are separate scripts.
 

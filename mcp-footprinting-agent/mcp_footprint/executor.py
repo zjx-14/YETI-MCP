@@ -51,6 +51,24 @@ class PathStatus:
     detail: str = ""
 
 
+def _apptainer_cachedir(env_prefix: str, containers_dir: str) -> str:
+    """Cache directory recorded beside a pull, from the Apptainer prefix or layout."""
+    text = str(env_prefix or "")
+    marker = "APPTAINER_CACHEDIR="
+    if marker in text:
+        rest = text.split(marker, 1)[1].lstrip()
+        try:
+            parts = shlex.split(rest, posix=True)
+        except ValueError:
+            parts = []
+        if parts:
+            return parts[0].rstrip(";")
+    containers = str(containers_dir or "").strip().rstrip("/")
+    if containers.endswith("/containers"):
+        return containers[: -len("/containers")] + "/apptainer_cache"
+    return ""
+
+
 def remote_executor_id(cfg: object) -> str:
     """Executor name passed to yeti-hpc-slurm. ``ssh_host`` is only a legacy name."""
     explicit = str(getattr(cfg, "executor_id", "") or "").strip()
@@ -102,8 +120,8 @@ class Executor:
         planned = planned_download("pull_container_images")
         if not planned:
             return full
-        if planned.get("blocked"):
-            return []
+        # A failed probe is a warning for the time estimate. After confirmation
+        # the full pull still tries docker.io, then each mirror.
         first = pull
         if planned.get("route") == "mirror":
             host = str(planned.get("mirror_host") or "docker.1ms.run")
@@ -1020,6 +1038,7 @@ class Executor:
         inner: str,
         state_prefix: str,
         env: str = "",
+        cache_dir: str = "",
     ) -> CommandResult:
         """Start an install in its own session and return without waiting for it.
 
@@ -1033,6 +1052,17 @@ class Executor:
         prefix = env
         if prefix and not prefix.endswith(";"):
             prefix += "; "
+        baseline = ""
+        if cache_dir:
+            cache_q = shlex.quote(cache_dir)
+            cache0 = shlex.quote(state_prefix + ".pull.cache0")
+            baseline = (
+                f"cache0=0; "
+                f"if [ -d {cache_q} ]; then "
+                f"cache0=$(du -sb {cache_q} 2>/dev/null | awk 'NR==1{{print $1}}'); "
+                f"fi; "
+                f"echo ${{cache0:-0}} > {cache0}; "
+            )
         command = (
             f"{prefix}mkdir -p {parent}; "
             f"if {present}; then echo present; exit 0; fi; "
@@ -1044,6 +1074,7 @@ class Executor:
             f"rm -f {rc} {pid}; "
             f"fi; "
             f"rm -f {rc}; "
+            f"{baseline}"
             f"setsid nohup bash -c {shlex.quote(inner)} </dev/null >{log} 2>&1 & "
             f"echo $! > {pid}; "
             f"echo installing; exit 0"
@@ -1184,6 +1215,7 @@ class Executor:
             inner=inner,
             state_prefix=image,
             env=f"{env}export PATH=$HOME/.local/bin:$PATH",
+            cache_dir=_apptainer_cachedir(env, str(self.cfg.containers_dir or "")),
         )
         if (
             self._on_this_machine()

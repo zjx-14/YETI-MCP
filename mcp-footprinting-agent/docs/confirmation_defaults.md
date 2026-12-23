@@ -107,7 +107,7 @@ The note for this step is [`image_pull_timing.md`](image_pull_timing.md), served
 | TF names | `references.tf_list_by_cell_line` → bundled `data/tf_lists/` (maintainer refresh via scripts under `scripts/`, see script header) |
 | JASPAR MA filter | `references.motif_accessions_by_cell_line` — bundled `data/motif_lists/` |
 | Scope gate | `plan_tf_scope` / `prepare_run` sets `motif_accessions_path` → `extra.motif_accessions` for **motif**, evaluate, and **mpbs_peak** (MA-filtered FIMO subdirs) |
-| HINT MPBS track | Caller writes `{prefix}_calling_signal.wig` for peak MPBS / `RGT-HINT-MPBS-TC` |
+| RGT-HINT MPBS track | Caller writes `{prefix}_calling_signal.wig` for peak MPBS / `RGT-HINT-MPBS-TC` |
 
 Do not use TRACE `tf_list.txt` for benchmark evaluate.
 
@@ -172,7 +172,7 @@ Smoke supervised (BinDNase only): `train=chr1,chr2` / `test=chr22` (MCP convenie
 
 Matches MCP `shift_plan.py` / published ATAC shift conventions.
 
-ACCESS-ATAC uses that same record on `--pre-shifted` and on `pre_shifted.path`. A raw record (`0`) makes the ATAC bigwig apply +4/−5 once. A record of `4/-5` sets `--forward_shift 0 --reverse_shift 0`, so the correction is not applied twice. An empty record, or `4/-4`, stops and asks. The BAM filename is not the record. An omitted demo assay is not ATAC-seq, and an omitted track genome is not hg38.
+Every caller uses that same record on `--pre-shifted` and on `pre_shifted.path`. On Tn5, a raw record (`0`) applies +4/−5 once, `4/-5` applies no further shift, and `4/-4` walks the minus strand back to +4/−5. DNase and pseudo-cutsite apply no Tn5 shift. An empty Tn5 record stops and asks. The BAM filename is not the record. An omitted demo assay is not ATAC-seq, and an omitted track genome is not hg38.
 
 ## Motif / TF scope (`plan_tf_scope`)
 
@@ -286,7 +286,7 @@ Benchmark scATAC uses MACS2 on `pseudo_bulk.paired.bam` (the generated `*_lib_pe
 | `run_deaminase_prep` | paired-end `filtered.bam` (FASTQ pair) | `confirm_bam_layout=True` |
 | `run_pseudocutsite` | **paired** synth BAM (`pseudo_cutsite.paired.bam`) | `bam_layout=` + `confirm_bam_layout=True` |
 
-Matches paired pseudo-BAM / MACS2 BAMPE / HINT `--paired-end` conventions.
+Matches paired pseudo-BAM / MACS2 BAMPE / RGT-HINT `--paired-end` conventions.
 
 ## Method settings (`plan_method_config` / `prepare_run`)
 

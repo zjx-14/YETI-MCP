@@ -7,12 +7,14 @@
 #
 # Step 4 is where the assay decides the cut-site convention, exactly as upstream:
 #
-#   paired Tn5 (ATAC/scATAC)  bamtobed -bedpe, then the +4/-5 fragment shift
-#                             + strand: [start+4, end-5)
+#   paired Tn5 (ATAC/scATAC/  bamtobed -bedpe, then the +4/-5 fragment shift
+#   deaminase)                + strand: [start+4, end-5)
 #                             - strand: [start-5, end+4)
+#   already +4/-5 or +4/-4    emit the fragment span untouched; encode declares
+#                             which convention arrived
 #   single-end cuts           bamtobed BED6, left UNSHIFTED — one strand-specific
-#   (DNase, deaminase,        cut per alignment, so the 5' aligned base already is
-#    pseudo-cutsite)          the cut and moving it would be wrong.
+#   (DNase, pseudo-cutsite)   cut per alignment, so the 5' aligned base already is
+#                             the cut and moving it would be wrong.
 #
 # The encode step then DECLARES that convention to scPrinter (see
 # run_scprinter_encode.sh); scPrinter's plus_shift/minus_shift describe what is

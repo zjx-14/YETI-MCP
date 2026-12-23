@@ -85,8 +85,9 @@ def _validate_execution(execution: ExecutionConfig) -> None:
         raise ConfigLoadError(
             "execution.mode is 'local' but ssh_host is set "
             f"({execution.ssh_host!r}). "
-            "Unset execution.ssh_host and FOOTPRINT_MCP_SSH_HOST, "
-            "or set execution.mode to ssh. Local mode does not open SSH."
+            "Ask the user to update the site configuration: unset execution.ssh_host "
+            "and FOOTPRINT_MCP_SSH_HOST, or set execution.mode to ssh. "
+            "Local mode does not open SSH. Execution stays stopped until that change."
         )
     if execution.scheduler not in _VALID_SCHEDULERS:
         raise ConfigLoadError(
@@ -97,8 +98,9 @@ def _validate_execution(execution: ExecutionConfig) -> None:
     if execution.scheduler == "slurm" and not str(execution.slurm.partition or "").strip():
         raise ConfigLoadError(
             "execution.scheduler is 'slurm' but slurm.partition is empty. "
-            "Set slurm.partition before Slurm submission. "
-            "scheduler 'none' does not use a partition."
+            "Ask the user to update the site configuration and set slurm.partition "
+            "before Slurm submission. scheduler 'none' does not use a partition. "
+            "Execution stays stopped until that change."
         )
     if execution.container_runtime not in _VALID_RUNTIMES:
         raise ConfigLoadError(

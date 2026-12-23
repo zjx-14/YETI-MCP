@@ -23,7 +23,7 @@ The reference matrix runs **`run_prep_chain`** before the caller phase. MCP uses
 | 2 | Cell **downsample** when unit `pct < 100` (`downsample_unit=cell`; may rebuild pseudo-bulk under `work_dir/prep`) | `run_prep(stage='downsample', pct=…, seed=…)` on library BAM |
 | 3 | Peaks from sample TOML or MACS2 | User `peaks=` or `run_peak_calling` |
 | 4 | Write `prep/input.json` (`bam`, `peaks`, `hint_sample=…_lib_…`) | — |
-| 5 | Caller (HINT, Wellington, …) | `prepare_run` → `submit_job` (`assay='scATAC'`, BAM = pseudo_bulk) |
+| 5 | Caller (RGT-HINT, Wellington, …) | `prepare_run` → `submit_job` (`assay='scATAC'`, BAM = pseudo_bulk) |
 | 6 | Motif + evaluate | `run_downstream` (`motif` or `motif_import`) → `evaluate` [→ `mpbs_peak`] |
 
 **Inputs:** `fragments.tsv.gz` (+ barcodes for library mode), not a pseudo-bulk BAM yet.
@@ -38,7 +38,7 @@ The usual new input is a deaminased BAM. A FASTQ pair is aligned first. An align
 
 Time for a new library uses its read count against the methods-section totals, K562 105000000 and GM12878 250000000. That estimate is available before pseudo-cutsite runs. The caller job for a cut-site method still waits for the pseudo-cutsite BAM.
 
-Benchmark units like `K562_deaminase_pseudocutsite_expanded` are still the deaminase assay. The `prepare_run` token **`pseudo-cutsite`** names the adapted BAM (site downsample). It is not a second assay. scPrinter has 56 resource-table rows across the four assays and both cell lines. Those rows record wall time and peak memory. The fitted caller sets leave scPrinter and ChromBPNet out, so the rows stay on the published depth table.
+Benchmark units like `K562_deaminase_pseudocutsite_expanded` are still the deaminase assay. The `prepare_run` token **`pseudo-cutsite`** names the adapted BAM (site downsample). It is not a second assay. ACCESS-ATAC deaminase resource curves use the original deaminase sample, not that expanded BAM. scPrinter deaminase rows stay on the expanded pseudo-cutsite sample and enter the deaminase fitted curve. ChromBPNet is fitted on DNase-seq, ATAC-seq, and scATAC.
 
 | Order | Pipeline | MCP |
 |------:|----------|-----|

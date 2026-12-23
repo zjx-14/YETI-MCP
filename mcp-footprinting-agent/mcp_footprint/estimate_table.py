@@ -99,9 +99,12 @@ def build_step_schedule(step_estimates: dict[str, Any] | None) -> dict[str, Any]
 
     Environment setup and preprocessing are two different major steps.
     A step that is already finished or will be skipped is omitted.
-    ``rows`` stays one entry per step that will run. The overall progress
+    ``rows`` stays one entry per step that will run. The Overall progress
     bar uses those hours as its weights. ``markdown_table`` is the major-step
-    table. ``detail_markdown_table`` is the steps under those majors.
+    table. A major-step time is the sum of the steps under it that have an
+    estimate. When some of those steps have no estimate, the row still shows
+    that sum and names the unestimated steps. ``detail_markdown_table`` is
+    the steps under those majors.
     """
     from .plan_majors import MAJOR_ORDER, major_id, major_label, omit_from_plan
 
@@ -143,18 +146,23 @@ def build_step_schedule(step_estimates: dict[str, Any] | None) -> dict[str, Any]
     for mid in order:
         members = grouped[mid]
         label = major_label(mid, str(members[0]["name"]) if len(members) == 1 else mid)
-        missing = any(member["hours"] is None for member in members)
-        if missing:
+        known = [member for member in members if member["hours"] is not None]
+        missing_names = [str(member["name"]) for member in members if member["hours"] is None]
+        if known:
+            hours_value = round(sum(float(member["hours"]) for member in known), 4)
+            time_label = _hours_label(hours_value) or "no estimate"
+            if missing_names:
+                time_label = f"{time_label}; unestimated: {', '.join(missing_names)}"
+        else:
             hours_value = None
             time_label = "no estimate"
-        else:
-            hours_value = round(sum(float(member["hours"]) for member in members), 4)
-            time_label = _hours_label(hours_value) or "no estimate"
         major_rows.append({
             "id": mid,
             "name": label,
             "hours": hours_value,
             "steps": [str(member["name"]) for member in members],
+            "unestimated_steps": missing_names,
+            "estimate_complete": not missing_names,
         })
         major_lines.append(f"| {label} | {time_label} |")
         for member in members:
@@ -289,7 +297,7 @@ def attach_estimate_table(payload: dict[str, Any], *, setup_probed: dict[str, An
     if str(plan.get("caller") or "").strip() and schedule_text:
         parts.append(
             "Major steps. Environment setup and preprocessing are separate. "
-            "These hours are the weights of the overall progress bar. "
+            "These hours are the weights of the Overall progress bar. "
             "A major step with nothing left to run is omitted.\n"
             + schedule_text
         )

@@ -1,9 +1,10 @@
 """Propose / gate the Tn5 cut-site shift decision for prepare_run.
 
 Nothing in a BAM records that a +4/-5 correction was already applied. Drivers
-therefore need an explicit ``pre_shifted`` (or the scATAC default). This module
-turns assay + optional inspect_inputs findings into a plan the user must confirm
-before a run is written.
+therefore need an explicit ``pre_shifted``. scATAC proposes 4/-5 for CellRanger
+fragments, and that proposal still has to be confirmed. This module turns assay
++ optional inspect_inputs findings into a plan the user must confirm before a
+run is written.
 """
 
 from __future__ import annotations

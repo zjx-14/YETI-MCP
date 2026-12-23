@@ -114,8 +114,8 @@ assay_norm() {
     *PSEUDOCUTSITE*|*PSEUDOCUT*)                 echo PSEUDOCUTSITE ;;
     # ACCESS-ATAC contains "ATAC", so deaminase must be tested before ATAC.
     *DEAMINASE*|*ACCESS*|*DDDA*)                 echo DEAMINASE ;;
-    # scATAC is its own value only so assay_resolve can default it to the
-    # CellRanger convention; it is Tn5 and shifts exactly like ATAC.
+    # scATAC is Tn5 and shifts exactly like ATAC. The CellRanger fragments
+    # proposal is 4/-5; an empty record is still a question.
     *SCATAC*|*SINGLECELLATAC*)                   echo SCATAC ;;
     *ATAC*)                                      echo ATAC ;;
     *DNASE*)                                     echo DNASE ;;
@@ -162,6 +162,27 @@ assay_pre_shifted() {
   case "$mode" in PRESHIFT44|PRESHIFT45) return 0 ;; *) return 1 ;; esac
 }
 
+# Tn5 BAMs do not record an upstream +4/-5. An empty record is a question for
+# every caller. DNase and pseudo-cutsite do not need this record.
+assay_require_tn5_shift_record() {
+  local assay="${1:-}" pre="${2:-}" mode norm
+  mode=$(assay_pre_shifted_mode "$pre") || return $?
+  norm=$(assay_norm "$assay") || {
+    echo "[assay] ERROR: assay ${assay:-<empty>} is unresolved. DNASE was not assumed." >&2
+    return 2
+  }
+  case "$norm" in
+    ATAC|SCATAC|DEAMINASE)
+      if [ "$mode" = UNSET ]; then
+        echo "[assay] ERROR: --pre-shifted was not set for Tn5 assay $norm. 4/-5 was not assumed." >&2
+        echo "[assay] Pass 0 for a raw BAM, 4/-5 when that correction is already applied, or 4/-4." >&2
+        return 2
+      fi
+      ;;
+  esac
+  return 0
+}
+
 # Fold --assay and --pre-shifted into the single assay token the driver should
 # use. Call this ONCE, right after argument parsing, then treat the result as the
 # assay: PRESHIFTED is not Tn5, so every helper below becomes a no-op.
@@ -180,28 +201,33 @@ assay_resolve() {
     echo "[assay] ERROR: assay ${assay:-<empty>} is unresolved. DNASE was not assumed." >&2
     return 2
   }
+  assay_require_tn5_shift_record "$assay" "$pre" || return $?
   if assay_pre_shifted "$pre" && assay_is_tn5 "$assay"; then
     echo "$mode"; return 0
-  fi
-  # scATAC defaults to "already shifted": CellRanger-ATAC emits fragments that
-  # have had the classic +4/-5 applied, and that is the usual scATAC input.
-  # WARNING: CellRanger's possorted BAM is NOT shifted. If you are feeding a raw
-  # BAM rather than something derived from fragments.tsv.gz, override with
-  # --pre-shifted 0 (prepare_run extra={"pre_shifted": "0"}).
-  # Only when the caller said NOTHING. An explicit --pre-shifted 0 means "raw BAM"
-  # and must win over the scATAC default.
-  if [ "$mode" = UNSET ] && [ "$norm" = SCATAC ]; then
-    echo "[assay] scATAC: assuming the +4/-5 correction was already applied" >&2
-    echo "[assay]         (CellRanger fragment convention). Pass --pre-shifted 0" >&2
-    echo "[assay]         if this is a raw, unshifted BAM." >&2
-    echo PRESHIFT45; return 0
   fi
   echo "$norm"
 }
 
-# True only when --pre-shifted was given EXPLICITLY, as opposed to the implicit
-# scATAC default. Callers that must refuse a pre-shifted input distinguish the
-# two: an explicit declaration is an error, the scATAC default is a warning.
+# "<forward> <reverse>" for a cutter that does start+forward / end-reverse
+# on the BAM as it currently stands. Tn5 raw is +4/-5. Already 4/-5 is 0/0.
+# Already 4/-4 still owes 1 bp on the minus strand. DNase and pseudo-cutsite
+# keep the 5' aligned base: start+0 / end-1.
+assay_bam_to_bw_shift() {
+  local resolved
+  resolved=$(assay_resolve "$1" "$2") || return $?
+  case "$resolved" in
+    ATAC|SCATAC|DEAMINASE) echo "4 5" ;;
+    PRESHIFT45)            echo "0 0" ;;
+    PRESHIFT44)            echo "0 1" ;;
+    DNASE|PSEUDOCUTSITE)   echo "0 1" ;;
+    *)
+      echo "[assay] ERROR: assay ${1:-<empty>} resolved to $resolved, which has no cut-shift rule." >&2
+      return 2
+      ;;
+  esac
+}
+
+# True only when --pre-shifted declared an actual upstream shift.
 assay_pre_shifted_explicit() {
   assay_pre_shifted "${1:-}"
 }
@@ -221,15 +247,6 @@ assay_reject_pre_shifted() {
     return 2
   fi
   if [ "$shifted" -ne 0 ]; then
-    # Not declared explicitly — but scATAC defaults to pre-shifted, and this
-    # caller would shift again on top. Warn loudly rather than fail, since the
-    # user may well be handing us a raw CellRanger BAM.
-    if [ "$norm" = SCATAC ]; then
-      echo "[$tag] WARNING: scATAC input is ASSUMED pre-shifted (+4/-5), but $tag applies" >&2
-      echo "[$tag]          its own Tn5 shift inside $flag and cannot be told to skip it." >&2
-      echo "[$tag]          If your BAM came from fragments.tsv.gz it is now double-shifted;" >&2
-      echo "[$tag]          re-run with the raw BAM. If it IS raw, this is correct." >&2
-    fi
     return 0
   fi
   assay_is_tn5 "$assay" || return 0

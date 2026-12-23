@@ -20,7 +20,7 @@
 
 实验类型和目标明确之后再请求调用工具。目录会返回一份不使用模体的名单和一份使用模体的名单。从展示给你的名单里选一个名称。这两个家族不会合并成一份排序。空的那一份仍是一个空列表。
 
-已发表的、不使用模体的名单是 ACCESS-ATAC、ChromBPNet、DNase2TF、Footprint-tools、HINT、Neph、Wellington 和 scPrinter。已发表的、使用模体的名单是 BinDNase、CENTIPEDE、FLR、MILLIPEDE、PIQ、TOBIAS 和 msCentipede。这是名单成员，不是名次。某一篇文库的顺序要在你请求推荐时才计算。一次完成运行的排名见 {doc}`demo`。
+已发表的、不使用模体的名单是 ACCESS-ATAC、ChromBPNet、DNase2TF、Footprint-tools、RGT-HINT、Neph、Wellington 和 scPrinter。已发表的、使用模体的名单是 BinDNase、CENTIPEDE、FLR、MILLIPEDE、PIQ、TOBIAS 和 msCentipede。这是名单成员，不是名次。某一篇文库的顺序要在你请求推荐时才计算。一次完成运行的排名见 {doc}`demo`。
 
 ## 单细胞和脱氨酶
 

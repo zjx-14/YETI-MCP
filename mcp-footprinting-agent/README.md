@@ -35,7 +35,7 @@ recommendation            Apptainer / Docker container  ◄── image pulled f
    execution host; mutating tools refuse until the user confirms (`confirm_workdir=True`).
    Override workspace with env `FOOTPRINT_MCP_RUNS_ROOT` when starting the MCP server.
 1. **Advise** — `recommend_caller(assay, depth, speed, compute, goal)` orders callers
-   by frozen benchmark Overall, or by one named benchmark column. Callers with no
+   by frozen benchmark Integrated Score, or by one named benchmark column. Callers with no
    frozen row are not ranked.
 2. **Confirm scope** — `plan_cut_shift` (Tn5), **`plan_tf_scope`** (motif-informed TF/motif
    range), and **`plan_genome_scope`** (full genome vs partial chroms; BinDNase/MILLIPEDE
@@ -69,7 +69,7 @@ recommendation            Apptainer / Docker container  ◄── image pulled f
    `explain_evaluate_vs_mpbs`, `plan_mpbs_backend`, `describe_analysis_stage("mpbs_peak")`.
    See `registry/analyses.yaml` → `mpbs_peak` and `docs/confirmation_defaults.md`.
    Dedicated tools also cover shared reference caches: `build_peakseq_mapdir` (DNase2TF
-   PeakSeq), `ensure_hint_rgtdata` (HINT rgtdata), **`bootstrap_scprinter_offline_cache`**
+   PeakSeq), `ensure_hint_rgtdata` (RGT-HINT rgtdata), **`bootstrap_scprinter_offline_cache`**
    (scPrinter **cold start** — full offline cache download + indexes; needs network +
    pre-staged `scprinter.sif`), and **`ensure_scprinter_cache`** (scPrinter six-file
    top-up only). Agents: [AGENTS.md](AGENTS.md) and
@@ -83,7 +83,7 @@ coverage. For example:
 ```python
 find_unannotated_consensus(
     runs=[
-        {"caller": "HINT", "run_dir": "/data/runs/hint"},
+        {"caller": "RGT-HINT", "run_dir": "/data/runs/hint"},
         {"caller": "Wellington", "run_dir": "/data/runs/wellington"},
         {"caller": "DNase2TF", "run_dir": "/data/runs/dnase2tf"},
     ],
@@ -105,7 +105,7 @@ g-chromvar on that BED (or `plan_footprint_consensus_evaluate` for the step list
 ```python
 build_footprint_consensus(
     runs=[
-        {"caller": "HINT", "run_dir": "/data/runs/hint"},
+        {"caller": "RGT-HINT", "run_dir": "/data/runs/hint"},
         {"caller": "DNase2TF", "run_dir": "/data/runs/dnase2tf"},
         {"caller": "ChromBPNet", "run_dir": "/data/runs/chrombpnet"},
     ],
@@ -117,9 +117,9 @@ build_footprint_consensus(
 ## Decision axes
 
 `recommend_caller` filters on **assay**, **compute**, and hard resource limits.
-Overall is the order for a comprehensive `balanced` request. A named `goal`
+Integrated Score is the order for a comprehensive `balanced` request. A named `goal`
 uses that column: accuracy, auprc, robustness, speed, or memory. An omitted
-goal asks instead of assuming Overall. A counted library selects measured or
+goal asks instead of assuming Integrated Score. A counted library selects measured or
 interpolated runtime and memory. It does not compute a second score.
 
 ## Run the server
@@ -245,7 +245,7 @@ paths:
 | Tool | Draws | Choose |
 |------|-------|--------|
 | `plot_method_overview` | property table + visual cards, agnostic/informed occupancy heatmaps | `variants=["table","visual","agnostic_heatmap","informed_heatmap"]` |
-| `plot_accuracy_robustness_scalability` | caller ranks for accuracy, robustness, scalability, and overall | `assay=[…]`, `variants=["stripe","notext","ai",…]`, `replot_from_metrics=True` |
+| `plot_accuracy_robustness_scalability` | caller ranks for accuracy, robustness, scalability, and Integrated Score | `assay=[…]`, `variants=["stripe","notext","ai",…]`, `replot_from_metrics=True` |
 | `plot_gwas_enrichment` | LDSC / g-chromVAR / −log10(P) trait × cell-type enrichment heatmaps and companions | `kinds=["ldsc","gchromvar","pvalue","scbenchmark","multimethod","boxplot"]` |
 
 Every tool writes under `{runs_root}/{out_name}/`, returns the figure paths, and takes
@@ -296,7 +296,7 @@ into every container at `{drivers}` (`execution.drivers_mount`, default `/opt/mc
 Every ported caller has a `drivers/<tool>/` entrypoint that orchestrates the tool's
 real chain and writes the canonical `footprints.bed`. What the image supplies varies:
 
-- **Package-CLI tools** (HINT, TOBIAS, Wellington, footprint-tools, ChromBPNet) — the
+- **Package-CLI tools** (RGT-HINT, TOBIAS, Wellington, footprint-tools, ChromBPNet) — the
   driver calls console commands (`rgt-hint`, `TOBIAS`, `chrombpnet`, …) already in the image.
 - **Glue tools** (DNase2TF, PIQ, CENTIPEDE, BinDNase, MILLIPEDE, FLR) — the vendored
   R/Python the tool needs is shipped here and bind-mounted in.

@@ -58,8 +58,8 @@ def normalize_assay(assay: str | None) -> str:
     # "ACCESS-ATAC" contains "ATAC", so deaminase has to be tested before ATAC.
     if any(m in key for m in _DEAMINASE_MARKERS):
         return "DEAMINASE"
-    # scATAC is distinguished only so resolve_assay() can default it to the
-    # CellRanger convention; it is Tn5 and shifts exactly like ATAC.
+    # scATAC is distinguished only so planning can propose the CellRanger
+    # convention; it is Tn5 and shifts exactly like ATAC.
     if "SCATAC" in key or "SINGLECELLATAC" in key:
         return "SCATAC"
     if "ATAC" in key:

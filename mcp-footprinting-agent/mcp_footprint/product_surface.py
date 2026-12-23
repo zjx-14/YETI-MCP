@@ -109,6 +109,7 @@ PRODUCT_TOOLS = frozenset({
     "read_workspace_snapshot",
     "recommend_caller",
     "record_agent_session",
+    "record_dialogue",
     "record_execution_result",
     "register_custom_method",
     "register_runtime_executor",

@@ -20,7 +20,7 @@ The prepare step accepts CRAM, plain or gzipped SAM, and 10x fragments, and it r
 
 Ask for a caller after the assay and the objective are known. The catalog returns a motif-agnostic list and a motif-informed list. Pick a name from the list you were shown. The two families are not merged into one ranking. An empty family stays an empty list.
 
-The published motif-agnostic list is ACCESS-ATAC, ChromBPNet, DNase2TF, Footprint-tools, HINT, Neph, Wellington, and scPrinter. The published motif-informed list is BinDNase, CENTIPEDE, FLR, MILLIPEDE, PIQ, TOBIAS, and msCentipede. That is membership, not a rank. The order for one library is computed when you ask, and one finished ranking is on {doc}`demo`.
+The published motif-agnostic list is ACCESS-ATAC, ChromBPNet, DNase2TF, Footprint-tools, RGT-HINT, Neph, Wellington, and scPrinter. The published motif-informed list is BinDNase, CENTIPEDE, FLR, MILLIPEDE, PIQ, TOBIAS, and msCentipede. That is membership, not a rank. The order for one library is computed when you ask, and one finished ranking is on {doc}`demo`.
 
 ## Single-cell and deaminase
 

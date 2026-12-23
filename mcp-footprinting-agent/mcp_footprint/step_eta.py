@@ -117,6 +117,11 @@ _SETUP_NOTES = {
 _PROBE_BYTES = 4 * 1024 * 1024
 _PROBE_TTL_S = 30 * 60
 _PROBE_MIN_BYTES = 1_000_000
+# Image pulls can sit on a slow registry handshake before the first log line.
+# Eight seconds marked a later-successful pull as "did not start".
+_IMAGE_PROBE_START_WAIT_S = 30
+_IMAGE_PROBE_SAMPLE_S = 15
+_IMAGE_PROBE_TIMEOUT_S = 50
 _ENCODE_BAM = "https://www.encodeproject.org/files/ENCFF257HEE/@@download/ENCFF257HEE.bam"
 _PUBLIC_ZENODO = (
     "https://zenodo.org/records/6383269/files/BM_CD34_Rep1_atac_fragments.tsv.gz?download=1"
@@ -149,7 +154,7 @@ _DOWNLOAD_NOTES = {
     "stage_benchmark_reference_set": "Reference Set size is not in the config; plan 10 GiB",
     "stage_benchmark_chip_unions": "ChIP unions for two cell lines, plan 2 GiB",
     "ensure_references": "hg38 fasta.gz about 1 GiB",
-    "ensure_hint_rgtdata": "HINT rgtdata, plan 2 GiB",
+    "ensure_hint_rgtdata": "RGT-HINT rgtdata, plan 2 GiB",
     "pull_container_images": "images on this path, plan 4 GiB",
     "fetch_benchmark_data": "example BAM, plan 8 GiB",
     "search_then_download": "one dataset after search, plan 8 GiB",
@@ -1253,6 +1258,20 @@ def _pace_from_done(
 
 def _step_provenance(sid: str, est: dict[str, Any]) -> dict[str, Any]:
     """Separate time and memory labels for one planned step."""
+    if sid == "motif" and est.get("motif_work") == "motif_import":
+        return {
+            "time_estimation_source": "planning_prior",
+            "memory_estimation_source": "unavailable",
+            "time_estimation_method": "motif_import",
+            "memory_estimation_method": "",
+            "estimation_model_id": None,
+            "estimation_input_scale": est.get("n_groups"),
+            "estimation_input_unit": "groups",
+            "estimation_confidence": "prior",
+            "estimation_fallback_reason": None,
+            "published_reference_hours": 0.0,
+            "estimated_memory_gb": None,
+        }
     if sid not in _DOWNSTREAM:
         source = str(est.get("caller_time_source") or "unavailable")
         meta = est.get("resource_engine_meta") if isinstance(est.get("resource_engine_meta"), dict) else {}
@@ -1350,8 +1369,19 @@ def allocate_steps(
         hours: float | None
         note = ""
         if sid in _PREP_IDS:
-            hours = None
-            note = "preparation is estimated from its own records, not from the caller wall"
+            from .request_plan import preparation_step_hours
+
+            scale = est.get("n_fragments")
+            if not isinstance(scale, (int, float)):
+                scale = est.get("n_reads")
+            hours, note = preparation_step_hours(
+                sid,
+                float(scale) if isinstance(scale, (int, float)) else None,
+                mode=str(est.get("scatac_mode") or est.get("aggregation_mode") or ""),
+                cell_line=str(est.get("cell_line") or ""),
+            )
+            if hours is None:
+                note = "preparation is estimated from its own records, not from the caller wall"
         elif sid not in _DOWNSTREAM:
             hours = each
             note = str(est.get("caller_basis") or "")
@@ -1431,7 +1461,7 @@ def allocate_steps(
         seen = None if state == "running" else _lookup_observed(observed_hours, sid, name)
         display = name
         if sid == "motif" and est.get("motif_work") == "motif_import":
-            display = "motif 信息整理"
+            display = "Motif import"
             lead = "organize the motif labels the call already produced"
             note = f"{lead}. {note}" if note else lead
         elif sid == "motif":
@@ -1712,17 +1742,17 @@ def parse_probe_output(text: str) -> dict[str, Any]:
     }
 
 
-def _local_probe_runner(command: str) -> str:
+def _local_probe_runner(command: str, timeout: int = 25) -> str:
     try:
         proc = subprocess.run(
-            command, shell=True, capture_output=True, text=True, timeout=25,
+            command, shell=True, capture_output=True, text=True, timeout=timeout,
         )
     except (OSError, subprocess.TimeoutExpired) as exc:
         return str(exc)
     return f"{proc.stdout}\n{proc.stderr}"
 
 
-def _execution_probe_runner():
+def _execution_probe_runner(timeout: int = 25):
     """Curl on the host that will actually download. Local curl if that host is this one."""
     try:
         from .config import load_config
@@ -1730,15 +1760,15 @@ def _execution_probe_runner():
 
         cfg = load_config()
         if getattr(cfg.execution, "mode", "") != "ssh":
-            return _local_probe_runner
+            return lambda command: _local_probe_runner(command, timeout=timeout)
         ex = Executor(cfg.execution)
 
         def run(command: str) -> str:
-            res = ex.run(command, timeout=25, effect=False)
+            res = ex.run(command, timeout=timeout, effect=False)
             return f"{res.stdout}\n{res.stderr}"
         return run
     except Exception:
-        return _local_probe_runner
+        return lambda command: _local_probe_runner(command, timeout=timeout)
 
 
 def _host(url: str) -> str:
@@ -2029,12 +2059,14 @@ def _images_to_probe(
 def apptainer_pull_probe_command(ref: str) -> str:
     """Start the same ``apptainer pull`` the download uses, sample its speed, then stop it.
 
-    Wait up to eight seconds for the layer fetch to start, then sample until
-    about 1 MiB has arrived or ten seconds pass. The whole script stays inside
-    the 25 second probe timeout so ``plan_request`` receives the byte line and
+    Wait up to thirty seconds for the layer fetch to start, then sample until
+    about 1 MiB has arrived or fifteen seconds pass. The whole script stays inside
+    the 50 second probe timeout so ``plan_request`` receives the byte line and
     returns. The temp image and cache are removed. The plan does not keep the file.
     """
     quoted = shlex.quote(ref)
+    start_wait = int(_IMAGE_PROBE_START_WAIT_S)
+    sample_wait = int(_IMAGE_PROBE_SAMPLE_S)
     return (
         "export PATH=\"$HOME/.local/bin:$PATH\"; "
         "cache=$(mktemp -d /tmp/yeti-pull-cache.XXXXXX); "
@@ -2043,7 +2075,7 @@ def apptainer_pull_probe_command(ref: str) -> str:
         "log=$(mktemp /tmp/yeti-pull-probe.XXXXXX); "
         f"setsid apptainer pull \"$dest\" {quoted} >\"$log\" 2>&1 & "
         "pid=$!; ok=0; "
-        "for _ in 1 2 3 4 5 6 7 8; do "
+        f"for _ in $(seq 1 {start_wait}); do "
         "  if grep -q 'Fetching OCI image' \"$log\" || grep -q 'Starting build' \"$log\" "
         "     || grep -q 'Creating SIF' \"$log\" || grep -q 'Copying blob' \"$log\"; then ok=1; break; fi; "
         "  if ! kill -0 \"$pid\" 2>/dev/null; then "
@@ -2054,7 +2086,7 @@ def apptainer_pull_probe_command(ref: str) -> str:
         "start=0; end=0; bytes=0; "
         "if [ \"$ok\" = 1 ]; then "
         "  start=$(python3 -c 'import time; print(\"%.3f\" % time.time())'); "
-        "  for _ in 1 2 3 4 5 6 7 8 9 10; do "
+        f"  for _ in $(seq 1 {sample_wait}); do "
         "    bytes=$(find \"$cache\" \"$dest\" -type f -printf '%s\\n' 2>/dev/null | awk '{s+=$1} END{print s+0}'); "
         "    if [ \"${bytes:-0}\" -ge 1000000 ]; then break; fi; "
         "    sleep 1; "
@@ -2349,7 +2381,10 @@ def probe_download_tools(
                     "note": "the images are already present, so this pull was not probed",
                 }
                 continue
-            per_image = _probe_missing_images(run, planned["missing"])
+            image_run = run if runner is not None else _execution_probe_runner(
+                timeout=_IMAGE_PROBE_TIMEOUT_S
+            )
+            per_image = _probe_missing_images(image_run, planned["missing"])
             first_key = planned["missing"][0]
             probed = dict(per_image[first_key])
             probed["probed_image_key"] = first_key
@@ -3407,6 +3442,8 @@ def forecast_steps(
     ):
         adjusted = dict(adjusted)
         adjusted["motif_work"] = "motif_import"
+        adjusted["motif_hours"] = 0.0
+        adjusted["motif_time_source"] = "planning_prior"
     rows = allocate_steps(
         plan, adjusted, index=index, fill=fill, elapsed_hours=elapsed_hours,
         observed_hours=observed_hours,

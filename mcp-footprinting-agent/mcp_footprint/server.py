@@ -687,6 +687,8 @@ def list_callers(assay: str | None = None, compute: str | None = None,
     This is a catalog. It does not rank callers and it does not choose one.
     If ``recommend_caller`` already returned ``recommendation_status``, do not
     call this tool to resolve that result.
+    The method name shown to the user is ``display_name``. ``HINT`` is the
+    registry id for RGT-HINT. Name that method RGT-HINT in replies.
 
     Args:
         assay: e.g. "ATAC-seq", "DNase-seq", "scATAC", "deaminase" (aliases accepted).
@@ -805,8 +807,10 @@ def list_demo_packages() -> dict[str, Any]:
     (motif-agnostic or motif-informed). The plan then names ``recommend_caller``.
     Call that with ``plan.demo.recommend_caller``, then ``plan_request`` again
     with the same scenario and the suggested caller. This list does not install
-    packages and does not mean preparation is finished. ``prepare_demo`` installs
-    the packages and refuses until ``plan_request(confirm=True)``. ``scatac`` defaults are
+    packages and does not mean preparation is finished. Missing packages are
+    downloaded first with ``prepare_demo`` or ``install_demo_package`` and
+    ``confirm_download=True``. That download does not confirm the plan. A full
+    install without that flag waits for ``plan_request(confirm=True)``. ``scatac`` defaults are
     library mode plus ``barcodes.txt``; that package has no cell-type table.
     ``bmmc`` defaults are by-celltype plus ``barcode_map.tsv``,
     ``cell_class.tsv``, and Ery, Mono, HSC. Pass those paths to
@@ -903,7 +907,7 @@ def demo_download_health(scenario: str = "") -> dict[str, Any]:
     Rewrite it in the user's language and keep every section: the current-step
     bar with sizes, elapsed time, rate, and remaining time; the process sentence
     with pid, command, partial path, exit code, error, and unpack directory;
-    the overall bar, which moves with that step instead of staying at 0 until
+    the Overall progress bar, which moves with that step instead of staying at 0 until
     the step finishes; the package table; and the plan order as text, with no
     progress bar. While ``in_progress`` is true, do not call ``prepare_demo`` again.
     """
@@ -1002,9 +1006,9 @@ def plan_request(
     again with the same scenario and the caller the user named. That call
     measures one short pull per image that caller will download and puts a
     route, a speed, and a time on each image row. The probe tries ``docker.io``,
-    then each configured mirror. It waits at most eight seconds for the pull
-    to start and samples until about 1 MiB arrives or ten seconds pass, inside
-    the 25 second probe timeout, so this call returns. A sample under 1 MiB
+    then each configured mirror. It waits at most thirty seconds for the pull
+    to start and samples until about 1 MiB arrives or fifteen seconds pass, inside
+    the 50 second probe timeout, so this call returns. A sample under 1 MiB
     still has a time: the speed from another image on that same route that
     reached 1 MiB, or this image's own short sample. A pull that started but
     transferred no bytes uses the planned transfer rate. An image has no
@@ -1324,6 +1328,35 @@ def record_agent_session(
         notes=notes,
         merge_agent_session=merge_agent_session,
         also_write_run_dir=also_write_run_dir,
+    )
+
+
+@mcp.tool()
+def record_dialogue(
+    assistant_text: str,
+    user_text: str,
+    slot: str | None = None,
+    selected_id: str | None = None,
+    options: list[dict[str, str]] | None = None,
+) -> dict[str, Any]:
+    """Store one user reply and the assistant text just shown on this task.
+
+    Call this after each user reply, before the next question or the next tool
+    that uses that reply. ``assistant_text`` is the text just shown.
+    ``user_text`` is the reply. Do not paraphrase either one. For a fixed-choice
+    slot pass ``slot`` and ``selected_id``. The stored options are that slot's
+    full list. For any other choice, pass the options that were shown and
+    ``selected_id``. Pass ``context_handle``. This call does not read the host
+    chat. A reply that is not passed here is not stored.
+    """
+    from .task_archive import record_dialogue_turn
+
+    return record_dialogue_turn(
+        assistant_text=assistant_text,
+        user_text=user_text,
+        slot=slot,
+        selected_id=selected_id,
+        options=options,
     )
 
 
@@ -1706,7 +1739,7 @@ def describe_analysis_stage(stage: str) -> dict[str, Any]:
 
 @mcp.tool()
 def plan_mpbs_backend(caller: str) -> dict[str, Any]:
-    """Show MCP vs HPC peak MPBS backend for a registry caller (TOOL_MPBS + HINT mpbs_tc)."""
+    """Show MCP vs HPC peak MPBS backend for a registry caller (TOOL_MPBS + RGT-HINT mpbs_tc)."""
     from .evaluate_mpbs import resolve_mpbs_backend
 
     plan = resolve_mpbs_backend(caller)
@@ -1760,12 +1793,12 @@ def recommend_caller(assay: str, depth: str | None = None, speed: str | None = N
     Every single ``goal`` uses the same weight table and ``preference_score``.
     Motif-agnostic and motif-informed callers are always scored apart, including
     Pareto, priorities, and a tolerance band. ``strategy`` names one method category.
-    ``balanced`` is the Overall-aligned mix
+    ``balanced`` is the Integrated Score-aligned mix
     (accuracy 0.60, robustness 0.20, time 0.10, memory 0.10). Those four numbers
     are the six Accuracy metrics and two Robustness metrics at 0.10 each, plus
     time and memory at 0.10. Each component is the normalized Borda point
     ``(n - k + 1) / n``, with rank 1 best and ties sharing the average rank.
-    The frozen Overall number is not a term.
+    The frozen Integrated Score number is not a term.
     ``accuracy``, ``robustness``, ``speed``, and ``memory`` put weight 0.80 on
     that axis and split the remaining 0.20 across the other axes in the same
     6:2:1:1 ratio. ``accuracy`` averages all six Accuracy metrics, including
@@ -1780,7 +1813,8 @@ def recommend_caller(assay: str, depth: str | None = None, speed: str | None = N
     ``max_wall_hours``, and ``max_mem_gb`` explicitly when the user stated them.
 
     Do not re-rank the returned list. If ``suggested_caller`` is null, report
-    the tie or the empty set. One objective is ``goal``. Several named axes use
+    the tie or the empty set. Ranking tables use the everyday method name.
+    ``RGT-HINT`` is that name; ``HINT`` is the registry id. One objective is ``goal``. Several named axes use
     preference weights unless ``comparison`` requests Pareto or lexicographic order.
     ``scientific_objective`` and ``computational_priority`` do not score.
     Four explicit weights, when all are set and sum to 1, use the same score.
@@ -2173,7 +2207,7 @@ def compare_methods(methods: list[str] | None = None, assay: str | None = None,
         info = reg[name]
         origin = info.get("origin", "shipped")
         metrics: dict[str, Any] = {
-            "overall": None, "accuracy": None, "per_tf_auprc": None, "auprc": None,
+            "integrated_score": None, "accuracy": None, "per_tf_auprc": None, "auprc": None,
             "robustness": None, "scalability": None, "wall_hours": None, "peak_mem_gb": None,
         }
         source = "none"
@@ -2183,7 +2217,7 @@ def compare_methods(methods: list[str] | None = None, assay: str | None = None,
             source = where if recorded else "not measured"
         elif catalog.available:
             stats = catalog.benchmark_evidence(name, assay, depth)
-            for key in ("overall", "accuracy", "per_tf_auprc", "robustness",
+            for key in ("integrated_score", "accuracy", "per_tf_auprc", "robustness",
                         "scalability", "wall_hours", "peak_mem_gb"):
                 metrics[key] = stats.get(key)
             metrics["auprc"] = stats.get("per_tf_auprc")
@@ -2216,7 +2250,7 @@ def compare_methods(methods: list[str] | None = None, assay: str | None = None,
         "assay": assay,
         "depth": depth,
         "catalog_available": catalog.available,
-        "columns": ["method", "origin", "strategy", "compute", "overall", "accuracy",
+        "columns": ["method", "origin", "strategy", "compute", "integrated_score", "accuracy",
                     "per_tf_auprc", "robustness", "scalability", "wall_hours",
                     "peak_mem_gb", "metric_source", "measured"],
         "rows": rows,
@@ -2683,7 +2717,7 @@ def plan_method_config(caller: str, method_config: dict[str, str] | None = None,
                 "ok": False,
                 "needs_clarification": True,
                 "missing": ["genome"],
-                "error": "genome is required before a HINT reference check",
+                "error": "genome is required before a RGT-HINT reference check",
             }
             plan["needs_clarification"] = True
             plan["missing"] = ["genome"]
@@ -2701,9 +2735,9 @@ def plan_method_config(caller: str, method_config: dict[str, str] | None = None,
             plan["hint_rgtdata"] = hint_env
         if build and not hint_env.get("ok"):
             extra = (
-                " Configure HINT reference data first: call ensure_hint_rgtdata("
+                " Configure RGT-HINT reference data first: call ensure_hint_rgtdata("
                 f"out_name='hint_rgtdata', organism={build!r}, fetch_genome=True) on a networked host, "
-                "then check_run_readiness(caller='HINT', ...)."
+                "then check_run_readiness(caller='RGT-HINT', ...)."
             )
             plan["next"] = (plan.get("next") or "").rstrip() + extra
     if plan.get("ok") and "scprinter_data" in used_ph:
@@ -3582,7 +3616,7 @@ def prepare_run(caller: str, bam: str, out_name: str, peaks: str | None = None,
         skip_peaks_check: ignored. The peaks question stays on until waived.
         macs_peaks_out_name: run_peak_calling out_name when peaks_source=macs2.
         assay: assay of the data (DNase-seq/ATAC-seq/scATAC/deaminase). Selects the
-               variant for callers like HINT (ATAC-seq -> HINT_ATAC).
+               variant for callers like RGT-HINT (ATAC-seq -> HINT_ATAC).
         motif_db: motif database path (motif-informed callers: TOBIAS/PIQ/CENTIPEDE/...).
         chip_bed: ChIP-label BED (supervised callers: BinDNase/MILLIPEDE).
         tf: target TF name (supervised callers).
@@ -3613,7 +3647,7 @@ def prepare_run(caller: str, bam: str, out_name: str, peaks: str | None = None,
             that selection. See plan_method_config.
         confirm_method_config: user accepted the shown settings (and any edits).
         skip_method_config_check: ignored. The method-config question stays on until waived.
-        skip_hint_env_check: ignored. The HINT rgtdata question stays on until waived.
+        skip_hint_env_check: ignored. The RGT-HINT rgtdata question stays on until waived.
         skip_scprinter_env_check: ignored. The scPrinter cache question stays on until waived.
         genome: hg38 | hg19 | mm39 | mm10, or a supported alias such as GRCh38.
             Required. The configured reference genome is not used when this is omitted.
@@ -4106,12 +4140,12 @@ def prepare_run(caller: str, bam: str, out_name: str, peaks: str | None = None,
         if not hint_env.get("ok"):
             env_block = {
                 "ok": False,
-                "error": "HINT rgtdata environment not ready",
+                "error": "RGT-HINT rgtdata environment not ready",
                 "hint_rgtdata": hint_env,
                 "next": (
                     "Run ensure_hint_rgtdata(out_name='hint_rgtdata', fetch_genome=True) "
                     "on a networked login/build node, verify references.rgtdata, then "
-                    "check_run_readiness(caller='HINT', ...) and re-call prepare_run."
+                    "check_run_readiness(caller='RGT-HINT', ...) and re-call prepare_run."
                 ),
             }
 
@@ -4419,7 +4453,7 @@ def _caller_build_failure(exc: ValueError) -> dict[str, Any]:
     missing: list[str] = []
     if "container_runtime" in text:
         missing.append("container runtime is not docker or apptainer")
-    return {
+    payload = {
         "ok": False,
         "plan_ready": False,
         "execution_ready": False,
@@ -4433,6 +4467,17 @@ def _caller_build_failure(exc: ValueError) -> dict[str, Any]:
             "YAML, or export FOOTPRINT_MCP_CONTAINER_RUNTIME before starting MCP."
         ),
     }
+    if "not listed for this caller" in text:
+        payload["needs_confirmation"] = True
+        payload["needs_input"] = ["caller", "assay"]
+        payload["ask"] = (
+            "This caller does not support the declared assay. "
+            "Show the caller, the assay, and the assays listed for that caller, "
+            "then ask the user to choose another caller or another assay."
+        )
+        payload["next"] = payload["ask"]
+        payload["hint"] = payload["ask"]
+    return payload
 
 
 def _build_caller_spec_safe(*args: Any, **kwargs: Any) -> tuple[JobSpec | None, dict[str, Any] | None]:
@@ -4728,10 +4773,16 @@ def _formal_downstream_contract(stage: str) -> dict[str, Any] | None:
             "executes": False,
             "submit": False,
             "lifecycle": "BLOCKED",
+            "needs_confirmation": True,
             "error": binding.get("reason") or "BLOCKED",
             "stage": stage,
             "artifact": binding.get("artifact"),
             "artifact_status": binding.get("artifact_status"),
+            "ask": binding.get("ask") or (
+                "A required artifact is not READY. Ask whether to run the step that "
+                "produces it, or ask the user to provide the file. Downstream does "
+                "not consume an unready artifact."
+            ),
         }
     return binding
 
@@ -5850,19 +5901,19 @@ def ensure_hint_rgtdata(out_name: str = "setup_hint_rgtdata", rgtdata: str | Non
                         organism: str | None = None,
                         fetch_genome: bool = True,
                         submit: bool = False, ensure_image: bool = True) -> dict[str, Any]:
-    """Download RGT-HINT ``rgtdata`` and point later HINT calls at that directory.
+    """Download RGT-HINT ``rgtdata`` and point later RGT-HINT calls at that directory.
 
     Environment setup must download this tree. Pass ``rgtdata`` to choose the
     directory; the default is ``{runs_root}/resources/rgtdata``. The download
     runs in that directory on the execution host and does not submit a Slurm
     job. When it finishes, that directory is written into
-    ``references.rgtdata`` and is the path HINT calls use. Leave
+    ``references.rgtdata`` and is the path RGT-HINT calls use. Leave
     ``fetch_genome`` on unless the organism FASTA is already in the directory.
     The download needs a network.
 
     Args:
         out_name: job log/spec directory under runs_root. Default ``setup_hint_rgtdata``.
-        rgtdata: directory to download into, and the path HINT will call.
+        rgtdata: directory to download into, and the path RGT-HINT will call.
         organism: genome key for setupGenomicData. Required; an omitted build is not taken from the config.
         fetch_genome: download the organism genome (default).
         submit: run the download in the work directory, or preview. A finished
@@ -6376,7 +6427,7 @@ def find_unannotated_consensus(runs: list[dict[str, Any]], sample: str, assay: s
     annotations; when present its BED coordinates must match exactly. The stage
     re-audits the full supplied TRANSFAC/FIMO panel before accepting candidates.
 
-    Eligible primary callers are HINT, Wellington, DNase2TF, Neph and
+    Eligible primary callers are RGT-HINT, Wellington, DNase2TF, Neph and
     Footprint-tools. Set include_experimental for scPrinter or TRAIL.
     PRINT is an alias of scPrinter and does not receive a second vote.
     One caller receives one vote. A majority candidate requires at least three
@@ -6399,7 +6450,8 @@ def find_unannotated_consensus(runs: list[dict[str, Any]], sample: str, assay: s
     selected_fimo = fimo_root or CFG.fimo_root
     selected_motif_db = motif_db or CFG.motif_db_transfac or CFG.motif_db
     required_paths = [common_peaks, selected_fimo, selected_motif_db]
-    allowed = {"hint": "HINT", "wellington": "Wellington", "dnase2tf": "DNase2TF",
+    allowed = {"hint": "HINT", "rgt-hint": "HINT", "rgthint": "HINT",
+               "wellington": "Wellington", "dnase2tf": "DNase2TF",
                "neph": "Neph", "footprint-tools": "Footprint-tools"}
     if include_experimental:
         allowed.update({
@@ -7395,6 +7447,11 @@ def inspect_inputs(bam: str | None = None, peaks: str | None = None,
     Anything reported here as a `warning` is repaired automatically by the
     prepare-inputs step at run time. `error` entries are the ones that need a
     decision — `blocking: true` means at least one is present.
+    An alignment that is not coordinate-sorted can be sorted with prepare_inputs
+    or samtools sort after the user is told. A peak file that parses to zero
+    intervals can be replaced by calling peaks again after the user is told.
+    Peak or FASTA contigs that do not match the alignment are explained, and
+    the user is asked.
 
     Args:
         bam: alignment or fragments file. BAM, CRAM, SAM (optionally gzipped),
@@ -7467,6 +7524,30 @@ def inspect_inputs(bam: str | None = None, peaks: str | None = None,
         return {"ok": False, "error": f"could not parse the profile: {e}",
                 "raw": res.stdout}
     report["ok"] = True
+    if not counts_only:
+        issues = list(report.get("issues") or [])
+        alignment = report.get("alignment") if isinstance(report.get("alignment"), dict) else {}
+        peaks_report = report.get("peaks") if isinstance(report.get("peaks"), dict) else {}
+        if alignment.get("error") == "file not found" or peaks_report.get("error") == "file not found":
+            report["ok"] = False
+            report["needs_input"] = ["bam", "peaks"]
+            report["ask"] = "An input path is missing. Ask the user to provide the file."
+            return report
+        if report.get("blocking"):
+            from .inspect_guidance import inspect_issue_guidance
+
+            guidance = inspect_issue_guidance(issues)
+            report["ok"] = False
+            report["issues"] = issues
+            report["needs_confirmation"] = bool(guidance.get("needs_confirmation"))
+            if guidance.get("needs_input"):
+                report["needs_input"] = guidance["needs_input"]
+            if guidance.get("next_steps"):
+                report["next_steps"] = guidance["next_steps"]
+            report["ask"] = guidance.get("ask") or (
+                "Input validation found issues that need a decision. "
+                "Return the issues to the user. Auto-repairable warnings stay warnings."
+            )
     if assay and not counts_only:
         report["shift_plan"] = _plan_cut_shift(
             assay=assay, alignment=report.get("alignment") or {})
@@ -7743,7 +7824,12 @@ def check_footprint_quality(run_dir: str, fail_on_qc: bool = False) -> dict[str,
             if chrom_blocked and fail_on_qc:
                 reasons = (chrom_report.get("result_check") or {}).get("block_reasons") or chrom_report.get("block_reasons") or []
                 out["ok"] = False
-                out["error"] = "chromosome compatibility blocked: " + "; ".join(str(item) for item in reasons)
+                out["needs_confirmation"] = True
+                out["error"] = "chromosome names or lengths do not match: " + "; ".join(str(item) for item in reasons)
+                out["ask"] = (
+                    "The chromosome names, reference lengths, or coordinates do not match. "
+                    "Confirm this report and change the inputs. The result is not accepted until they agree."
+                )
     out["input_source"] = chosen["source"]
     out["input_path"] = chosen["path"]
     out["artifact"] = chosen.get("artifact")
@@ -8824,7 +8910,7 @@ def benchmark_caller(caller: str, dataset: str, out_name: str | None = None,
       caller → motif(/import) → [evaluate] → [finemap → ldsc → optional gchromvar]
 
     Args:
-        caller: registry name, e.g. "TRAIL", "HINT", "Wellington".
+        caller: method name, e.g. "TRAIL", "RGT-HINT", "Wellington". HINT is accepted as RGT-HINT.
         dataset: a name from list_benchmark_datasets(profile="main").
         out_name: run directory; defaults to "<caller>_<dataset>".
         fetch: download the dataset first if it is not local.
@@ -9525,7 +9611,7 @@ def plot_length_ridges(layout: str = "grid",
         beds: footprint BEDs as ``PANEL:METHOD=path`` (grid) or ``NAME=path``
             (ranked). Length is ``end - start``.
         methods: callers to draw, in this order. One entry draws only that
-            method. ``HINT`` matches ``RGT-HINT``. Ranked layout accepts one.
+            method. The everyday name is ``RGT-HINT``. ``HINT`` matches that method. Ranked layout accepts one.
         panels: column order for a grid, or which ranked panels to keep.
         class_tsv: ``cell_type`` / ``name``, ``class``, optional ``class_color``.
         top_n: ranked layout only; groups kept per panel (default 10, 0 = all).
@@ -9919,10 +10005,11 @@ def plot_accuracy_robustness_scalability(assay: list[str] | None = None,
                         cohort: str | None = None, pack: str | None = None,
                         download_local: bool = False,
                         local_dir: str | None = None) -> dict[str, Any]:
-    """Rank callers on accuracy, robustness, scalability, and overall.
+    """Rank callers on accuracy, robustness, scalability, and Integrated Score.
 
     Accuracy and robustness are ranked circles. Scalability is core time and
-    core memory. Overall is the four-block rank summary. Runs
+    core memory. Integrated Score is the sum of Accuracy, Robustness and
+    Scalability. Runs
     `dnase_figure2_square_heatmap/plot_rank_heatmap.py`
     from `paths.analysis_root` inside the biotools image. With
     `replot_from_metrics=True` (the default) it rebuilds from the
@@ -10075,7 +10162,7 @@ def summarize_run(run_dir: str,
       and ``z``). The figure shows ``top_celltypes`` (default 3).
     * Position-score histogram with this run's calling threshold drawn on it.
       The threshold is ``calling_threshold`` when given, else a recorded cutoff,
-      else the minimum score HINT/the caller retained. With at least two
+      else the minimum score RGT-HINT or the caller retained. With at least two
       cell-type BEDs, each cell type also gets ``figures/position_score/<name>.png``.
       That line is the cutoff recorded beside that cell type's BED, otherwise
       the edge of the scores that cell type retained. A run-level
@@ -10382,7 +10469,12 @@ def summarize_run(run_dir: str,
             if chrom_blocked:
                 reasons = (chrom_report.get("result_check") or {}).get("block_reasons") or chrom_report.get("block_reasons") or []
                 out["ok"] = False
-                out["error"] = "chromosome compatibility blocked: " + "; ".join(str(item) for item in reasons)
+                out["needs_confirmation"] = True
+                out["error"] = "chromosome names or lengths do not match: " + "; ".join(str(item) for item in reasons)
+                out["ask"] = (
+                    "The chromosome names, reference lengths, or coordinates do not match. "
+                    "Confirm this report and change the inputs. The result is not accepted until they agree."
+                )
                 return out
     elif bed and not Path(str(bed)).is_file():
         from .chromosome_gate import unchecked_report
@@ -11859,12 +11951,12 @@ def job_health(job_id: str, run_dir: str | None = None) -> dict[str, Any]:
     new submission.
 
     Write ``bars.text`` for the user in the user's language. It is the progress:
-    the overall bar, the current-step bar, then one bar for every phase of the
+    the Overall progress bar, the current-step bar, then one bar for every phase of the
     confirmed plan. Do not replace those bars with a stage/state table.
-    The overall bar is the confirmed plan, from setup
+    The Overall progress bar is the confirmed plan, from setup
     through the report. The current-step bar is the percent inside the active
     step: the checkpoint fraction when it has moved, otherwise elapsed time
-    over that step's estimate. The overall bar includes finished steps plus
+    over that step's estimate. The Overall progress bar includes finished steps plus
     that same fraction. Keep a caller-plus-motif estimate, a remaining time for every step,
     and a total remaining time. Step times
     come from previous runs of this method, scaled by library size, CPU count,
@@ -12315,7 +12407,7 @@ def _pull_container_images_body(
             "ok": False,
             "error": "no image keys — pass image_keys/names, caller=, include_all_callers=True, "
             "or confirm a plan with a caller",
-            "hint": "plan_container_images(caller='HINT') lists required image_key values",
+            "hint": "plan_container_images(caller='RGT-HINT') lists required image_key values",
         }
     targets = _pull_targets_for_keys(CFG, keys)
     if not targets:
@@ -12688,12 +12780,14 @@ def plan_setup_environment(probe_runtime: bool = True) -> dict[str, Any]:
 
 @mcp.tool()
 def setup_health() -> dict[str, Any]:
-    """Progress of environment setup, with the overall bar covering the confirmed plan.
+    """Progress of environment setup, with the Overall progress bar covering the confirmed plan.
 
-    The overall bar is the full plan (setup through report) once ``plan_request``
+    The Overall progress bar is the full plan (setup through report) once ``plan_request``
     has a goal or stage list. The current-step bar stays on the setup step that
-    is running. Before ``setup_progress.json`` exists, a demo download already
-    running on the host replaces those bars with ``demo_download_health``.
+    is running. An unfinished demo download keeps the package overall from
+    ``demo_download_health``, including bytes already unpacked. A setup progress
+    file does not replace that overall with a 0% plan bar. The plan bar returns
+    when another setup step is running, or when every package is unpacked.
     ``bars.text`` is the English log; write it in the user's language.
     Setup and download lines keep a remaining time. Downloads use recorded
     archive sizes. Each needed download is probed on its own. Confirm-only
@@ -12794,7 +12888,7 @@ def workflow_health(
     run_dir: str | None = None,
     prep_run_dir: str | None = None,
 ) -> dict[str, Any]:
-    """Full-task progress: one overall bar, current macro phase, and per-phase ETA.
+    """Full-task progress: one Overall progress bar, current macro phase, and per-phase ETA.
 
     Phases follow the confirmed ``plan_request`` / ``plan`` goal: Setup →
     Preprocess (benchmark template) → Calling → Motif annotation → Footprint evaluate →
@@ -12803,8 +12897,11 @@ def workflow_health(
     ``preprocess_health``, ``job_health`` checkpoints, ``figure_delivery``).
 
     Write the bars for the user in the user's language. ``bars.text`` is the English log.
-    Keep two bars: the current step, then the overall bar for the confirmed plan.
-    Do not collapse them into one percentage, and do not draw a second overall
+    Keep two bars: the current step, then the Overall progress bar for the confirmed plan.
+    While a demo package is still unfinished and no later setup step is running,
+    those bars are the package download. The overall is the sum of the package
+    sizes and keeps bytes already unpacked. It is not replaced by a 0% plan bar.
+    Do not collapse them into one percentage, and do not draw a second Overall progress
     bar that covers only setup or only the Slurm job. One check. Do not poll
     unless the user asks. While ``in_progress`` is true, do not start another
     progress job and do not call ``run_setup_environment`` again to advance a phase.
@@ -13143,7 +13240,7 @@ def _setup_reference_names(plan: dict[str, Any], caller: str | None) -> list[str
 
 
 def _setup_ensure_hint_rgtdata(plan: dict[str, Any]) -> dict[str, Any]:
-    """Record HINT rgtdata using the genome the confirmed plan already named.
+    """Record RGT-HINT rgtdata using the genome the confirmed plan already named.
 
     An omitted or unconfirmed build is not filled from the site config.
     ``fetch_genome`` stays on. The bootstrap script leaves an existing
@@ -13234,6 +13331,10 @@ def run_setup_environment(
     ex = _executor()
     writer = SetupProgressWriter(CFG, ex)
     caller = plan.get("caller")
+    if caller:
+        from .method_identity import canonical_method_id
+
+        caller = canonical_method_id(str(caller).strip()) or str(caller).strip()
     runtime = CFG.execution.container_runtime
 
     def _keys() -> list[str]:
@@ -13875,7 +13976,7 @@ def plan_container_images(
     for on-demand pulls.
 
     Args:
-        caller: footprint method name (e.g. ``HINT``, ``ChromBPNet``). Omit with
+        caller: footprint method name (e.g. ``RGT-HINT``, ``ChromBPNet``). Omit with
             ``include_all_callers=True`` for a compact matrix of every caller.
         downstream: analysis stage names; default is motif/motif_import → evaluate → mpbs_peak.
         prep: upstream prep stages (``peaks``, ``scatac_pseudobulk``, …).
@@ -13913,7 +14014,7 @@ def plan_container_images(
                 **plan,
                 "ok": False,
                 "error": "no image keys — pass image_keys, caller=, or include_all_callers=True",
-                "hint": "plan_container_images(caller='HINT') lists image_key per stage",
+                "hint": "plan_container_images(caller='RGT-HINT') lists image_key per stage",
             }
         else:
             targets = _pull_targets_for_keys(CFG, keys)
@@ -14077,7 +14178,7 @@ def check_run_readiness(
 
     Checks: registry required inputs; every ``{placeholder}`` the caller uses;
     genome build (``hg38`` default, ``mm39`` / ``GRCm39`` selects golden_path_mm39);
-    HINT ``rgtdata`` / scPrinter cache / DNase2TF mapdir when applicable;
+    RGT-HINT ``rgtdata`` / scPrinter cache / DNase2TF mapdir when applicable;
     ``drivers_dir``; caller + biotools container images when ``probe=True``.
 
     Follow ``next_steps`` until ``ok``. ``input_route='preprocess'`` names the
@@ -14094,7 +14195,7 @@ def check_run_readiness(
         fragments: scATAC fragments, or a fragment file passed instead of a BAM.
         fastq_r1: deaminase FASTQ. The preliminary check accepts this instead
             of a BAM when the assay still has to build one.
-        assay: DNase-seq / ATAC-seq / scATAC / deaminase (warnings if mismatched).
+        assay: DNase-seq / ATAC-seq / scATAC / deaminase. A caller that does not list this assay asks the user to choose again.
         genome: hg38 | mm39 | GRCm39 — selects reference FASTA/chrom.sizes paths.
         motif_db: override motif DB path.
         chip_bed: supervised callers (BinDNase).

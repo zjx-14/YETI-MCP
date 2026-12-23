@@ -405,10 +405,31 @@ _EXECUTION_EFFECT_TOOLS = frozenset({
     "plot_gwas_enrichment",
 })
 _FROZEN_BEFORE_RUN = _EXECUTION_EFFECT_TOOLS - {"run_autonomous_workflow"}
+_EARLY_DEMO_DOWNLOAD_TOOLS = frozenset({"prepare_demo", "install_demo_package"})
+
+
+def _flag_true(value: Any) -> bool:
+    if value is True:
+        return True
+    return str(value or "").strip().lower() in {"1", "true", "yes"}
+
+
+def _early_demo_input_download(tool: str, arguments: dict[str, Any] | None) -> bool:
+    """Missing demo packages may be fetched before the plan is confirmed."""
+    if tool not in _EARLY_DEMO_DOWNLOAD_TOOLS:
+        return False
+    if not isinstance(arguments, dict):
+        return False
+    return _flag_true(arguments.get("confirm_download"))
 
 
 def _execution_identity_refusal(tool: str, arguments: dict[str, Any]) -> dict[str, Any] | None:
-    """Refuse an execution tool that has no bound task or no frozen plan."""
+    """Refuse an execution tool that has no bound task or no frozen plan.
+
+    ``prepare_demo`` and ``install_demo_package`` with ``confirm_download=True``
+    are the earlier demo-input download. That call still needs a bound task.
+    It does not need a frozen plan, and it does not confirm the plan.
+    """
     from .context_manager import require_bound_task
 
     explicit = None
@@ -423,6 +444,8 @@ def _execution_identity_refusal(tool: str, arguments: dict[str, Any]) -> dict[st
         if ident.get("error") == "context_required" and tool in DIRECT_SCIENCE_TOOLS:
             return None
         return {**ident, "executes": False, "lifecycle": "BLOCKED"}
+    if _early_demo_input_download(tool, arguments):
+        return None
     if tool not in _FROZEN_BEFORE_RUN:
         return None
     from .task_plan import load_plan
@@ -431,6 +454,30 @@ def _execution_identity_refusal(tool: str, arguments: dict[str, Any]) -> dict[st
     plan = loaded.get("plan") if isinstance(loaded, dict) else None
     if isinstance(plan, dict) and plan.get("frozen"):
         return None
+    if tool in _EARLY_DEMO_DOWNLOAD_TOOLS:
+        return {
+            "ok": False,
+            "needs_confirmation": True,
+            "error": "demo_input_download_required",
+            "detail": (
+                "Missing demo packages are downloaded before the plan. "
+                "Ask permission for that download, then call this tool with "
+                "confirm_download=True. That download does not confirm the plan, "
+                "directory creation, image pulls, setup, or job submission."
+            ),
+            "next": (
+                "Ask whether to download the missing demo packages. After the "
+                "user agrees, call prepare_demo or install_demo_package with "
+                "confirm_download=True and the same context_handle. Then use "
+                "those files for caller judgment and time estimates, and show "
+                "the complete plan."
+            ),
+            "blocked_tool": tool,
+            "task_id": ident["task_id"],
+            "context_handle": ident["context_handle"],
+            "executes": False,
+            "lifecycle": "BLOCKED",
+        }
     return {
         "ok": False,
         "error": "frozen_plan_required",

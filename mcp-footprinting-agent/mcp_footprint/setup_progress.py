@@ -702,7 +702,7 @@ def _current_from_plan(
 def build_setup_bars(doc: dict[str, Any] | None) -> dict[str, Any]:
     """Two-bar summary for the environment-setup segment only (not full task).
 
-    Use ``workflow_health()`` for one overall bar across setup + compute.
+    Use ``workflow_health()`` for one Overall progress bar across setup + compute.
     """
     doc = doc or {}
     steps = doc.get("orchestrated") or []
@@ -834,7 +834,7 @@ def build_setup_bars(doc: dict[str, Any] | None) -> dict[str, Any]:
     overall_bar = render_bar(overall_pct)
     step_bar = render_bar(step_pct)
     text = "\n".join([
-        _bar_line("Overall", overall_bar, overall_pct, overall_detail),
+        _bar_line("Overall progress", overall_bar, overall_pct, overall_detail),
         _bar_line("Current step", step_bar, step_pct, step_detail),
     ])
     if setup_eta.get("steps"):
@@ -878,6 +878,64 @@ def _byte_label(size: int) -> str:
     if size >= 1 << 20:
         return f"{size / (1 << 20):.0f} MiB"
     return f"{size} B"
+
+
+def installing_image_bytes(
+    *,
+    sif_bytes: int,
+    pull_bytes: int,
+    cache_bytes: int,
+    baseline: int | None,
+) -> int:
+    """Bytes written by the pull that is running now.
+
+    The destination ``.sif`` stays empty until conversion finishes, so a live
+    pull is measured from this pull's own cache writes. The shared cache also
+    holds earlier images, and that whole directory is not this image.
+    """
+    if int(sif_bytes or 0) > 0:
+        return int(sif_bytes)
+    added = 0
+    if isinstance(baseline, int) and int(cache_bytes or 0) >= baseline:
+        added = int(cache_bytes) - baseline
+    return max(0, int(pull_bytes or 0), added)
+
+
+def live_pull_probe_command(containers: str, cache: str) -> str:
+    """Shell that reports each image pull and the bytes that pull has written."""
+    return (
+        f"base={shlex.quote(containers)}; cache={shlex.quote(cache)}; "
+        "cache_now=0; "
+        "if [ -d \"$cache\" ]; then cache_now=$(du -sb \"$cache\" 2>/dev/null | awk 'NR==1{print $1}'); fi; "
+        "for pidf in \"$base\"/*.sif.pull.pid; do "
+        "[ -e \"$pidf\" ] || continue; "
+        "key=$(basename \"$pidf\" .sif.pull.pid); "
+        "pid=$(cat \"$pidf\" 2>/dev/null || true); "
+        "state=idle; "
+        "if [ -n \"$pid\" ] && kill -0 \"$pid\" 2>/dev/null; then state=installing; fi; "
+        "sif=0; logb=0; rc=; "
+        "if [ -f \"$base/$key.sif\" ]; then sif=$(stat -c %s \"$base/$key.sif\" 2>/dev/null || echo 0); fi; "
+        "if [ -f \"$base/$key.sif.pull.log\" ]; then logb=$(stat -c %s \"$base/$key.sif.pull.log\" 2>/dev/null || echo 0); fi; "
+        "if [ -f \"$base/$key.sif.pull.exit\" ]; then rc=$(cat \"$base/$key.sif.pull.exit\" 2>/dev/null || true); fi; "
+        "pid_m=0; log_m=0; sif_m=0; pullb=0; base0=; "
+        "if [ -f \"$pidf\" ]; then pid_m=$(stat -c %Y \"$pidf\" 2>/dev/null || echo 0); fi; "
+        "if [ -f \"$base/$key.sif.pull.log\" ]; then log_m=$(stat -c %Y \"$base/$key.sif.pull.log\" 2>/dev/null || echo 0); fi; "
+        "if [ -f \"$base/$key.sif\" ]; then sif_m=$(stat -c %Y \"$base/$key.sif\" 2>/dev/null || echo 0); fi; "
+        "if [ -f \"$base/$key.sif.pull.cache0\" ]; then base0=$(cat \"$base/$key.sif.pull.cache0\" 2>/dev/null || true); fi; "
+        "if [ -d \"$cache\" ] && [ \"${pid_m:-0}\" -gt 0 ]; then "
+        "pullb=$(find \"$cache\" -type f -printf '%T@ %s\\n' 2>/dev/null | "
+        "awk -v start=\"$pid_m\" '($1+0) >= start {s+=$2} END{print s+0}'); "
+        "fi; "
+        "echo PULL \"$key\" \"$state\" \"${sif:-0}\" \"${logb:-0}\" \"${rc:-none}\" "
+        "\"${pid_m:-0}\" \"${log_m:-0}\" \"${sif_m:-0}\" \"${pullb:-0}\" \"${cache_now:-0}\" \"${base0:-none}\"; "
+        "done; "
+        "for sif in \"$base\"/*.sif; do "
+        "[ -e \"$sif\" ] || continue; "
+        "key=$(basename \"$sif\" .sif); "
+        "size=$(stat -c %s \"$sif\" 2>/dev/null || echo 0); "
+        "echo SIF \"$key\" \"${size:-0}\"; "
+        "done"
+    )
 
 
 def _field_int(parts: list[str], index: int) -> int:
@@ -1022,7 +1080,12 @@ def _apply_image_clock(row: dict[str, Any], image: dict[str, Any]) -> None:
     elapsed = image.get("elapsed_hours")
     done_amount = image.get("bytes")
     total_amount = image.get("expected")
-    if isinstance(done_amount, (int, float)) and isinstance(total_amount, (int, float)) and float(total_amount) > 0:
+    if (
+        isinstance(done_amount, (int, float))
+        and float(done_amount) > 0
+        and isinstance(total_amount, (int, float))
+        and float(total_amount) > 0
+    ):
         row["completed_amount"] = float(done_amount)
         row["total_amount"] = float(total_amount)
     fraction = _within_step_fraction({
@@ -1210,50 +1273,16 @@ def apply_live_pull_feedback(cfg: Config, ex: Executor, doc: dict[str, Any]) -> 
     cache = str(layout.get("apptainer_cache") or "")
     if not containers:
         return doc
-    command = (
-        f"base={shlex.quote(containers)}; cache={shlex.quote(cache)}; "
-        "bytes=0; "
-        "if [ -d \"$cache\" ]; then bytes=$(du -sb \"$cache\" 2>/dev/null | awk 'NR==1{print $1}'); fi; "
-        "echo CACHE ${bytes:-0}; "
-        "for pidf in \"$base\"/*.sif.pull.pid; do "
-        "[ -e \"$pidf\" ] || continue; "
-        "key=$(basename \"$pidf\" .sif.pull.pid); "
-        "pid=$(cat \"$pidf\" 2>/dev/null || true); "
-        "state=idle; "
-        "if [ -n \"$pid\" ] && kill -0 \"$pid\" 2>/dev/null; then state=installing; fi; "
-        "sif=0; logb=0; rc=; "
-        "if [ -f \"$base/$key.sif\" ]; then sif=$(stat -c %s \"$base/$key.sif\" 2>/dev/null || echo 0); fi; "
-        "if [ -f \"$base/$key.sif.pull.log\" ]; then logb=$(stat -c %s \"$base/$key.sif.pull.log\" 2>/dev/null || echo 0); fi; "
-        "if [ -f \"$base/$key.sif.pull.exit\" ]; then rc=$(cat \"$base/$key.sif.pull.exit\" 2>/dev/null || true); fi; "
-        "pid_m=0; log_m=0; sif_m=0; "
-        "if [ -f \"$pidf\" ]; then pid_m=$(stat -c %Y \"$pidf\" 2>/dev/null || echo 0); fi; "
-        "if [ -f \"$base/$key.sif.pull.log\" ]; then log_m=$(stat -c %Y \"$base/$key.sif.pull.log\" 2>/dev/null || echo 0); fi; "
-        "if [ -f \"$base/$key.sif\" ]; then sif_m=$(stat -c %Y \"$base/$key.sif\" 2>/dev/null || echo 0); fi; "
-        "echo PULL \"$key\" \"$state\" \"${sif:-0}\" \"${logb:-0}\" \"${rc:-none}\" \"${pid_m:-0}\" \"${log_m:-0}\" \"${sif_m:-0}\"; "
-        "done; "
-        "for sif in \"$base\"/*.sif; do "
-        "[ -e \"$sif\" ] || continue; "
-        "key=$(basename \"$sif\" .sif); "
-        "size=$(stat -c %s \"$sif\" 2>/dev/null || echo 0); "
-        "echo SIF \"$key\" \"${size:-0}\"; "
-        "done"
-    )
+    command = live_pull_probe_command(containers, cache)
     try:
         result = ex.run(command, timeout=60, effect=False)
     except Exception:
         return doc
     if not result.ok:
         return doc
-    cache_bytes = 0
     found: dict[str, dict[str, Any]] = {}
     for line in (result.stdout or "").splitlines():
         parts = line.split()
-        if len(parts) >= 2 and parts[0] == "CACHE":
-            try:
-                cache_bytes = int(parts[1])
-            except ValueError:
-                cache_bytes = 0
-            continue
         if len(parts) >= 3 and parts[0] == "SIF":
             key = parts[1]
             try:
@@ -1273,6 +1302,12 @@ def apply_live_pull_feedback(cfg: Config, ex: Executor, doc: dict[str, Any]) -> 
         except ValueError:
             continue
         rc = parts[5] if len(parts) > 5 and parts[5] != "none" else ""
+        baseline = None
+        if len(parts) > 11 and parts[11] not in {"", "none"}:
+            try:
+                baseline = int(parts[11])
+            except ValueError:
+                baseline = None
         found[key] = {
             "state": parts[2],
             "sif": sif_bytes,
@@ -1281,6 +1316,9 @@ def apply_live_pull_feedback(cfg: Config, ex: Executor, doc: dict[str, Any]) -> 
             "pid_mtime": _field_int(parts, 6),
             "log_mtime": _field_int(parts, 7),
             "sif_mtime": _field_int(parts, 8),
+            "pull": _field_int(parts, 9),
+            "cache_now": _field_int(parts, 10),
+            "baseline": baseline,
         }
     if not found:
         return doc
@@ -1323,7 +1361,12 @@ def apply_live_pull_feedback(cfg: Config, ex: Executor, doc: dict[str, Any]) -> 
             # The pull log stays quiet while apptainer writes the live output
             # to a temporary file. A live process is still installing.
             image["state"] = "installing"
-            image["bytes"] = sif_bytes or cache_bytes
+            image["bytes"] = installing_image_bytes(
+                sif_bytes=sif_bytes,
+                pull_bytes=int(row.get("pull") or 0),
+                cache_bytes=int(row.get("cache_now") or 0),
+                baseline=row.get("baseline") if isinstance(row.get("baseline"), int) else None,
+            )
             image["elapsed_hours"] = _elapsed_hours(pid_m, now)
             installing = key
         elif rc and rc != "0":
@@ -1343,8 +1386,9 @@ def apply_live_pull_feedback(cfg: Config, ex: Executor, doc: dict[str, Any]) -> 
         if image["state"] == "installed":
             filled += hours
         elif image["state"] in {"installing", "stalled"}:
+            done_amount = image.get("bytes")
             fraction = _within_step_fraction({
-                "completed_amount": image.get("bytes"),
+                "completed_amount": done_amount if isinstance(done_amount, (int, float)) and float(done_amount) > 0 else None,
                 "total_amount": image.get("expected"),
                 "elapsed_hours": image.get("elapsed_hours"),
                 "hours": hours,
@@ -1535,7 +1579,7 @@ def bars_for_recorded_setup(
     ex: Executor | None = None,
     doc: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Overall plan bar plus the current step. Setup numbers stay inside that bar."""
+    """Overall progress plan bar plus the current step. Setup numbers stay inside that bar."""
     writer = SetupProgressWriter(cfg, ex or Executor(cfg.execution))
     if doc is None:
         doc = writer.load()

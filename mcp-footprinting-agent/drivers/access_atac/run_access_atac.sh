@@ -12,7 +12,8 @@
 #   bash {drivers}/access_atac/run_access_atac.sh --bam {bam} --peaks {peaks} \
 #        --ref-fasta {genome_fasta} --chrom-sizes {chrom_sizes} \
 #        --macs-genome {genome_size} --outdir {outdir} \
-#        --sample {sample} --threads {threads}
+#        --sample {sample} --threads {threads} --assay {assay} \
+#        --pre-shifted {pre_shifted}
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$HERE/../_lib/resolve_inputs.sh"
@@ -21,7 +22,7 @@ MCP_PY="$(_mcp_py)" || exit 3
 
 BAM=""; PEAKS=""; FASTA=""; CHROM_SIZES=""; OUTDIR=""; SAMPLE="sample"; THREADS=16
 NAKED_BAM=""; SKIP_BIAS=1; FDR="0.01"; KMER=5; FP_WINDOW=10; FLANK_WINDOW=10; SMOOTH_WINDOW=3
-MIN_COVERAGE=10; MACS_GENOME=""; PRE_SHIFTED=""
+MIN_COVERAGE=10; MACS_GENOME=""; PRE_SHIFTED=""; ASSAY=""
 VENDOR="${ACCESS_ATAC_VENDOR_DIR:-}"
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -43,6 +44,7 @@ while [ $# -gt 0 ]; do
     --min-coverage) MIN_COVERAGE="$2"; shift 2;;
     --macs-genome) MACS_GENOME="$2"; shift 2;;
     --pre-shifted) PRE_SHIFTED="$2"; shift 2;;
+    --assay) ASSAY="$2"; shift 2;;
     --vendor) VENDOR="$2"; shift 2;;
     *) echo "unknown arg: $1" >&2; exit 2;;
   esac
@@ -54,30 +56,23 @@ for req in BAM FASTA CHROM_SIZES OUTDIR; do
 done
 source "$HERE/../_lib/apply_method_config.sh" "$OUTDIR"
 source "$HERE/../_lib/assay.sh"
-for v in PEAKS NAKED_BAM PRE_SHIFTED; do case "${!v}" in "{"*) printf -v "$v" '%s' "";; esac; done
-# prepare_run and run_prepare_inputs.sh already record whether +4/-5 is in
-# the BAM. This step reads that record. It does not infer it from the filename.
-SHIFT_MODE=$(assay_pre_shifted_mode "$PRE_SHIFTED") || exit $?
-FWD=4
-REV=5
-PRIOR="raw"
-case "$SHIFT_MODE" in
-  NONE) FWD=4; REV=5; PRIOR="raw" ;;
-  PRESHIFT45) FWD=0; REV=0; PRIOR="already_4/-5" ;;
-  PRESHIFT44)
-    echo "[access] ERROR: --pre-shifted 4/-4 is not the ACCESS +4/-5 cut. 4/-5 was not assumed." >&2
-    echo "[access] Pass 0 for a raw BAM, or 4/-5 when that correction is already applied." >&2
-    exit 2
-    ;;
-  UNSET)
-    echo "[access] ERROR: --pre-shifted was not set, and pre_shifted.path did not record one. 4/-5 was not assumed." >&2
-    echo "[access] Ask for 0 if this BAM is raw, or 4/-5 if that correction is already applied." >&2
-    exit 2
-    ;;
-  *)
-    echo "[access] ERROR: --pre-shifted is unresolved. 4/-5 was not assumed." >&2
-    exit 2
-    ;;
+for v in PEAKS NAKED_BAM PRE_SHIFTED ASSAY; do case "${!v}" in "{"*) printf -v "$v" '%s' "";; esac; done
+[ -n "$ASSAY" ] || { echo "[access] ERROR: --assay is required. ATAC was not assumed." >&2; exit 2; }
+# Same Tn5 +4/-5 rule as every other caller. DNase and pseudo-cutsite keep the
+# 5' base (start+0 / end-1). prepare_run and run_prepare_inputs.sh already
+# record whether +4/-5 is in the BAM. This step reads that record and the
+# assay. It does not infer either from the filename.
+RESOLVED_ASSAY="$(assay_resolve "$ASSAY" "$PRE_SHIFTED")" || exit $?
+read -r FWD REV <<EOF_SHIFT
+$(assay_bam_to_bw_shift "$ASSAY" "$PRE_SHIFTED")
+EOF_SHIFT
+[ -n "$FWD" ] && [ -n "$REV" ] || { echo "[access] ERROR: cut shift was not resolved." >&2; exit 2; }
+case "$RESOLVED_ASSAY" in
+  ATAC|SCATAC|DEAMINASE) PRIOR="raw" ;;
+  PRESHIFT45) PRIOR="already_4/-5" ;;
+  PRESHIFT44) PRIOR="already_4/-4" ;;
+  DNASE|PSEUDOCUTSITE) PRIOR="no_tn5" ;;
+  *) PRIOR="$RESOLVED_ASSAY" ;;
 esac
 case "${SKIP_BIAS_CORRECTION:-}" in 1|true|TRUE|yes|YES) SKIP_BIAS=1;; 0|false|FALSE|no|NO) SKIP_BIAS=0;; esac
 if [ -z "$VENDOR" ]; then
@@ -169,15 +164,18 @@ echo "[access] access edit-fraction signal"
   --out_type fraction --min_coverage "$MIN_COVERAGE" --chrom_size_file "$CHROM_SIZES" \
   --out_dir "$SIG" --out_name "${PRE}.access.raw"
 # bam_to_bw_atac.py computes start+forward_shift / end-reverse_shift.
-# FWD/REV come from the prep record: raw applies +4/-5 once; already 4/-5
-# applies 0/0. The filename is not a correction record.
-echo "[access] Tn5 cut signal prior=$PRIOR forward=$FWD reverse=$REV"
+# FWD/REV come from assay plus the prep record: Tn5 raw applies +4/-5 once;
+# already 4/-5 applies 0/0; DNase and pseudo-cutsite use 0/1. The filename
+# is not a correction record.
+echo "[access] cut signal assay=$RESOLVED_ASSAY prior=$PRIOR forward=$FWD reverse=$REV"
 printf '%s\n' \
   "input_bam=$BAM" \
+  "assay=$ASSAY" \
+  "assay_resolved=$RESOLVED_ASSAY" \
   "pre_shifted=${PRE_SHIFTED:-unset}" \
   "forward_shift=$FWD" \
   "reverse_shift=$REV" \
-  "shift_source=pre_shifted_record" \
+  "shift_source=assay_and_pre_shifted_record" \
   "prior_correction=$PRIOR" \
   "filename_not_used=1" \
   > "$SIG/tn5_signal_provenance.txt"
