@@ -153,12 +153,22 @@ Overall progress: `[████████████████████
 The 15 minutes are the estimates still attached to four setup rows the checkpoint marks pending: `run_setup_environment` (3 min), `prepare_run` (6 min), `run_downstream` (3 min), and `submit_job` (3 min). The setup record itself is done, and `build_peakseq_mapdir` is done. No new job was started.
 :::
 
+:::{container} yeti-msg yeti-user
+<p class="yeti-who">User · 4</p>
+
+Show me the report.
+:::
+
+:::{container} yeti-msg yeti-agent
+<p class="yeti-who">Agent · 4</p>
+
 The HTML report for this run is below. Its panels are drawn from `footprints.bed` and `motif/tf_overlap_counts.tsv`.
 
 ```{raw} html
 <p><a href="_static/report.html">Open the HTML report</a></p>
-<iframe src="_static/report.html" title="Bulk ATAC-seq, motif-agnostic" style="width:100%; height:48rem; border:1px solid #DEE2E6;"></iframe>
+<iframe src="_static/report.html" title="Bulk ATAC-seq, motif-agnostic"></iframe>
 ```
+:::
 
 ## Run record
 
@@ -179,7 +189,7 @@ The HTML report for this run is below. Its panels are drawn from `footprints.bed
 | Motif job | Slurm `{motif job}`, name `fp_motif`, `COMPLETED`, exit `0:0`, elapsed 3 s |
 | PeakSeq reference job | Slurm `{peakseq job}`, name `fp_peakseq_mapdir`, `COMPLETED`, exit `0:0`, elapsed 27 s |
 
-The readable execution log is `{task id}.md`. The same calls are in the sibling `.detail.jsonl`, and the settings for each call are in `.config.jsonl`. The copy written before the work directory existed is under `~/.cache/yeti-mcp/<installation>/logs/`. The same Markdown is on the execution host at `{your work directory}/_workspace/logs/`. The log has 15 footprint-tool sections. It does not copy the sentences typed in the client. Those sentences are the user turns in Demo run.
+The readable execution log is `{task id}.md`. The same calls are in the sibling `.detail.jsonl`, and the settings for each call are in `.config.jsonl`. The copy written before the work directory existed is under `~/.cache/yeti-mcp/<installation>/logs/`. The same Markdown is on the execution host at `{your work directory}/_workspace/logs/`. The log has 15 footprint-tool sections. It does not copy the sentences typed in the client. The first three user turns in Demo run are those sentences. The fourth turn asks for the report, and the reply returns it.
 
 ## How the workflow ran
 
@@ -197,7 +207,7 @@ These steps are the ones in the execution log or in a Slurm record.
 10. Setup that finishes. Call 14, `run_setup_environment`, status ok, elapsed 95.7481 s. Inside that orchestration, `sync_drivers` and the second `check_run_readiness` succeed, `ensure_references` is skipped, and `build_peakseq_mapdir` submits `{peakseq job}`. The returned next step is Slurm `{progress job}`.
 11. Calling. `{your work directory}/runs/DNase2TF/slurm.{calling job}.out` ends with `[dnase2tf-merge] FDR=0.01 dnase2tf_footprints_fdr0.010000.bed -> .../footprints.bed (57289 rows)`. sacct elapsed is 1 min 34 s. `_setup/execution_record.json` records the caller stage done, estimated 0.0595 h, actual 0.033585 h by `serial_sum`, `slurm_state` `COMPLETED`. The sacct elapsed and the 0.033585 h field are different measurements. Both stay as recorded.
 12. Motif annotation. `motif/slurm.{motif job}.out` records 3 TFs, 57,289 MAIN_CHR rows from `footprints.bed`, 20,565 footprints written to `motif/footprints_scored.bed`, and 1,532 of those 20,565 annotated. sacct elapsed is 3 s.
-13. Report files on disk. `runs/DNase2TF/RUN_REPORT.md`, `summary.html`, and `notebook/report.ipynb` (15 cells). The report's unit table still says status `staged`, job not recorded, and "No figures to show." The BED, `footprints.summary.json`, and the Slurm jobs are the execution evidence.
+13. Report files on disk. `runs/DNase2TF/RUN_REPORT.md`, `summary.html`, and `notebook/report.ipynb` (15 cells). The report's unit table still says status `staged`, job not recorded, and "No figures to show." `summary.html` is 5,062 bytes, the same size as `RUN_REPORT.html`, and `notebook/report.ipynb` repeats the execution record. The BED, `footprints.summary.json`, and the Slurm jobs are the execution evidence. The four panels are in the HTML report above.
 
 Older Slurm logs remain in `runs/DNase2TF` and `runs/DNase2TF/motif`. Jobs `{calling job}` and `{motif job}` are this task.
 
@@ -233,33 +243,5 @@ Of the 57,289 scores, 44 are non-finite. The maximum among the finite scores is 
 | CTCF | ok | 1,358 | 1,448 |
 
 The `annotated_tfs` column has 1,342 CTCF-only rows, 163 BCL11A-only rows, 11 CEBPB-only rows, and 16 rows that name both BCL11A and CTCF. Those four counts sum to 1,532, the same count as `n_footprints_with_tf`. The other 19,033 annotation rows are empty. `motif_summary.json` records `n_tfs_error` 0.
-
-## Figures
-
-`RUN_REPORT.md` records "No figures to show" and "No output files were recorded." `summary.html` is 5,062 bytes, the same size as `RUN_REPORT.html`, and `notebook/report.ipynb` repeats the execution record. The panels below are drawn from this run's `footprints.bed` and `motif/tf_overlap_counts.tsv`.
-
-### Footprint length
-
-![Footprint length distribution](demo_assets/bulk/footprint_length.png)
-
-Width of each called interval. The filled curve is the per-base count after a 1 bp Gaussian smooth, and the black line is the median, 15 bp. Every width in this BED is between 6 and 30 bp.
-
-### Footprint score
-
-![Footprint score distribution](demo_assets/bulk/footprint_score.png)
-
-BED column 5 is `abs(DNase2TF p/score)`. A higher score is a stronger call. Forty-four non-finite scores are omitted. The axis stops at 16. Nine finite scores sit above 16, and the largest is 31.486019.
-
-### Chromosome
-
-![Footprints by chromosome](demo_assets/bulk/chromosome_counts.png)
-
-All 57,289 intervals are on chr19.
-
-### Annotated motifs
-
-![Annotated footprints by TF](demo_assets/bulk/motif_annotated.png)
-
-Footprints that received a TF name: CTCF 1,358, BCL11A 179, CEBPB 11. CEBPB has 22 overlap rows for those 11 footprints.
 
 The checkpoint read by `workflow_health` still lists `run_setup_environment`, `prepare_run`, `run_downstream`, and `submit_job` as pending after the Slurm jobs are `COMPLETED`. Their estimates sum to the 15 min printed on that bar. The phase bars for Setup, Calling, and Motif annotation are 100%.

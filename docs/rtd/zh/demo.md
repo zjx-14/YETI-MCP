@@ -32,9 +32,9 @@ I want to use YETI-MCP to do footprinting. I want to run demo on {IP}, use bulk 
 
 批量示例计划在 `{IP}` 上运行（Slurm，分区 `{Slurm 分区}`，工作目录 `{你的工作目录}`）。均衡、不使用模体的排序给出 DNase2TF。没有提交任何作业。
 
-这次 GM12878 ATAC-seq 文库（2,408,718 条读段）的不使用模体排序。均衡权重是准确性 0.60、稳健性 0.20、时间 0.10、内存 0.10。综合分只展示，不进入分数。墙钟时间和峰值内存是这篇文库的估计。
+这次 GM12878 ATAC-seq 文库（2,408,718 条读段）的不使用模体排序。均衡权重是准确性 0.60、稳健性 0.20、时间 0.10、内存 0.10。Integrated Score 只展示，不进入分数。墙钟时间和峰值内存是这篇文库的估计。
 
-| 名次 | 调用工具 | 偏好分数 | 综合分 | 估计墙钟时间 | 估计峰值内存 |
+| 名次 | 调用工具 | 偏好分数 | Integrated Score | 估计墙钟时间 | 估计峰值内存 |
 | --- | --- | --- | --- | --- | --- |
 | 1 | DNase2TF | 0.7000 | 14.5 | 0.0595 小时 | 4.9333 GiB |
 | 2 | RGT-HINT | 0.6875 | 14.375 | 1.2865 小时 | 1.6886 GiB |
@@ -153,12 +153,22 @@ check states
 这 15 分钟是检查点仍标成待处理的四行准备估计：`run_setup_environment`（3 分钟）、`prepare_run`（6 分钟）、`run_downstream`（3 分钟）、`submit_job`（3 分钟）。准备记录本身已完成，`build_peakseq_mapdir` 也已完成。没有新作业。
 :::
 
+:::{container} yeti-msg yeti-user
+<p class="yeti-who">用户 · 4</p>
+
+把这次运行的报告给我。
+:::
+
+:::{container} yeti-msg yeti-agent
+<p class="yeti-who">模型 · 4</p>
+
 这次运行的 HTML 报告在下面。图由 `footprints.bed` 和 `motif/tf_overlap_counts.tsv` 画出。
 
 ```{raw} html
 <p><a href="_static/report.html">打开 HTML 报告</a></p>
-<iframe src="_static/report.html" title="批量 ATAC-seq，不使用模体" style="width:100%; height:48rem; border:1px solid #DEE2E6;"></iframe>
+<iframe src="_static/report.html" title="批量 ATAC-seq，不使用模体"></iframe>
 ```
+:::
 
 ## 运行记录
 
@@ -179,7 +189,7 @@ check states
 | 模体作业 | Slurm `{模体作业}`，名称 `fp_motif`，`COMPLETED`，退出码 `0:0`，用时 3 秒 |
 | PeakSeq 参考作业 | Slurm `{PeakSeq 作业}`，名称 `fp_peakseq_mapdir`，`COMPLETED`，退出码 `0:0`，用时 27 秒 |
 
-可读执行日志是 `{任务编号}.md`。同一次调用的结构化记录在旁边的 `.detail.jsonl`，当时生效的设置在 `.config.jsonl`。工作目录确认之前的副本在 `~/.cache/yeti-mcp/<installation>/logs/`。同一份记录写在执行主机的 `{你的工作目录}/_workspace/logs/`。日志里有 15 节足迹工具调用。客户端里输入的句子不会抄进这份文件。那些句子是上一节示例运行里的用户轮次。
+可读执行日志是 `{任务编号}.md`。同一次调用的结构化记录在旁边的 `.detail.jsonl`，当时生效的设置在 `.config.jsonl`。工作目录确认之前的副本在 `~/.cache/yeti-mcp/<installation>/logs/`。同一份记录写在执行主机的 `{你的工作目录}/_workspace/logs/`。日志里有 15 节足迹工具调用。客户端里输入的句子不会抄进这份文件。示例运行里前三轮用户句子是那些原文。第四轮索取报告，返回的是这份报告。
 
 ## 流程如何跑完
 
@@ -197,7 +207,7 @@ check states
 10. 完成的那次准备。第 14 次调用，`run_setup_environment`，状态 `ok`，用时 95.7481 秒。这次编排里 `sync_drivers` 和第二次 `check_run_readiness` 成功，`ensure_references` 被跳过，`build_peakseq_mapdir` 提交了 `{PeakSeq 作业}`。返回的下一步是 Slurm `{进度作业}`。
 11. 调用。`{你的工作目录}/runs/DNase2TF/slurm.{调用作业}.out` 以 `[dnase2tf-merge] FDR=0.01 dnase2tf_footprints_fdr0.010000.bed -> .../footprints.bed (57289 rows)` 结束。sacct 用时 1 分 34 秒。`_setup/execution_record.json` 记下调用阶段完成，估计 0.0595 小时，`serial_sum` 实际 0.033585 小时，`slurm_state` 为 `COMPLETED`。sacct 用时和 0.033585 小时是两种测量。两者都按记录保留。
 12. 模体注释。`motif/slurm.{模体作业}.out` 记下 3 个转录因子、来自 `footprints.bed` 的 57,289 行 `MAIN_CHR` 记录、写入 `motif/footprints_scored.bed` 的 20,565 个足迹，以及其中 1,532 个已注释。sacct 用时 3 秒。
-13. 磁盘上的报告。`runs/DNase2TF/RUN_REPORT.md`、`summary.html` 和 `notebook/report.ipynb`（15 个单元格）。报告的单元表仍写着状态 `staged`、作业未记录，以及 “No figures to show.”。BED、`footprints.summary.json` 和 Slurm 作业是执行证据。
+13. 磁盘上的报告。`runs/DNase2TF/RUN_REPORT.md`、`summary.html` 和 `notebook/report.ipynb`（15 个单元格）。报告的单元表仍写着状态 `staged`、作业未记录，以及 “No figures to show.”。`summary.html` 是 5,062 字节，与 `RUN_REPORT.html` 相同，`notebook/report.ipynb` 重复执行记录。BED、`footprints.summary.json` 和 Slurm 作业是执行证据。四张图在上面的 HTML 报告里。
 
 `runs/DNase2TF` 和 `runs/DNase2TF/motif` 里还留着更早的 Slurm 日志。作业 `{调用作业}` 和 `{模体作业}` 属于这次任务。
 
@@ -233,33 +243,5 @@ check states
 | CTCF | ok | 1,358 | 1,448 |
 
 `annotated_tfs` 列有 1,342 行只有 CTCF，163 行只有 BCL11A，11 行只有 CEBPB，16 行同时有 BCL11A 和 CTCF。这四项合计 1,532，与 `n_footprints_with_tf` 相同。其余 19,033 行注释为空。`motif_summary.json` 记下 `n_tfs_error` 为 0。
-
-## 图
-
-`RUN_REPORT.md` 写着 “No figures to show” 和 “No output files were recorded.”。`summary.html` 是 5,062 字节，与 `RUN_REPORT.html` 相同，`notebook/report.ipynb` 重复执行记录。下面四张图由这次运行的 `footprints.bed` 和 `motif/tf_overlap_counts.tsv` 画出。
-
-### 长度
-
-![足迹长度分布](demo_assets/bulk/footprint_length.png)
-
-每次调用的区间宽度。填充曲线是逐碱基计数经过 1 个碱基高斯平滑后的结果，黑线是中位数 15 个碱基。这份 BED 里的宽度都在 6 到 30 个碱基之间。
-
-### 分数
-
-![足迹分数分布](demo_assets/bulk/footprint_score.png)
-
-BED 第 5 列是 `abs(DNase2TF p/score)`。分数越高，调用越强。44 个非有限分数没有画进图里。横轴止于 16。有 9 个有限分数高于 16，其中最大是 31.486019。
-
-### 染色体
-
-![各染色体上的足迹](demo_assets/bulk/chromosome_counts.png)
-
-57,289 个区间都在 chr19 上。
-
-### 注释到的模体
-
-![按转录因子统计的已注释足迹](demo_assets/bulk/motif_annotated.png)
-
-带有转录因子名称的足迹：CTCF 1,358，BCL11A 179，CEBPB 11。CEBPB 的这 11 个足迹对应 22 行重叠。
 
 `workflow_health` 读到的检查点，在 Slurm 作业已经 `COMPLETED` 之后，仍把 `run_setup_environment`、`prepare_run`、`run_downstream` 和 `submit_job` 列为待处理。它们的估计加起来就是那条进度条上的 15 分钟。准备、调用和模体注释的阶段条是 100%。

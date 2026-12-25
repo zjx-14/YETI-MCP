@@ -58,6 +58,18 @@ yes
 Agreement is what allows the setup steps, then preparation, then submission. After a job finishes, the model reads the collected BED and the summary and tells you the interval count, the score meaning, and which files were written. Those numbers for one finished run are on {doc}`demo`.
 :::
 
+:::{container} yeti-msg yeti-user
+<p class="yeti-who">User · 4</p>
+
+Show me the report.
+:::
+
+:::{container} yeti-msg yeti-agent
+<p class="yeti-who">Agent · 4</p>
+
+The reply returns the HTML report for that run. The panels in it are drawn from the footprint BED and the motif overlap table. The report from the finished bulk demo is on {doc}`demo`.
+:::
+
 ## Closing a record
 
 Ask to archive the conversation when the run is finished. The server shows the question table first. After you agree, it writes `mcp_session_record.json` in the run directory you named. That file holds the question table, the confirmations, the tool trace, and the plan. It is written on the execution host, and it is not reused as the next conversation's configuration.
