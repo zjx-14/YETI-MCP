@@ -1670,7 +1670,7 @@ def demo_configuration(
     else:
         assay_line = (
             " The objective does not name an assay. For bulk, ask the user. Do not fill in ATAC-seq."
-            " The scatac and bmmc scenarios are still scATAC."
+            " The scatac and bmmc scenarios are still scATAC-seq."
         )
     return {
         "ok": True,
@@ -1701,7 +1701,7 @@ def demo_configuration(
             )
             + " After the plan returns, call recommend_caller with plan.demo.recommend_caller. "
             "Pass n_reads, n_fragments, and n_barcodes unchanged. "
-            "Wall time and peak memory are the estimates for this library. "
+            "Core time and peak memory are the estimates for this library. "
             "Return to the same plan_request with suggested_caller. "
             "If packages are missing, download them first with prepare_demo and confirm_download=True. "
             "That download does not confirm the plan. A full install waits for plan_request(confirm=True). "
@@ -1786,7 +1786,7 @@ def demo_configuration(
                 },
             },
             "scatac": {
-                "label_zh": "GM12878 scATAC, chr19, one library pseudo-bulk",
+                "label_zh": "GM12878 scATAC-seq, chr19, one library pseudo-bulk",
                 "assay": "scATAC",
                 "cell_line": "GM12878",
                 "pre_shifted": "4/-5",
@@ -1809,7 +1809,7 @@ def demo_configuration(
                 },
             },
             "bmmc": {
-                "label_zh": "BMMC scATAC, chr19, cell types Ery, Mono, and HSC",
+                "label_zh": "BMMC scATAC-seq, chr19, cell types Ery, Mono, and HSC",
                 "assay": "scATAC",
                 "cell_line": "",
                 "cell_types": ["Ery", "Mono", "HSC"],

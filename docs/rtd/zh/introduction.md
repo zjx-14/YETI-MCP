@@ -2,7 +2,7 @@
 
 YETI 的全称是 Your Expert Transcription-factor footprinting Intelligence。
 
-转录因子足迹是一段较短的开放染色质区间，表示当时有蛋白质结合在那里。ATAC-seq、DNase-seq、单细胞 ATAC 和脱氨酶实验都可以带有这种信号。把信号变成区间的各个调用工具，在输入格式、分数含义和计算量上并不相同。
+转录因子足迹是一段较短的开放染色质区间，表示当时有蛋白质结合在那里。ATAC-seq、DNase-seq、scATAC-seq 和 deaminase-based assay 都可以带有这种信号。把信号变成区间的各个调用工具，在输入格式、分数含义和计算量上并不相同。
 
 YETI-MCP 把这个选择放进一次 MCP 对话。两个服务在连接时带上使用规则，Cursor 会把这些规则交给它已经加载的模型。模型名称和 API 密钥留在客户端里。
 
@@ -15,9 +15,9 @@ MCP 进程本身是一个较小的 Python 环境。调用工具运行在镜像�
 
 ## 可以提出的请求
 
-- 为批量 ATAC、DNase、单细胞 ATAC 或脱氨酶数据推荐调用工具
+- 为批量 ATAC-seq、DNase-seq、scATAC-seq 或 deaminase-based assay 数据推荐调用工具
 - 在还没有峰文件时调用峰
-- 把单细胞片段汇总成伪批量，或把脱氨酶文库转换成伪切割位点
+- 把 scATAC-seq 片段汇总成伪批量，或把 deaminase-based assay 文库转换成伪切割位点
 - 得到足迹 BED、分数说明、模体注释，以及可选的遗传富集步骤
 - 得到一份书面运行总结
 

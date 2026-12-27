@@ -11,7 +11,7 @@ from .request_plan import autopilot_plan_path, current_request_plan
 PHASE_LABELS: dict[str, str] = {
     "setup": "Setup",
     "preprocess": "Preprocess",
-    "scatac_pseudobulk": "scATAC pseudobulk",
+    "scatac_pseudobulk": "scATAC-seq pseudobulk",
     "peaks": "Peak calling",
     "peaks_optional": "Peak calling",
     "caller": "Calling",

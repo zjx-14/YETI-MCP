@@ -2,16 +2,16 @@
 
 ## Dataset and method category
 
-The demo has six runs. Each one pairs a dataset with a method category. The datasets are bulk ATAC-seq, scATAC, and BMMC. The method categories are motif-agnostic and motif-informed. Running one of them downloads that data from [Zenodo](https://zenodo.org/records/24527093) and pulls the container image for the caller that runs.
+The demo has six runs. Each one pairs a dataset with a method category. The datasets are bulk ATAC-seq, scATAC-seq, and BMMC. The method categories are motif-agnostic and motif-informed. Running one of them downloads that data from [Zenodo](https://zenodo.org/records/24527093) and pulls the container image for the caller that runs.
 
 | Dataset | Method category |
 | --- | --- |
 | Bulk ATAC-seq, GM12878, chr19 | Motif-agnostic |
 | Bulk ATAC-seq, GM12878, chr19 | Motif-informed |
-| scATAC, GM12878, chr19 | Motif-agnostic |
-| scATAC, GM12878, chr19 | Motif-informed |
-| BMMC scATAC, chr19, cell types Ery, Mono, and HSC | Motif-agnostic |
-| BMMC scATAC, chr19, cell types Ery, Mono, and HSC | Motif-informed |
+| scATAC-seq, GM12878, chr19 | Motif-agnostic |
+| scATAC-seq, GM12878, chr19 | Motif-informed |
+| BMMC scATAC-seq, chr19, cell types Ery, Mono, and HSC | Motif-agnostic |
+| BMMC scATAC-seq, chr19, cell types Ery, Mono, and HSC | Motif-informed |
 
 ## Demo run
 
@@ -32,17 +32,17 @@ I want to use YETI-MCP to do footprinting. I want to run demo on {IP}, use bulk 
 
 The bulk demo is planned on `{IP}` (Slurm, partition `{slurm partition}`, work directory `{your work directory}`). The balanced motif-agnostic ranking names DNase2TF. Nothing has been submitted.
 
-Motif-agnostic ranking for this GM12878 ATAC-seq library (2,408,718 reads, balanced weights accuracy 0.60, robustness 0.20, time 0.10, memory 0.10). Integrated Score is shown and is not part of the score. Wall time and peak memory are estimates for this library.
+Motif-agnostic ranking for this GM12878 ATAC-seq library (2,408,718 reads, balanced weights accuracy 0.60, robustness 0.20, time 0.10, memory 0.10). Integrated Score is shown and is not part of the score. Core time and peak memory are estimates for this library.
 
-| Rank | Caller | Preference score | Integrated Score | Estimated wall | Estimated peak memory |
+| Rank | Caller | Preference score | Integrated Score | Estimated Core time | Estimated peak memory |
 | --- | --- | --- | --- | --- | --- |
 | 1 | DNase2TF | 0.7000 | 14.5 | 0.0595 h | 4.9333 GiB |
 | 2 | RGT-HINT | 0.6875 | 14.375 | 1.2865 h | 1.6886 GiB |
-| 3 | Neph | 0.5875 | 11.75 | 0.155 h | 10.246 GiB |
+| 3 | Neph | 0.5937 | 11.875 | 0.155 h | 10.246 GiB |
 | 4 | scPrinter | 0.5562 | 11.25 | 72.5176 h | 32.8102 GiB |
 | 5 | Wellington | 0.5406 | 11.5625 | 12.9125 h | 3.798 GiB |
 | 6 | ChromBPNet | 0.5375 | 10.125 | 0.7662 h | 15.8429 GiB |
-| 7 | Footprint-tools | 0.4657 | 7.3125 | 0.044 h | 1.1357 GiB |
+| 7 | Footprint-tools | 0.4594 | 7.1875 | 0.044 h | 1.1357 GiB |
 | 8 | ACCESS-ATAC | 0.4250 | 9.125 | 0.9786 h | 3.7495 GiB |
 
 What this run is:
@@ -104,7 +104,7 @@ Step schedule. Sign-off total 44 min (`grand_total_hours` 0.738). Environment se
 | summary | <1 min |
 | Motif annotation | 7 min |
 
-Caller sub-steps share one fitted wall of 0.0595 h (about 4 min) and a fitted peak memory of 4.9333 GiB. Motif annotation is 7 min for 3 TFs.
+Caller sub-steps share one fitted Core time of 0.0595 h (about 4 min) and a fitted peak memory of 4.9333 GiB. Motif annotation is 7 min for 3 TFs.
 
 Overall progress: `[░░░░░░░░░░░░░░░░░░░░]` 0% whole task, Setup → Calling → Motif annotation, about 44 min left. Current step: `[░░░░░░░░░░░░░░░░░░░░]` 0% Setup, about 34 min left.
 

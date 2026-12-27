@@ -4,7 +4,7 @@ After {doc}`installation`, talk to the model in your client. In Cursor the opera
 
 ## Tell the model what you have
 
-- the assay: ATAC-seq, DNase-seq, scATAC, or deaminase
+- the assay: ATAC-seq, DNase-seq, scATAC-seq, or deaminase-based assay
 - the path of the BAM, CRAM, SAM, or fragments file
 - the genome build
 - an absolute work directory on the machine that will run the job

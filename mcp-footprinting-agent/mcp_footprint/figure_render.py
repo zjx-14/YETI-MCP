@@ -29,7 +29,7 @@ _ROWS: tuple[tuple[str, str, int, str, str, str, str], ...] = (
     (
         "cd34_caller_footprint_counts", "cd34", 1,
         "Exported interval counts for fourteen callers",
-        "Per-caller footprint counts on the eight CD34 pseudobulks. The fourteen callers are the ones that produce an scATAC footprint.",
+        "Per-caller footprint counts on the eight CD34 pseudobulks. The fourteen callers are the ones that produce an scATAC-seq footprint.",
         "", "",
     ),
     (
@@ -125,7 +125,7 @@ _ROWS: tuple[tuple[str, str, int, str, str, str, str], ...] = (
     (
         "scatac_stage_time_memory", "supplementary", 8,
         "ChromBPNet and scPrinter stage time and memory",
-        "Eight subplots: scoring and TF-MoDISco + Fi-NeMo, each as wall time and peak memory, at five depths.",
+        "Eight subplots: scoring and TF-MoDISco + Fi-NeMo, each as Core time and peak memory, at five depths.",
         "", "",
     ),
     (
@@ -155,7 +155,7 @@ _ROWS: tuple[tuple[str, str, int, str, str, str, str], ...] = (
     (
         "cellline_footprint_upset", "supplementary", 16,
         "K562 and GM12878 footprint UpSet",
-        "Sixteen subplots. Top four motif-agnostic and top four motif-informed methods, across DNase, ATAC, scATAC, and deaminase, for both cell lines.",
+        "Sixteen subplots. Top four motif-agnostic and top four motif-informed methods, across DNase, ATAC, scATAC-seq, and deaminase-based assay, for both cell lines.",
         "", "",
     ),
     (
@@ -167,37 +167,37 @@ _ROWS: tuple[tuple[str, str, int, str, str, str, str], ...] = (
     (
         "hint_tobias_motif_cleavage", "supplementary", 16,
         "Motif-centred cleavage for RGT-HINT and TOBIAS",
-        "Sixteen subplots: K562 and GM12878, each by DNase, ATAC, scATAC, and deaminase, for RGT-HINT and TOBIAS. The three transcription factors with the most annotated footprints. The caption assigns no panel letters.",
+        "Sixteen subplots: K562 and GM12878, each by DNase, ATAC, scATAC-seq, and deaminase-based assay, for RGT-HINT and TOBIAS. The three transcription factors with the most annotated footprints. The caption assigns no panel letters.",
         "", "",
     ),
     (
         "cellline_caller_jaccard", "supplementary", 8,
         "Interval Jaccard on K562 and GM12878",
-        "Eight small heatmaps on one page, three per row: K562 and GM12878 by DNase, ATAC, scATAC, and deaminase. Rows are callers. The shared colour bar occupies the empty last cell. Top 20,000 merged segments. Callers with no footprints are omitted.",
+        "Eight small heatmaps on one page, three per row: K562 and GM12878 by DNase, ATAC, scATAC-seq, and deaminase-based assay. Rows are callers. The shared colour bar occupies the empty last cell. Top 20,000 merged segments. Callers with no footprints are omitted.",
         "", "",
     ),
     (
         "sampling_stability", "supplementary", 8,
-        "Sampling stability at 25 percent depth",
+        "Subsampling stability at 25 percent depth",
         "Eight subplots, one column per caller, for K562 and GM12878 across four assays. Three equal points stacked by deviation from the mean, ordered by StabilityScore.",
         "", "",
     ),
     (
         "per_tf_footprint_auprc", "supplementary", 8,
         "Per-TF footprint AUPRC",
-        "Eight box-plot subplots: K562 and GM12878 by DNase, ATAC, scATAC, and deaminase. One box per caller that has footprints. Transcription factors with at least 50 positive sites. Ordered by median.",
+        "Eight box-plot subplots: K562 and GM12878 by DNase, ATAC, scATAC-seq, and deaminase-based assay. One box per caller that has footprints. Transcription factors with at least 50 positive sites. Ordered by median.",
         "", "",
     ),
     (
         "per_tf_mpbs_auprc", "supplementary", 8,
-        "Per-TF peak MPBS AUPRC",
+        "Per-TF MPBS AUPRC",
         "Eight box-plot subplots, same cell-line and assay grid as per_tf_footprint_auprc. A caller appears only when it has a native track or site score on that assay. At least 50 bound motif sites inside the calling peaks.",
         "", "",
     ),
     (
         "dnase2tf_footprints_per_mb", "supplementary", 8,
         "DNase2TF footprints per megabase",
-        "Eight subplots: K562 and GM12878 by DNase, ATAC, scATAC, and deaminase. Chromosomes chr1–22 and X.",
+        "Eight subplots: K562 and GM12878 by DNase, ATAC, scATAC-seq, and deaminase-based assay. Chromosomes chr1–22 and X.",
         "", "",
     ),
     (
@@ -209,7 +209,7 @@ _ROWS: tuple[tuple[str, str, int, str, str, str, str], ...] = (
     (
         "assay_footprint_length_ridges", "supplementary", 8,
         "Assay footprint-length ridges",
-        "Histogram TSV with length_bp, n, panel, and method, or BED specs PANEL:METHOD=path. Eight columns: K562 and GM12878 by DNase, ATAC, scATAC, and deaminase. One ridge per caller. layout=grid.",
+        "Histogram TSV with length_bp, n, panel, and method, or BED specs PANEL:METHOD=path. Eight columns: K562 and GM12878 by DNase, ATAC, scATAC-seq, and deaminase-based assay. One ridge per caller. layout=grid.",
         "plot_length_ridges", _LENGTH_SCRIPT,
     ),
     (
@@ -239,7 +239,7 @@ _ROWS: tuple[tuple[str, str, int, str, str, str, str], ...] = (
     (
         "depth_footprint_auprc", "supplementary", 16,
         "Footprint AUPRC from 100 to 5 percent depth",
-        "Sixteen line-plot subplots. Motif-agnostic and motif-informed callers, global AUPRC and median per-TF AUPRC, four assays. Solid line K562, dashed GM12878. Depths 100, 50, 25, 10, and 5 percent.",
+        "Sixteen line-plot subplots. Motif-agnostic and motif-informed callers, Global footprint AUPRC and median Per-TF footprint AUPRC, four assays. Solid line K562, dashed GM12878. Depths 100, 50, 25, 10, and 5 percent.",
         "", "",
     ),
     (
@@ -281,7 +281,7 @@ _ROWS: tuple[tuple[str, str, int, str, str, str, str], ...] = (
     (
         "tobias_footprints_per_mb", "supplementary", 8,
         "TOBIAS footprints per megabase",
-        "Eight subplots: K562 and GM12878 by DNase, ATAC, scATAC, and deaminase, chromosomes chr1–22 and X.",
+        "Eight subplots: K562 and GM12878 by DNase, ATAC, scATAC-seq, and deaminase-based assay, chromosomes chr1–22 and X.",
         "", "",
     ),
     (

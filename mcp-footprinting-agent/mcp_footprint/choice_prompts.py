@@ -62,7 +62,7 @@ _CARDS: dict[str, dict[str, Any]] = {
         question="How far should this analysis go?",
         judgment=(
             "Choose by the result to deliver, not by guessing from the file type. "
-            "All three GWAS options require scATAC with cell-type labels. One library-wide pseudo-bulk is not enough. "
+            "All three GWAS options require scATAC-seq with cell-type labels. One library-wide pseudo-bulk is not enough. "
             "After evaluate is chosen, Q10 still has to confirm it. The default is not to evaluate. "
             "There is no default goal."
         ),
@@ -71,7 +71,7 @@ _CARDS: dict[str, dict[str, Any]] = {
                 "footprint_only",
                 "Footprint BED only",
                 "Call footprints and return the intervals. No motif annotation and no AUPRC.",
-                "Choose this when the intervals themselves are enough and annotation or enrichment will be done separately. Bulk and scATAC both qualify.",
+                "Choose this when the intervals themselves are enough and annotation or enrichment will be done separately. Bulk and scATAC-seq both qualify.",
             ),
             _opt(
                 "footprint_motif",
@@ -89,13 +89,13 @@ _CARDS: dict[str, dict[str, Any]] = {
                 "gwas_ldsc",
                 "GWAS LDSC cell-type heritability",
                 "Run LDSC on per-cell-type footprints to estimate each cell type's contribution to trait heritability. The profile is fixed to scbenchmark.",
-                "Choose this for heritability enrichment when scATAC has cell-type labels. Do not choose it without those labels.",
+                "Choose this for heritability enrichment when scATAC-seq has cell-type labels. Do not choose it without those labels.",
             ),
             _opt(
                 "gwas_gchromvar",
                 "GWAS g-chromVAR",
                 "Run g-chromVAR on per-cell-type footprints. The profile is fixed to scbenchmark.",
-                "This also requires per-cell-type scATAC. Choose it when the method is g-chromVAR rather than LDSC.",
+                "This also requires per-cell-type scATAC-seq. Choose it when the method is g-chromVAR rather than LDSC.",
             ),
             _opt(
                 "gwas_full",
@@ -125,19 +125,19 @@ _CARDS: dict[str, dict[str, Any]] = {
                 "ATAC",
                 "Bulk ATAC-seq",
                 "Requires a BAM and peaks. Each method applies its own +4/-5 Tn5 shift. Do not shift a BAM that is already shifted.",
-                "Choose this for bulk ATAC. Do not label scATAC fragments as ATAC.",
+                "Choose this for bulk ATAC. Do not label scATAC-seq fragments as ATAC.",
             ),
             _opt(
                 "scATAC",
-                "Single-cell ATAC-seq",
+                "scATAC-seq",
                 "Requires fragments, plus barcodes, an h5ad, or a barcode-to-cell-type table. Pseudo-bulk comes before calling.",
                 "Choose this when the data are single-cell fragments. A missing barcode whitelist is not a silent merge of every cell. The aggregation has to be asked. GWAS must aggregate by cell type.",
             ),
             _opt(
                 "deaminase",
-                "Deaminase",
+                "deaminase-based assay",
                 "One assay. Cut-site methods expand pseudo-cuts first. ACCESS-ATAC reads the original BAM and does not expand it.",
-                "Choose this for a deaminase experiment. Cut-site callers, including Footprint-tools, use the expanded pseudo-cutsite BAM. ACCESS-ATAC reads the original BAM. Do not skip ACCESS-ATAC because the expanded sample has no ACCESS-ATAC result.",
+                "Choose this for a deaminase-based assay. Cut-site callers, including Footprint-tools, use the expanded pseudo-cutsite BAM. ACCESS-ATAC reads the original BAM. Do not skip ACCESS-ATAC because the expanded sample has no ACCESS-ATAC result.",
             ),
         ],
     ),
@@ -174,9 +174,9 @@ _CARDS: dict[str, dict[str, Any]] = {
     "Q5b": _card(
         slot="Q5b",
         q_table_field="scatac.aggregation_mode",
-        question="How should scATAC fragments be aggregated into pseudo-bulk? Merging every barcode without a whitelist also merges low-quality cells.",
+        question="How should scATAC-seq fragments be aggregated into pseudo-bulk? Merging every barcode without a whitelist also merges low-quality cells.",
         judgment=(
-            "Ask only when the assay is scATAC. "
+            "Ask only when the assay is scATAC-seq. "
             "A barcodes.tsv already next to the fragments still needs the user to confirm it. Finding the file is not agreement. "
             "GWAS cannot use one library-wide bulk or a merge of every barcode."
         ),
@@ -256,8 +256,8 @@ _CARDS: dict[str, dict[str, Any]] = {
             _opt(
                 "accuracy",
                 "Prefer recorded accuracy",
-                "Accuracy weight 0.80. The remaining 0.20 is split Robustness:time:memory = 2:1:1 (0.10 / 0.05 / 0.05). Accuracy includes six metrics, one of which is per-TF AUPRC.",
-                "Choose this for closer agreement with ChIP while the other metrics still keep their 6:2:1:1 share. Per-TF AUPRC is not its own option.",
+                "Accuracy weight 0.80. The remaining 0.20 is split Robustness:time:memory = 2:1:1 (0.10 / 0.05 / 0.05). Accuracy includes six metrics, one of which is Per-TF footprint AUPRC.",
+                "Choose this for closer agreement with ChIP while the other metrics still keep their 6:2:1:1 share. Per-TF footprint AUPRC is not its own option.",
             ),
             _opt(
                 "accuracy_only",
@@ -281,7 +281,7 @@ _CARDS: dict[str, dict[str, Any]] = {
                 "robustness_only",
                 "Rank by robustness alone",
                 "Robustness weight 1. Accuracy, time, and memory are 0.",
-                "Choose this when the rank should reflect coverage and sampling stability, without accuracy or resources pulling it.",
+                "Choose this when the rank should reflect Depth robustness and Subsampling stability, without accuracy or resources pulling it.",
             ),
             _opt(
                 "memory",
@@ -375,7 +375,7 @@ def prompt_analysis_goal() -> dict[str, Any]:
 
 
 def prompt_assay() -> dict[str, Any]:
-    """Q2: DNase, ATAC, scATAC, or deaminase."""
+    """Q2: DNase, ATAC, scATAC-seq, or deaminase-based assay."""
     return prompt_fixed_choice("Q2")
 
 

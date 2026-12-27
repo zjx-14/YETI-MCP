@@ -6,7 +6,7 @@ YETI（Your Expert Transcription-factor footprinting Intelligence）
 
 ## 简介
 
-转录因子足迹分析从染色质可及性数据出发，标出蛋白结合的短区间。ATAC-seq、DNase-seq、单细胞 ATAC 和脱氨酶文库都可以带有这个信号。YETI-MCP 把调用工具的选择放在一次对话里：你说明实验、文件，以及更看重准确性、稳健性、时间、内存，还是这几项的平衡。它推荐调用工具，把使用模体的方法和不使用模体的方法分开，并在你接受之后于本机或集群上运行。
+转录因子足迹分析从染色质可及性数据出发，标出蛋白结合的短区间。ATAC-seq、DNase-seq、scATAC-seq 和 deaminase-based assay 文库都可以带有这个信号。YETI-MCP 把调用工具的选择放在一次对话里：你说明实验、文件，以及更看重准确性、稳健性、时间、内存，还是这几项的平衡。它推荐调用工具，把使用模体的方法和不使用模体的方法分开，并在你接受之后于本机或集群上运行。
 
 中文教程在 <https://yeti-mcp.readthedocs.io/en/latest/zh/>。英文教程在 <https://yeti-mcp.readthedocs.io/en/latest/>。
 

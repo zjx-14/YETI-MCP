@@ -12,9 +12,9 @@ from typing import Any
 from .catalog import BenchmarkCatalog
 
 _NOTE = (
-    "Integrated Score, Accuracy, Robustness, Scalability, and per-TF AUPRC are the frozen "
-    "benchmark composite columns. Runtime and memory are the resource table at the requested "
-    "depth, or the benchmark core time and core memory when no depth is requested. "
+    "Integrated Score, Accuracy, Robustness, Scalability, and Per-TF footprint AUPRC are the frozen "
+    "benchmark composite columns. Core time and Peak memory are the resource table at the requested "
+    "depth, or the benchmark Core time and Peak memory when no depth is requested. "
     "The parameter values are the set used for those runs and stay the same at every depth. "
     "Pipeline result files are not opened."
 )

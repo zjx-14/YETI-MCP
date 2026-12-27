@@ -68,7 +68,7 @@ PAPER: dict[str, tuple[str, str]] = {
     ),
     "depth_metrics": (
         "Fig. 2 metric panels",
-        "Per-TF AUPRC, precision versus recall, and a caller-by-TF heatmap from metrics.json. Not the manuscript subsampled rank square, and not Fig. S28.",
+        "Per-TF footprint AUPRC, precision versus recall, and a caller-by-TF heatmap from metrics.json. Not the manuscript subsampled rank square, and not Fig. S28.",
     ),
 }
 

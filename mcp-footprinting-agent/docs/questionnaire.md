@@ -67,7 +67,7 @@ Ask with `prompt_fixed_choice(slot='Q2')`. Show each option's explanation and ju
 | DNase-seq bulk | `DNase` | `bulk` | BAM + peaks |
 | ATAC-seq bulk | `ATAC` | `bulk` | BAM + peaks |
 | scATAC-seq | `scATAC` | `single_cell` | fragments + (h5ad **或** barcodes **或** barcode_map)；缺注释时必须问 `Q5b` |
-| deaminase | `deaminase` | `bulk` | One assay. The usual input is a deaminased BAM. Every caller except ACCESS-ATAC runs pseudo-cutsite on that BAM before calling. ACCESS-ATAC reads the deaminased BAM directly. After `deaminase_pseudocutsite`, `prepare_run` keeps the token `pseudo-cutsite` so the shift is not applied again. ACCESS-ATAC also runs on DNase-seq and ATAC-seq. |
+| deaminase-based assay | `deaminase` | `bulk` | One assay. The usual input is a deaminased BAM. Every caller except ACCESS-ATAC runs pseudo-cutsite on that BAM before calling. ACCESS-ATAC reads the deaminased BAM directly. After `deaminase_pseudocutsite`, `prepare_run` keeps the token `pseudo-cutsite` so the shift is not applied again. ACCESS-ATAC also runs on DNase-seq and ATAC-seq. |
 
 ### `Q3` — Motif metric preference
 
@@ -184,7 +184,7 @@ Ask with `prompt_fixed_choice(slot='Q9')`. Show each option's explanation and ju
 
 A stated “优先” stays the shared-weight row. Pass `*_only` only when the user wants that axis alone. Both use the same preference score.
 
-Pass the chosen value as `goal=`. An omitted goal asks the user; Integrated Score is not assumed. Per-TF AUPRC
+Pass the chosen value as `goal=`. An omitted goal asks the user; Integrated Score is not assumed. Per-TF footprint AUPRC
 is one of the six Accuracy metrics, not a separate goal. `objectives` and `priorities` are preference weights unless the user asks for a non-weighted comparison: `comparison=pareto`, `tradeoffs_ok=true`, or `comparison=lexicographic`.
 
 **Table A row `Q9`** also shows the **confirmed footprint caller** after
@@ -316,7 +316,7 @@ Then `prompt_data_provenance` for where the data came from.
 | `evaluate_external_only` | `prompt_input_mode` → `assess_external_footprint` → `prompt_evaluate_metric_choice` (`Q10b`) → `check_external_evaluate_readiness` → `plan_external_evaluate` → `run_downstream` | `prepare_run` / caller `submit_job` |
 
 External footprint BED is an absolute path on the execution host; an optional
-wig/bigWig beside it enables peak MPBS. Per-TF AUPRC needs `motif` / `motif_import`
+wig/bigWig beside it enables peak MPBS. Per-TF footprint AUPRC needs `motif` / `motif_import`
 (or pre-built `annotations`). Related gate: `confirm_external_evaluate` on
 `plan_external_evaluate`.
 
@@ -500,7 +500,7 @@ MCP implements the order in `mcp_footprint/recommender.py`.
 
 An omitted objective asks the user; **Integrated Score is never assumed**. Each list is
 the published cohort for that assay: **8 motif-agnostic** and **7 motif-informed**.
-The same names are the sets for ATAC-seq, DNase-seq, scATAC, and deaminase.
+The same names are the sets for ATAC-seq, DNase-seq, scATAC-seq, and deaminase-based assay.
 
 | Cohort | Members |
 |--------|---------|
@@ -523,15 +523,15 @@ does not shrink the eight.
 A fitted resource curve is one method, one assay, and one metric. Time and
 memory are separate curves. K562 and GM12878 are pooled onto that one curve.
 The x-axis is the published full-library total times the downsample fraction.
-DNase-seq and ATAC-seq use read totals. scATAC uses cell counts. Deaminase
+DNase-seq and ATAC-seq use read totals. scATAC-seq uses cell counts. A deaminase-based assay
 uses the methods-section read totals, K562 105000000 and GM12878 250000000.
 A user read count is placed on that grid, and the time estimate does not wait
 for a pseudo-cutsite BAM. A cut-site count is not converted into those reads.
 
 ChromBPNet and scPrinter are in the fitted caller sets for the assays they
-support. ChromBPNet is fitted on DNase-seq, ATAC-seq, and scATAC. scPrinter
-is fitted on those three assays and on deaminase. DNase2TF and MILLIPEDE are
-fitted on scATAC as well as on DNase-seq, ATAC-seq, and deaminase.
+support. ChromBPNet is fitted on DNase-seq, ATAC-seq, and scATAC-seq. scPrinter
+is fitted on those three assays and on the deaminase-based assay. DNase2TF and MILLIPEDE are
+fitted on scATAC-seq as well as on DNase-seq, ATAC-seq, and the deaminase-based assay.
 ACCESS-ATAC deaminase uses the original deaminase BAM and
 `deaminase_access_atac_reads`, not the pseudo-cutsite profile. A missing
 fitted model uses the pooled resource table. It is not treated as an empty
@@ -552,7 +552,7 @@ change the order.
 | Request | Mechanism | Notes |
 |---------|-----------|-------|
 | `goal=balanced` | Preference score (`comprehensive_balanced`) | Weights 0.60 / 0.20 / 0.10 / 0.10. Six Accuracy metrics and two Robustness metrics, plus time and memory, each 0.10 |
-| `goal=accuracy` | Same score | All six Accuracy metrics, including Per-TF AUPRC. Primary 0.80; remainder 0.20 as Robustness:time:memory 2:1:1 |
+| `goal=accuracy` | Same score | All six Accuracy metrics, including Per-TF footprint AUPRC. Primary 0.80; remainder 0.20 as Robustness:time:memory 2:1:1 |
 | `goal=accuracy` / `robustness` / `speed` / `memory` | Preference score with primary 0.80 | Remaining 0.20 follows 6:2:1:1 among the other axes. Percentiles use the full cohort. A missing cell is the worst value |
 | two `objectives` | Equal preference weights on the named axes | Pareto only with `comparison=pareto` |
 | `priorities=[…]` | First axis 0.70, the rest share 0.30 | Lexicographic only with `comparison=lexicographic` |
@@ -577,8 +577,8 @@ Figure-2 Integrated Score stays on each row for display; it is not a default sor
 - A null Integrated Score stays unranked. It is not replaced by another metric.
 - Ties set `suggested_caller` to null and list `tied_callers`.
 - `speed='fast'` does not change the Integrated Score order.
-- An acceptable loss is `acceptable_loss` on Integrated Score, Accuracy, per-TF AUPRC, or Robustness, together with `secondary`. Callers inside that band are then ordered by the secondary column. No weight is invented. A missing objective asks. An unsupported objective, including Scalability, is reported as unsupported and is not replaced by Integrated Score.
-- ATAC-seq, DNase-seq, and deaminase depths are published read totals. Deaminase uses K562 105000000 and GM12878 250000000. A fragment count is not converted into reads. A paired-end BAM index counts alignment records and is not matched to that read total. scATAC matches barcode count only; per-cell depth is not on the benchmark grid. A deaminase cut-site count is not placed on the read grid.
+- An acceptable loss is `acceptable_loss` on Integrated Score, Accuracy, Per-TF footprint AUPRC, or Robustness, together with `secondary`. Callers inside that band are then ordered by the secondary column. No weight is invented. A missing objective asks. An unsupported objective, including Scalability, is reported as unsupported and is not replaced by Integrated Score.
+- ATAC-seq, DNase-seq, and deaminase-based assay depths are published read totals. A deaminase-based assay uses K562 105000000 and GM12878 250000000. A fragment count is not converted into reads. A paired-end BAM index counts alignment records and is not matched to that read total. scATAC-seq matches barcode count only; per-cell depth is not on the benchmark grid. A deaminase-based assay cut-site count is not placed on the read grid.
 - Extrapolated runtime or memory is shown and cannot win a speed or memory comparison or pass a hard cap. An interpolated value is checked against the higher of the two bracketing measurements.
 - A counted library does not need a cell line to estimate runtime and memory. The fitted model takes an absolute count (reads or cells). Training converts each benchmark cell line's downsample percent into that count and pools the rows onto one curve per method and assay. Prediction does not take cell line as a feature. A missing cell line, an unrecognized cell line, or disagreeing cell-line sources do not block the fit.
 - `exact_match` is a numerical match to the stored methods-section total. That total is approximate and was not re-counted from the frozen benchmark BAM.
@@ -589,7 +589,7 @@ Figure-2 Integrated Score stays on each row for display; it is not a default sor
 ### Recommendation payload
 
 Each ranked row has `integrated_score`, `integrated_score_rank`, `evidence` (Accuracy, Robustness,
-Scalability, per-TF AUPRC, runtime, memory), `reasons`, and `maturity`.
+Scalability, Per-TF footprint AUPRC, Core time, Peak memory), `reasons`, and `maturity`.
 `explanation` is built from those values. There is no `score`.
 
 ```yaml
@@ -748,7 +748,7 @@ machine-readable session record for the GSE244618 run is
 |------|------|
 | 准确性 | {auprc summary from TSV} |
 | 速度 | core ~{hours}h, {cpus} CPU |
-| 稳健性 | {robustness_rank or seed stability} |
+| 稳健性 | {robustness_rank or Subsampling stability} |
 | 限制 | {GPU / deaminase / depth caveats} |
 
 **备选**

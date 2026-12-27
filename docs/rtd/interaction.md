@@ -20,7 +20,7 @@ A key whose name contains password, secret, token, or api_key is stored as `<red
 
 ## Several turns
 
-The replies below show the shape of what the model returns. They are not a scored ranking. Ranks, preference scores, wall times, and peak memory depend on the assay, the library, and the objective, so this page does not print them. The finished bulk demo on {doc}`demo` is the ranking and the files from one real task.
+The replies below show the shape of what the model returns. They are not a scored ranking. Ranks, preference scores, Core time, and peak memory depend on the assay, the library, and the objective, so this page does not print them. The finished bulk demo on {doc}`demo` is the ranking and the files from one real task.
 
 :::{container} yeti-msg yeti-user
 <p class="yeti-who">User · 1</p>
@@ -31,7 +31,7 @@ Recommend a caller for this demo.
 :::{container} yeti-msg yeti-agent
 <p class="yeti-who">Agent · 1</p>
 
-The plan is not confirmed, and nothing has been downloaded or submitted. Two lists come back, scored apart. One is motif-agnostic. The other is motif-informed. A leader on one list is not a rank on the other. Each row has a rank, a caller name, a preference score, Integrated Score, an estimated wall time, and an estimated peak memory. Integrated Score is shown and is not a term in the score. A missing number stays on its list. Pick one name from one list, and name the partition and the absolute work directory.
+The plan is not confirmed, and nothing has been downloaded or submitted. Two lists come back, scored apart. One is motif-agnostic. The other is motif-informed. A leader on one list is not a rank on the other. Each row has a rank, a caller name, a preference score, Integrated Score, an estimated Core time, and an estimated peak memory. Integrated Score is shown and is not a term in the score. A missing number stays on its list. Pick one name from one list, and name the partition and the absolute work directory.
 :::
 
 :::{container} yeti-msg yeti-user

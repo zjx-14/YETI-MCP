@@ -2,7 +2,7 @@
 
 YETI stands for Your Expert Transcription-factor footprinting Intelligence.
 
-A transcription-factor footprint is a short interval of accessible chromatin where a protein was bound. ATAC-seq, DNase-seq, single-cell ATAC, and deaminase assays can carry that signal. The callers that turn the signal into intervals do not share one input layout, one score, or one compute budget.
+A transcription-factor footprint is a short interval of accessible chromatin where a protein was bound. ATAC-seq, DNase-seq, scATAC-seq, and deaminase-based assays can carry that signal. The callers that turn the signal into intervals do not share one input layout, one score, or one compute budget.
 
 YETI-MCP puts that decision in an MCP conversation. The two servers include their operating rules in the connection, and Cursor passes those rules to the model it has loaded. The model name and the API key stay in the client.
 
@@ -15,9 +15,9 @@ The MCP process itself is a small Python environment. Caller programs run inside
 
 ## What you can ask for
 
-- A caller recommendation for bulk ATAC, DNase, single-cell ATAC, or deaminase data
+- A caller recommendation for bulk ATAC-seq, DNase-seq, scATAC-seq, or deaminase-based assay data
 - Peak calling when you do not already have a peak file
-- Pseudo-bulk for single-cell fragments, or pseudo-cutsites for deaminase libraries
+- Pseudo-bulk for scATAC-seq fragments, or pseudo-cutsites for deaminase-based assay libraries
 - The footprint BED, a score explanation, motif annotation, and an optional genetic-enrichment stage
 - A written summary of the run
 

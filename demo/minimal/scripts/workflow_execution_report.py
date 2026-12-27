@@ -307,7 +307,7 @@ def render_markdown(view: dict[str, Any]) -> str:
     if view.get("estimate_note"):
         lines.extend([
             "",
-            "Estimated wall time and peak memory come from the recommendation. "
+            "Estimated Core time and peak memory come from the recommendation. "
             "They are not measured durations or memory from this execution.",
         ])
     if view.get("rationale"):
@@ -446,7 +446,7 @@ def _decision_rows(payload: dict[str, Any]) -> list[tuple[str, Any]]:
         ("Preset", payload.get("preset")),
         ("Preference score", _plain(payload.get("preference_score"))),
         ("Preference weights", _weights(payload.get("weights"))),
-        ("Estimated wall time", payload.get("estimated_wall")),
+        ("Estimated Core time", payload.get("estimated_wall")),
         ("Estimated peak memory", payload.get("estimated_memory")),
     ]
 
@@ -1093,7 +1093,7 @@ def render_html(view: dict[str, Any]) -> str:
     ]
     if view.get("estimate_note"):
         parts.append(
-            "<p>Estimated wall time and peak memory come from the recommendation. "
+            "<p>Estimated Core time and peak memory come from the recommendation. "
             "They are not measured durations or memory from this execution.</p>"
         )
     if view.get("rationale"):

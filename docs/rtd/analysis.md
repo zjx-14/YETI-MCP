@@ -6,7 +6,7 @@ The conversation is the interface. Tool names below are what the server calls af
 
 | Item | What to provide |
 | --- | --- |
-| Assay | ATAC-seq, DNase-seq, scATAC, or deaminase |
+| Assay | ATAC-seq, DNase-seq, scATAC-seq, or deaminase-based assay |
 | Reads | BAM, CRAM, SAM, or `fragments.tsv.gz` |
 | Peaks | A peak file you already have, or permission to call peaks |
 | Genome | The build, confirmed in the chat before any genome-dependent step |
@@ -22,9 +22,9 @@ Ask for a caller after the assay and the objective are known. The catalog return
 
 The published motif-agnostic list is ACCESS-ATAC, ChromBPNet, DNase2TF, Footprint-tools, RGT-HINT, Neph, Wellington, and scPrinter. The published motif-informed list is BinDNase, CENTIPEDE, FLR, MILLIPEDE, PIQ, TOBIAS, and msCentipede. That is membership, not a rank. The order for one library is computed when you ask, and one finished ranking is on {doc}`demo`.
 
-## Single-cell and deaminase
+## scATAC-seq and deaminase-based assay
 
-Single-cell fragments are aggregated to a pseudo-bulk BAM before a bulk caller runs. Deaminase libraries can be converted to pseudo-cutsites for cut-site callers. ACCESS-ATAC uses the original deaminase sample, not the expanded pseudo-cutsite file.
+scATAC-seq fragments are aggregated to a pseudo-bulk BAM before a bulk caller runs. A deaminase-based assay library can be converted to pseudo-cutsites for cut-site callers. ACCESS-ATAC uses the original deaminase-based assay sample, not the expanded pseudo-cutsite file.
 
 ## After you confirm
 

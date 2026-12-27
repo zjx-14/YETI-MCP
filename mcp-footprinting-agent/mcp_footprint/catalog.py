@@ -126,11 +126,11 @@ class BenchmarkCatalog:
     def benchmark_evidence(self, caller: str, assay: str | None, depth: str | None) -> dict[str, Any]:
         """Frozen composite columns plus recorded runtime and memory.
 
-        Accuracy, Integrated Score, Robustness, Scalability, and per-TF AUPRC come only
+        Accuracy, Integrated Score, Robustness, Scalability, and Per-TF footprint AUPRC come only
         from the benchmark composite table. Evaluate medians are not substituted
         for those columns. A specific depth uses the resource table at that
-        depth and does not fall back to the composite-table core time. With no
-        depth, core time and core memory from the composite table are the
+        depth and does not fall back to the composite-table Core time. With no
+        depth, Core time and Peak memory from the composite table are the
         published runtime and memory.
         """
         from .method_identity import canonical_method_id

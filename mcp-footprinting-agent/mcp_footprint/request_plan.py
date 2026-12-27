@@ -2294,7 +2294,7 @@ def draft_request_plan(
     if data_source not in DATA_SOURCES:
         missing.append("data_source: invalid (user_paths, encode_search, sra_search, or benchmark_template)")
     if not assay:
-        missing.append("assay: DNase-seq, ATAC-seq, scATAC, or deaminase")
+        missing.append("assay: DNase-seq, ATAC-seq, scATAC-seq, or deaminase-based assay")
     if goal not in GOALS:
         missing.append("goal: footprints only, plus motif, evaluate, or GWAS")
     if input_mode == "call_with_registry" and not caller:

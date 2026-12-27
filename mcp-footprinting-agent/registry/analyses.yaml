@@ -151,7 +151,7 @@ evaluate:
   default_mem: 32G
   notes: "AUPRC of footprints vs a ChIP ground truth (per-TF and global). Consumes footprints_scored.bed."
   caveats:
-    - "Per-TF AUPRC needs {annotations} from the motif stage; without it only the global AUPRC is produced."
+    - "Per-TF footprint AUPRC needs {annotations} from the motif stage; without it only the Global footprint AUPRC is produced."
     - "When passing {annotations}, {footprint_bed} MUST be the motif stage's footprints_scored.bed (or footprints_3.bed), not the caller's original BED."
     - "Default filters (catalog parity): Neph/FLR → --filter-peaks with sample peaks; PIQ → --min-score 0.7; CENTIPEDE/msCentipede → --min-score 0.5."
     - "ChIP BED must carry the TF name in column 4."

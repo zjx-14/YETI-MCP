@@ -18,6 +18,8 @@ _ASSAY_ALIASES = {
     "scatac": "scATAC",
     "scatac-seq": "scATAC",
     "deaminase": "deaminase",
+    "deaminase-based": "deaminase",
+    "deaminase-based-assay": "deaminase",
     "deaminase-seq": "deaminase",
     "deaminaseseq": "deaminase",
     "ddda": "deaminase",
@@ -49,7 +51,7 @@ def normalize_assay(assay: str) -> str:
     skip a second Tn5 shift. Use :func:`assay_family` for registry membership
     and benchmark rows.
     """
-    key = (assay or "").strip().lower().replace("_", "-")
+    key = (assay or "").strip().lower().replace("_", "-").replace(" ", "-")
     return _ASSAY_ALIASES.get(key, assay)
 
 

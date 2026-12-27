@@ -691,7 +691,7 @@ def list_callers(assay: str | None = None, compute: str | None = None,
     registry id for RGT-HINT. Name that method RGT-HINT in replies.
 
     Args:
-        assay: e.g. "ATAC-seq", "DNase-seq", "scATAC", "deaminase" (aliases accepted).
+        assay: e.g. "ATAC-seq", "DNase-seq", "scATAC-seq", "deaminase-based assay" (aliases accepted).
         compute: "cpu" or "gpu" to filter.
         include_user: include user-provided methods (registry/user_tools.yaml).
             Set False to list only the shipped benchmark set.
@@ -1802,7 +1802,7 @@ def recommend_caller(assay: str, depth: str | None = None, speed: str | None = N
     ``accuracy``, ``robustness``, ``speed``, and ``memory`` put weight 0.80 on
     that axis and split the remaining 0.20 across the other axes in the same
     6:2:1:1 ratio. ``accuracy`` averages all six Accuracy metrics, including
-    Per-TF AUPRC. There is no separate ``auprc`` goal.
+    Per-TF footprint AUPRC. There is no separate ``auprc`` goal.
     ``accuracy_only``, ``robustness_only``, ``speed_only``, and ``memory_only``
     put weight 1 on that axis. An omitted goal
     asks the user. ``objectives`` and ``priorities`` are preference weights
@@ -1829,7 +1829,7 @@ def recommend_caller(assay: str, depth: str | None = None, speed: str | None = N
     correction every driver applies.
 
     Args:
-        assay: assay type (ATAC-seq, DNase-seq, scATAC, deaminase).
+        assay: assay type (ATAC-seq, DNase-seq, scATAC-seq, deaminase-based assay).
         depth: optional benchmark percentage ("100pct".."5pct"). A new library has
             no such percentage; pass n_reads or n_fragments instead.
         n_reads: mapped read count of the user's library.
@@ -2162,8 +2162,8 @@ def compare_methods(methods: list[str] | None = None, assay: str | None = None,
                     job_ids: dict[str, str] | None = None) -> dict[str, Any]:
     """Comparison table of user-provided methods against existing (shipped) ones.
 
-    Shipped callers are scored from the baked benchmark catalog (footprint AUPRC,
-    recorded wall time and peak memory). A user method has no baked row, so its
+    Shipped callers are scored from the baked benchmark catalog (Per-TF footprint AUPRC,
+    recorded Core time and Peak memory). A user method has no baked row, so its
     numbers are read from a recorded ``<run_dir>/evaluate/metrics.json`` when
     ``runs={method: run_dir}`` is given; otherwise its metrics are null and
     ``measured`` is false. Rows are tagged ``origin`` so a user number is never
@@ -2254,7 +2254,7 @@ def compare_methods(methods: list[str] | None = None, assay: str | None = None,
                     "per_tf_auprc", "robustness", "scalability", "wall_hours",
                     "peak_mem_gb", "metric_source", "measured"],
         "rows": rows,
-        "note": ("Shipped rows are frozen benchmark composite columns. per-TF AUPRC is the "
+        "note": ("Shipped rows are frozen benchmark composite columns. Per-TF footprint AUPRC is the "
                  "composite-table column, not evaluate auprc_per_tf_median. This table "
                  "does not rank methods. User rows are measured only when a run_dir "
                  "with evaluate/metrics.json is supplied."),
@@ -9147,7 +9147,7 @@ def plot_benchmark(run_dirs: list[str], out_name: str = "benchmark_figures",
                    outdir: str | None = None) -> dict[str, Any]:
     """Plot evaluate results — one caller, or several compared side by side.
 
-    Draws per-TF AUPRC, per-TF precision/recall with iso-F1 contours, a global
+    Draws Per-TF footprint AUPRC, per-TF precision/recall with iso-F1 contours, a global
     comparison bar chart, and a callers x TFs AUPRC heatmap.
 
     Styling comes from the benchmark's own plot_theme.py, vendored unchanged, so
@@ -10007,8 +10007,8 @@ def plot_accuracy_robustness_scalability(assay: list[str] | None = None,
                         local_dir: str | None = None) -> dict[str, Any]:
     """Rank callers on accuracy, robustness, scalability, and Integrated Score.
 
-    Accuracy and robustness are ranked circles. Scalability is core time and
-    core memory. Integrated Score is the sum of Accuracy, Robustness and
+    Accuracy and robustness are ranked circles. Scalability is Core time and
+    Peak memory. Integrated Score is the sum of Accuracy, Robustness and
     Scalability. Runs
     `dnase_figure2_square_heatmap/plot_rank_heatmap.py`
     from `paths.analysis_root` inside the biotools image. With
@@ -14195,7 +14195,7 @@ def check_run_readiness(
         fragments: scATAC fragments, or a fragment file passed instead of a BAM.
         fastq_r1: deaminase FASTQ. The preliminary check accepts this instead
             of a BAM when the assay still has to build one.
-        assay: DNase-seq / ATAC-seq / scATAC / deaminase. A caller that does not list this assay asks the user to choose again.
+        assay: DNase-seq / ATAC-seq / scATAC-seq / deaminase-based assay. A caller that does not list this assay asks the user to choose again.
         genome: hg38 | mm39 | GRCm39 — selects reference FASTA/chrom.sizes paths.
         motif_db: override motif DB path.
         chip_bed: supervised callers (BinDNase).

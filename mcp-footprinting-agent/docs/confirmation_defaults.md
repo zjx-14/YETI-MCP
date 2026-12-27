@@ -240,7 +240,7 @@ Partial-genome smoke for ChromBPNet still uses unified prep `chroms=` only.
 | `call_with_registry` | `prompt_data_provenance` → `check_run_readiness` → `prepare_run` | — |
 | `evaluate_external_only` | `prompt_input_mode` → `assess_external_footprint` → `prompt_evaluate_metric_choice` → `check_external_evaluate_readiness` → `plan_external_evaluate` → `run_downstream` | `prepare_run` / caller `submit_job` |
 
-External footprint BED: absolute path on the execution host. Optional wig/bigWig beside the BED for peak MPBS (`run_downstream(stage='mpbs_peak')`). Per-TF AUPRC needs `motif` or `motif_import` (or pre-built `annotations`).
+External footprint BED: absolute path on the execution host. Optional wig/bigWig beside the BED for peak MPBS (`run_downstream(stage='mpbs_peak')`). Per-TF footprint AUPRC needs `motif` or `motif_import` (or pre-built `annotations`).
 
 ## scATAC pseudo-bulk (`run_scatac_pseudobulk`)
 

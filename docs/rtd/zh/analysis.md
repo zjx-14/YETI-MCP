@@ -6,7 +6,7 @@
 
 | 项目 | 需要提供 |
 | --- | --- |
-| 实验类型 | ATAC-seq、DNase-seq、单细胞 ATAC 或脱氨酶 |
+| 实验类型 | ATAC-seq、DNase-seq、scATAC-seq 或 deaminase-based assay |
 | 读段 | BAM、CRAM、SAM 或 `fragments.tsv.gz` |
 | 峰 | 已有的峰文件，或允许服务调用峰 |
 | 基因组 | 版本；任何依赖基因组的步骤之前，要在对话里确认 |
@@ -22,9 +22,9 @@
 
 已发表的、不使用模体的名单是 ACCESS-ATAC、ChromBPNet、DNase2TF、Footprint-tools、RGT-HINT、Neph、Wellington 和 scPrinter。已发表的、使用模体的名单是 BinDNase、CENTIPEDE、FLR、MILLIPEDE、PIQ、TOBIAS 和 msCentipede。这是名单成员，不是名次。某一篇文库的顺序要在你请求推荐时才计算。一次完成运行的排名见 {doc}`demo`。
 
-## 单细胞和脱氨酶
+## scATAC-seq 和 deaminase-based assay
 
-单细胞片段会先汇总成伪批量 BAM，再交给批量调用工具。脱氨酶文库可以转换成伪切割位点，供切割位点类调用工具使用。ACCESS-ATAC 使用原始脱氨酶样本，不使用展开后的伪切割位点文件。
+scATAC-seq 片段会先汇总成伪批量 BAM，再交给批量调用工具。deaminase-based assay 文库可以转换成伪切割位点，供切割位点类调用工具使用。ACCESS-ATAC 使用原始 deaminase-based assay 样本，不使用展开后的伪切割位点文件。
 
 ## 确认之后
 

@@ -4,7 +4,7 @@
 
 ## 告诉模型你有什么
 
-- 实验类型：ATAC-seq、DNase-seq、单细胞 ATAC 或脱氨酶
+- 实验类型：ATAC-seq、DNase-seq、scATAC-seq 或 deaminase-based assay
 - BAM、CRAM、SAM 或片段文件的路径
 - 基因组版本
 - 运行作业的那台机器上的绝对工作目录

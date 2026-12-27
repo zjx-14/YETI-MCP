@@ -360,7 +360,7 @@ def _scale_mpbs(
     token = _assay_token(assay)
     assay_note = token or "assay not split"
     if token:
-        matched = [row for row in same if row.get("assay") == token]
+        matched = [row for row in same if _assay_token(str(row.get("assay") or "")) == token]
         if matched:
             same = matched
         else:
@@ -517,7 +517,7 @@ def _narrow_runs(
     token = _assay_token(assay)
     note = token or "assay not split"
     if token:
-        matched = [row for row in same if row.get("assay") == token]
+        matched = [row for row in same if _assay_token(str(row.get("assay") or "")) == token]
         if matched:
             same = matched
         else:
@@ -636,7 +636,7 @@ def _annotation_from_recorded_motif_jobs(
         if row.get("status", "ok") == "ok"
         and _positive(row.get("motif_sec"))
         and _positive(row.get("n_groups"))
-        and (not token or row.get("assay") == token)
+        and (not token or _assay_token(str(row.get("assay") or "")) == token)
     ]
     if not pool:
         return None

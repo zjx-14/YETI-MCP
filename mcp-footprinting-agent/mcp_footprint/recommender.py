@@ -59,10 +59,10 @@ _GOAL_ALIAS = {
 _LABEL = {
     "integrated_score": "Integrated Score",
     "accuracy": "Accuracy",
-    "per_tf_auprc": "Per-TF AUPRC",
+    "per_tf_auprc": "Per-TF footprint AUPRC",
     "robustness": "Robustness",
     "scalability": "Scalability",
-    "wall_hours": "Runtime",
+    "wall_hours": "Core time",
     "peak_mem_gb": "Peak memory",
 }
 _HIGHER = {"integrated_score", "accuracy", "per_tf_auprc", "robustness", "scalability"}
@@ -425,11 +425,11 @@ def comparison_markdown(rows: list[dict[str, Any]], *, title: str = "") -> str:
     bases = [_lift_resources(row) for row in rows]
     present = [basis for basis in bases if basis]
     if present and all(basis == "estimated" for basis in present):
-        wall_head, mem_head = "Estimated wall", "Estimated peak memory"
+        wall_head, mem_head = "Estimated Core time", "Estimated peak memory"
     elif present and all(basis == "published_core" for basis in present):
-        wall_head, mem_head = "Published core wall", "Published peak memory"
+        wall_head, mem_head = "Published Core time", "Published peak memory"
     else:
-        wall_head, mem_head = "Wall", "Peak memory"
+        wall_head, mem_head = "Core time", "Peak memory"
     lines = []
     if title:
         lines.append(title)
@@ -533,7 +533,7 @@ def _attach_resource_rank_provenance(result: dict[str, Any], objective: str | No
                     rows.extend(row for row in group_rows if isinstance(row, dict))
     if column == "preference":
         note = (
-            "This order is a preference score. Estimated wall time and peak memory "
+            "This order is a preference score. Estimated Core time and peak memory "
             "enter that score when their weights are positive. "
             "FOOTPRINT_RESOURCE_ENGINE_MODE can change those estimates and the order. "
             "Each caller records the mode, model identity, and input scale that produced "
@@ -581,9 +581,9 @@ def _stamp_comparison(result: dict[str, Any], grouped: dict[str, list[dict[str, 
         return result
     result["comparison_markdown"] = "\n\n".join(sections)
     bases = [row.get("resource_basis") for row in stamped if row.get("resource_basis")]
-    preface = "Integrated Score, wall time, and peak memory on each row are recorded values. Keep a number when the cell has one. Do not write a dash."
+    preface = "Integrated Score, Core time, and peak memory on each row are recorded values. Keep a number when the cell has one. Do not write a dash."
     if bases and all(basis == "estimated" for basis in bases):
-        preface += " The input scale is known. Wall time and peak memory are estimates."
+        preface += " The input scale is known. Core time and peak memory are estimates."
     scaled = [
         (row.get("evidence") or {}).get("motif_scale_note")
         for row in stamped
@@ -591,7 +591,7 @@ def _stamp_comparison(result: dict[str, Any], grouped: dict[str, list[dict[str, 
     ]
     if scaled:
         preface += (
-            " Wall time is scaled from this motif count to that cell line's benchmark panel."
+            " Core time is scaled from this motif count to that cell line's benchmark panel."
             " Peak memory stays the full-panel estimate: motifs are scanned one by one on the same signal, so the count does not scale the peak."
         )
         detail = next((note for note in scaled if note), "")
@@ -1615,7 +1615,7 @@ def recommend(
             columns = []
             preference_required = True
             preference_note = (
-                "An acceptable loss applies only to Integrated Score, Accuracy, per-TF AUPRC, "
+                "An acceptable loss applies only to Integrated Score, Accuracy, Per-TF footprint AUPRC, "
                 "or Robustness, with one secondary column."
             )
     else:
@@ -1993,13 +1993,13 @@ def recommend(
                 )
                 estimate = (leader.get("evidence") or {}).get("resource_estimate") or {}
                 if estimate.get("wall"):
-                    lines.append(describe_resource(estimate["wall"], "wall time", "h"))
+                    lines.append(describe_resource(estimate["wall"], "Core time", "h"))
                 if estimate.get("memory"):
                     lines.append(describe_resource(estimate["memory"], "peak memory", "GiB"))
                 lines.append(
                     "The score is recalculated for this library. "
                     "Accuracy and robustness use the mean normalized Borda point of the recorded cells. "
-                    "Time and memory use the estimated wall time and peak memory. "
+                    "Time and memory use the estimated Core time and peak memory. "
                     "The weights are the requested goal. "
                     "Frozen Integrated Score stays on the row and is not a term."
                 )
@@ -2330,7 +2330,7 @@ def recommend(
             estimate = (leader.get("evidence") or {}).get("resource_estimate") or {}
             extra = []
             if estimate.get("wall"):
-                extra.append(describe_resource(estimate["wall"], "wall time", "h"))
+                extra.append(describe_resource(estimate["wall"], "Core time", "h"))
             if estimate.get("memory"):
                 extra.append(describe_resource(estimate["memory"], "peak memory", "GiB"))
             if extra:
@@ -2495,7 +2495,7 @@ def _explanation(suggested: str | None, tied: list[str], objective: str | None, 
         memory = estimate.get("memory") or {}
         if wall or memory:
             if wall:
-                parts.append(describe_resource(wall, "wall time", "h"))
+                parts.append(describe_resource(wall, "Core time", "h"))
             if memory:
                 parts.append(describe_resource(memory, "peak memory", "GiB"))
             parts.append(
@@ -2553,7 +2553,7 @@ def _explanation(suggested: str | None, tied: list[str], objective: str | None, 
             estimate = (sample.get("evidence") or {}).get("resource_estimate") or {}
             bits = []
             if estimate.get("wall"):
-                bits.append(describe_resource(estimate["wall"], "wall time", "h"))
+                bits.append(describe_resource(estimate["wall"], "Core time", "h"))
             if estimate.get("memory"):
                 bits.append(describe_resource(estimate["memory"], "peak memory", "GiB"))
             detail = " ".join(bits)
