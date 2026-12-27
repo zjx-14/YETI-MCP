@@ -37,7 +37,7 @@
 :::{container} yeti-msg yeti-user
 <p class="yeti-who">用户 · 2</p>
 
-用你展示的名单里的一个名称。分区 {Slurm 分区}。工作目录 {你的工作目录}。
+用名单里的一个调用工具。分区 {Slurm 分区}，工作目录 {你的工作目录}。
 :::
 
 :::{container} yeti-msg yeti-agent
@@ -49,7 +49,7 @@
 :::{container} yeti-msg yeti-user
 <p class="yeti-who">用户 · 3</p>
 
-同意
+同意这份计划。
 :::
 
 :::{container} yeti-msg yeti-agent

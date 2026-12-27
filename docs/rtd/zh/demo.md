@@ -114,7 +114,7 @@ I want to use YETI-MCP to do footprinting. I want to run demo on {IP}, use bulk 
 :::{container} yeti-msg yeti-user
 <p class="yeti-who">用户 · 2</p>
 
-yes
+同意这份计划。
 :::
 
 :::{container} yeti-msg yeti-agent
@@ -134,7 +134,7 @@ yes
 :::{container} yeti-msg yeti-user
 <p class="yeti-who">用户 · 3</p>
 
-check states
+请检查当前状态。
 :::
 
 :::{container} yeti-msg yeti-agent
@@ -189,7 +189,7 @@ check states
 | 模体作业 | Slurm `{模体作业}`，名称 `fp_motif`，`COMPLETED`，退出码 `0:0`，用时 3 秒 |
 | PeakSeq 参考作业 | Slurm `{PeakSeq 作业}`，名称 `fp_peakseq_mapdir`，`COMPLETED`，退出码 `0:0`，用时 27 秒 |
 
-可读执行日志是 `{任务编号}.md`。同一次调用的结构化记录在旁边的 `.detail.jsonl`，当时生效的设置在 `.config.jsonl`。工作目录确认之前的副本在 `~/.cache/yeti-mcp/<installation>/logs/`。同一份记录写在执行主机的 `{你的工作目录}/_workspace/logs/`。日志里有 15 节足迹工具调用。客户端里输入的句子不会抄进这份文件。示例运行里前三轮用户句子是那些原文。第四轮索取报告，返回的是这份报告。
+可读执行日志是 `{任务编号}.md`。同一次调用的结构化记录在旁边的 `.detail.jsonl`，当时生效的设置在 `.config.jsonl`。工作目录确认之前的副本在 `~/.cache/yeti-mcp/<installation>/logs/`。同一份记录写在执行主机的 `{你的工作目录}/_workspace/logs/`。日志里有 15 节足迹工具调用。客户端里输入的句子不会抄进这份文件。示例运行里第一轮用户句子是那次开场请求。后面几轮是确认计划、查看运行状态和索取报告。
 
 ## 流程如何跑完
 

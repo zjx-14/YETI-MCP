@@ -114,7 +114,7 @@ The reply asks for one confirmation. That agreement records the work directory, 
 :::{container} yeti-msg yeti-user
 <p class="yeti-who">User · 2</p>
 
-yes
+Yes, I confirm this plan.
 :::
 
 :::{container} yeti-msg yeti-agent
@@ -134,7 +134,7 @@ Motif annotation is still ahead, about 7 min. Queue time is excluded. The driver
 :::{container} yeti-msg yeti-user
 <p class="yeti-who">User · 3</p>
 
-check states
+Please check the current status.
 :::
 
 :::{container} yeti-msg yeti-agent
@@ -189,7 +189,7 @@ The HTML report for this run is below. Its panels are drawn from `footprints.bed
 | Motif job | Slurm `{motif job}`, name `fp_motif`, `COMPLETED`, exit `0:0`, elapsed 3 s |
 | PeakSeq reference job | Slurm `{peakseq job}`, name `fp_peakseq_mapdir`, `COMPLETED`, exit `0:0`, elapsed 27 s |
 
-The readable execution log is `{task id}.md`. The same calls are in the sibling `.detail.jsonl`, and the settings for each call are in `.config.jsonl`. The copy written before the work directory existed is under `~/.cache/yeti-mcp/<installation>/logs/`. The same Markdown is on the execution host at `{your work directory}/_workspace/logs/`. The log has 15 footprint-tool sections. It does not copy the sentences typed in the client. The first three user turns in Demo run are those sentences. The fourth turn asks for the report, and the reply returns it.
+The readable execution log is `{task id}.md`. The same calls are in the sibling `.detail.jsonl`, and the settings for each call are in `.config.jsonl`. The copy written before the work directory existed is under `~/.cache/yeti-mcp/<installation>/logs/`. The same Markdown is on the execution host at `{your work directory}/_workspace/logs/`. The log has 15 footprint-tool sections. It does not copy the sentences typed in the client. The first user turn in Demo run is that opening request. The later turns confirm the plan, ask for the run status, and ask for the report.
 
 ## How the workflow ran
 

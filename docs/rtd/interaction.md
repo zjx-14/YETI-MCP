@@ -37,7 +37,7 @@ The plan is not confirmed, and nothing has been downloaded or submitted. Two lis
 :::{container} yeti-msg yeti-user
 <p class="yeti-who">User · 2</p>
 
-Use one name from the list you showed. Partition {slurm partition}. Work directory {your work directory}.
+Use one caller from the list. Partition {slurm partition}, work directory {your work directory}.
 :::
 
 :::{container} yeti-msg yeti-agent
@@ -49,7 +49,7 @@ The reply restates the caller, the assay, where the job will run, and the work d
 :::{container} yeti-msg yeti-user
 <p class="yeti-who">User · 3</p>
 
-yes
+Yes, I confirm this plan.
 :::
 
 :::{container} yeti-msg yeti-agent
