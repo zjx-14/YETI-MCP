@@ -12,7 +12,7 @@ YETI（Your Expert Transcription-factor footprinting Intelligence）
 
 ## 要求与安装
 
-需要 Linux 或 macOS、bash、curl、tar，以及 Cursor 这类 MCP 客户端。第一次安装需要网络。调用工具由容器镜像提供。运行调用工具时使用 Docker 或 Apptainer。作业在集群上运行时使用 SSH 和 Slurm。
+需要 Linux 或 macOS、bash、curl、tar，以及能与语言模型对话的 MCP 客户端。第一次安装需要网络。调用工具由容器镜像提供。运行调用工具时使用 Docker 或 Apptainer。作业在集群上运行时使用 SSH 和 Slurm。
 
 从 [`main` 源码包](https://github.com/zjx-14/YETI-MCP/archive/refs/heads/main.tar.gz)下载并进入解压后的目录。这个目录里有 `scripts/setup_mcp_venv.sh` 和 `RELEASE.json`。
 
@@ -26,14 +26,7 @@ scripts/run_yeti_mcp.sh --check
 
 检查写在标准错误上，内容包含 `identity=ok`。没有这一行就先停下来。被拒绝的进程打印 `identity=rejected`，并且不会启动服务。
 
-把客户端示例复制到 Cursor 读取的文件，然后在 Cursor 里打开同一个根目录。`.cursor/` 留在本机。
-
-```bash
-mkdir -p .cursor
-cp config/cursor/mcp.example.json .cursor/mcp.json
-```
-
-`config/cursor/mcp.example.json` 登记 `yeti-footprint` 和 `yeti-hpc-slurm`。从客户端重新加载 MCP。MCP 面板里能看到这两个服务。示例里的站点文件是本机、Docker、没有队列。集群见[配置](https://yeti-mcp.readthedocs.io/en/latest/zh/configuration.html)。安装检查的说明在[安装](https://yeti-mcp.readthedocs.io/en/latest/zh/installation.html)。
+按[安装](https://yeti-mcp.readthedocs.io/en/latest/zh/installation.html)里的任意一种方法登记这两个 MCP 服务：粘贴打印出的 JSON、填写客户端表单、复制该页 JSON，或交给客户端里的模型。本机最短起步是 `scripts/print_mcp_config.sh`。模型名称和 API 密钥留在客户端里。从客户端重新加载 MCP。客户端随后列出 `yeti-footprint` 和 `yeti-hpc-slurm`。本机站点文件是 Docker、没有队列。集群见[配置](https://yeti-mcp.readthedocs.io/en/latest/zh/configuration.html)。
 
 ### 输入文件
 

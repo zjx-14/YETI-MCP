@@ -1,37 +1,56 @@
 # Configuration
 
+These settings belong to the two MCP servers. Put them in the environment of those servers in your MCP client. The model name and the API key stay in the client.
+
+After you choose the values below, print the registration again with one of the methods in {doc}`installation`, and put those values into the client's MCP settings.
+
 Shipped defaults live in `mcp-footprinting-agent/config/config.yaml`: this machine, no queue, and an empty container runtime. The server refuses a container job while that runtime is empty.
 
 ## Choose a site file
 
-Set `FOOTPRINT_MCP_CONFIG` to one file:
+Set `FOOTPRINT_MCP_CONFIG` in the footprint server environment to one file. Use the absolute path of that file.
 
 | File | Use it for |
 | --- | --- |
-| `config/site/workstation.example.yaml` | This machine, no SSH, no Slurm |
-| `config/site/docker.example.yaml` | Docker on this machine |
-| `config/site/hpc.example.yaml` | SSH, Slurm, and Apptainer |
+| `mcp-footprinting-agent/config/site/workstation.example.yaml` | This machine, no SSH, no Slurm |
+| `mcp-footprinting-agent/config/site/docker.example.yaml` | Docker on this machine |
+| `mcp-footprinting-agent/config/site/hpc.example.yaml` | SSH, Slurm, and Apptainer |
 
 Copy the example and edit the copy. Keep the host name, account paths, and filled work directory out of git.
 
 A local mode with an SSH host is rejected. SSH with an empty host is rejected. Slurm with an empty partition is rejected. Loading the file does not fill those in.
 
+On this machine, `scripts/print_mcp_config.sh` already points `FOOTPRINT_MCP_CONFIG` at `workstation.example.yaml`, and sets `FOOTPRINT_MCP_MODE=local` and `FOOTPRINT_MCP_SCHEDULER=none`.
+
+On a cluster, pass the edited site file:
+
+```bash
+scripts/print_mcp_config.sh --cluster --ssh-host <cluster-login> --partition <partition> --site /ABS/PATH/site.yaml
+```
+
+That registration sets `FOOTPRINT_MCP_MODE=ssh` and `FOOTPRINT_MCP_SCHEDULER=slurm`.
+
 ## HPC server
+
+Set these variables in the HPC server environment in the same client. `scripts/print_mcp_config.sh` writes the same values.
 
 Local execution:
 
 ```bash
-HPC_TRANSPORT=local HPC_SCHEDULER=none
+HPC_TRANSPORT=local
+HPC_SCHEDULER=none
 ```
 
 A cluster also needs:
 
 ```bash
+HPC_TRANSPORT=ssh
+HPC_SCHEDULER=slurm
 HPC_SSH_HOST=<cluster-login>
 HPC_SLURM_PARTITION=<partition>
 ```
 
-Neither variable has a default. The work directory is an absolute path you name in the conversation. It is not taken from the example file.
+`HPC_SSH_HOST` and `HPC_SLURM_PARTITION` have no default. The work directory is an absolute path you name in the conversation. It is not taken from the example file.
 
 ## Work directory
 

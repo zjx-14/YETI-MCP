@@ -12,7 +12,7 @@ The tutorial is <https://yeti-mcp.readthedocs.io/en/latest/>. The Chinese editio
 
 ## Requirements and installation
 
-Linux or macOS, bash, curl, tar, and an MCP client such as Cursor. The first installation uses the network. Caller software is provided by container images. Use Docker or Apptainer when a caller runs, and SSH with Slurm when the job runs on a cluster.
+Linux or macOS, bash, curl, tar, and an MCP client that talks to a language model. The first installation uses the network. Caller software is provided by container images. Use Docker or Apptainer when a caller runs, and SSH with Slurm when the job runs on a cluster.
 
 Download the source package from the [`main` archive](https://github.com/zjx-14/YETI-MCP/archive/refs/heads/main.tar.gz) and enter the unpacked directory. That directory contains `scripts/setup_mcp_venv.sh` and `RELEASE.json`.
 
@@ -26,16 +26,7 @@ scripts/run_yeti_mcp.sh --check
 
 The check writes `identity=ok` on stderr. Stop if that line is absent. A rejected process prints `identity=rejected` and does not start the server.
 
-Copy the client example into the file Cursor reads, then open this same top directory in Cursor. `.cursor/` stays on your machine.
-
-```bash
-mkdir -p .cursor
-cp config/cursor/mcp.example.json .cursor/mcp.json
-```
-
-`config/cursor/mcp.example.json` registers `yeti-footprint` and `yeti-hpc-slurm`. Reload MCP from the client. The MCP panel lists both servers. The site file in that example is this machine, Docker, and no queue. A cluster uses the [configuration](https://yeti-mcp.readthedocs.io/en/latest/configuration.html) page.
-
-Details of the identity check are in [Installation](https://yeti-mcp.readthedocs.io/en/latest/installation.html).
+Register the two MCP servers by any one method on [Installation](https://yeti-mcp.readthedocs.io/en/latest/installation.html): paste printed JSON, fill the client form, copy the JSON on that page, or ask the model in the client. The shortest local start is `scripts/print_mcp_config.sh`. Keep the model name and the API key in the client. Reload MCP from the client. The client then lists `yeti-footprint` and `yeti-hpc-slurm`. The site file for this machine is Docker and no queue. A cluster uses the [configuration](https://yeti-mcp.readthedocs.io/en/latest/configuration.html) page.
 
 ### Input files
 

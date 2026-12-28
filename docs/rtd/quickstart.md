@@ -1,6 +1,6 @@
 # Quick start
 
-After {doc}`installation`, talk to the model in your client. In Cursor the operating rules are already with that model. You supply the facts only you know.
+After {doc}`installation`, the client lists `yeti-footprint` and `yeti-hpc-slurm`. Talk to the model in that client. The operating rules are already with that model. You supply the facts only you know.
 
 ## Tell the model what you have
 
