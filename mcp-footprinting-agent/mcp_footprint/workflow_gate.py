@@ -8,6 +8,7 @@ stay here; the shell does not infer phases, artifacts, or failure policy.
 from __future__ import annotations
 
 import argparse
+import gzip
 import hashlib
 import json
 import os
@@ -211,12 +212,28 @@ def verify_artifact(artifact: dict[str, Any], path: str | None, provenance: dict
     expected = expected or {}
     if not path:
         return {"artifact_id": artifact_id, "status": "MISSING", "reason": "path is not recorded"}
-    if not os.path.isfile(path):
-        return {"artifact_id": artifact_id, "status": "MISSING", "reason": "path is not a file"}
-    try:
-        data = Path(path).read_bytes()
-    except OSError as exc:
-        return {"artifact_id": artifact_id, "status": "UNKNOWN", "reason": str(exc)}
+    data: bytes | None = None
+    if os.path.isfile(path):
+        try:
+            data = Path(path).read_bytes()
+        except OSError as exc:
+            return {"artifact_id": artifact_id, "status": "UNKNOWN", "reason": str(exc)}
+        if kind == "bam":
+            data = _bam_payload(data, path)
+    else:
+        executor = _bound_ssh_executor()
+        if executor is None:
+            return {"artifact_id": artifact_id, "status": "MISSING", "reason": "path is not a file"}
+        status, detail = _remote_classify(executor, path)
+        if status == "UNKNOWN":
+            return {"artifact_id": artifact_id, "status": "UNKNOWN", "reason": detail or "execution host did not answer"}
+        if status == "EMPTY":
+            return {"artifact_id": artifact_id, "status": "INVALID", "reason": "file is empty"}
+        if status != "FILE":
+            return {"artifact_id": artifact_id, "status": "MISSING", "reason": "path is not a file"}
+        data, error = _remote_sample(executor, path, kind)
+        if data is None:
+            return {"artifact_id": artifact_id, "status": "UNKNOWN", "reason": error or "could not read the file on the execution host"}
     if not data:
         return {"artifact_id": artifact_id, "status": "INVALID", "reason": "file is empty"}
     format_error = _format_error(kind, data)
@@ -332,13 +349,11 @@ def _remote_prefix(executor: Any, path: str, limit: int) -> tuple[bytes | None, 
 
 
 def _remote_sample(executor: Any, path: str, kind: str) -> tuple[bytes | None, str]:
+    if kind == "bam":
+        return _remote_bam_payload(executor, path)
     data, error = _remote_prefix(executor, path, 1_048_576)
     if data is None:
         return None, error
-    if kind == "bam" and data.startswith(b"BAM\x01") and len(data) >= 8:
-        need = 8 + int.from_bytes(data[4:8], "little")
-        if len(data) < need <= 8_000_000:
-            data, error = _remote_prefix(executor, path, need)
     return data, error
 
 
@@ -439,6 +454,8 @@ def _validate_remote_input(
             "physical_location": path,
             "unit_id": unit,
         }
+    if kind == "bam":
+        data = _bam_payload(data, path)
     if kind == "bam" and not data.startswith(b"BAM\x01"):
         return {
             "artifact_id": artifact_id,
@@ -487,7 +504,55 @@ def _validate_remote_input(
     }
 
 
+def _bam_payload(data: bytes, path: str | None = None) -> bytes:
+    """Return uncompressed BAM bytes. A coordinate-sorted BAM is BGZF."""
+    if data.startswith(b"BAM\x01"):
+        return data
+    if not data.startswith(b"\x1f\x8b"):
+        return data
+    if path:
+        try:
+            with gzip.open(path, "rb") as handle:
+                decoded = handle.read(8_000_000)
+            if decoded:
+                return decoded
+        except OSError:
+            pass
+    try:
+        decoded = gzip.decompress(data)
+    except Exception:
+        return data
+    return decoded or data
+
+
+def _remote_bam_payload(executor: Any, path: str) -> tuple[bytes | None, str]:
+    """Read the BAM header on the execution host, including a BGZF file."""
+    import base64
+
+    quoted = shlex.quote(path)
+    encoded = (
+        "python3 - <<'PY'\n"
+        "import base64, gzip, sys\n"
+        f"path = {quoted}\n"
+        "raw = open(path, 'rb').read(4)\n"
+        "opener = gzip.open if raw.startswith(b'\\x1f\\x8b') else open\n"
+        "with opener(path, 'rb') as handle:\n"
+        "    sys.stdout.write(base64.b64encode(handle.read(8000000)).decode('ascii'))\n"
+        "PY"
+    )
+    packed = executor.run(encoded, timeout=120, effect=False)
+    text = "".join((packed.stdout or "").split())
+    if not packed.ok or not text:
+        detail = (packed.stderr or packed.stdout or "could not read the BAM on the execution host").strip()
+        return None, detail
+    try:
+        return base64.b64decode(text), ""
+    except Exception as exc:
+        return None, str(exc)
+
+
 def _bam_reference_names(data: bytes) -> list[str]:
+    data = _bam_payload(data)
     if not data.startswith(b"BAM\x01") or len(data) < 8:
         return []
     length = int.from_bytes(data[4:8], "little")
@@ -586,6 +651,8 @@ def validate_task_input(spec: dict[str, Any], unit_id: str | None = None) -> dic
         return {"artifact_id": artifact_id, "status": "UNKNOWN", "reason": str(exc), "physical_location": path, "unit_id": unit}
     if not data:
         return {"artifact_id": artifact_id, "status": "INVALID", "reason": "file is empty", "physical_location": path, "unit_id": unit}
+    if kind == "bam":
+        data = _bam_payload(data, path)
     if kind == "bam" and not data.startswith(b"BAM\x01"):
         return {"artifact_id": artifact_id, "status": "INVALID", "reason": "bam magic is missing", "physical_location": path, "unit_id": unit}
     if kind == "bai" and not data.startswith(b"BAI\x01"):
@@ -719,7 +786,7 @@ def _format_error(kind: str, data: bytes) -> str:
             return ""
         return "image bytes are not a png, jpeg, gif, pdf, or svg"
     if kind == "bam":
-        if data.startswith(b"BAM\x01"):
+        if _bam_payload(data).startswith(b"BAM\x01"):
             return ""
         return "bam magic is missing"
     if kind == "bai":
@@ -779,7 +846,9 @@ def decide_step(workflow: dict[str, Any], journal: dict[str, Any], step_id: str,
                 return {"action": "UNKNOWN", "submit": False, "reason": "reconcile_no_resubmit", "attempt": existing, "operation_key": key}
         if status == "SUCCEEDED":
             return {"action": "DONE", "submit": False, "attempt": existing, "operation_key": key}
-        if status in _TERMINAL:
+        if status == "RETRY":
+            existing = None
+        elif status in _TERMINAL:
             return {"action": status, "submit": False, "attempt": existing, "operation_key": key}
     for dep in step.get("depends_on") or []:
         dep_step = steps.get(str(dep), {})
@@ -1050,13 +1119,18 @@ def _unit_loops(phases: list[str], units: list[str]) -> str:
         "        if [ \"$phase\" = caller ] && [ -f \"$ROOT/_setup/caller.sbatch\" ]; then script=\"$ROOT/_setup/caller.sbatch\"; fi",
         "        if [ \"$unit\" != run ] && [ -f \"$ROOT/_setup/units/${unit}/${phase}.sbatch\" ]; then script=\"$ROOT/_setup/units/${unit}/${phase}.sbatch\"; fi",
         "        if [ ! -f \"$script\" ]; then",
+        "          if [ \"$phase\" = figures ] || [ \"$phase\" = report ]; then",
+        "            python3 \"$ROOT/_setup/workflow_gate.py\" complete --journal \"$ROOT/_setup/workflow_journal.json\" --step \"$phase\" --unit \"$unit\" --status SKIPPED --reason \"figures and the report wait for a later reconnect\"",
+        "            status deferred \"$phase\"",
+        "            continue",
+        "          fi",
         "          python3 \"$ROOT/_setup/workflow_gate.py\" complete --journal \"$ROOT/_setup/workflow_journal.json\" --step \"$phase\" --unit \"$unit\" --status BLOCKED --reason \"execution script was not staged\"",
         "          status blocked \"$phase\"",
         "          blocked=1",
         "          break",
         "        fi",
-        "        run_phase \"$phase\" \"$script\"",
-        "        rc=$?",
+        "        rc=0",
+        "        run_phase \"$phase\" \"$script\" || rc=$?",
         "        jid=$(cat \"$ROOT/_setup/${phase}.jobid\" 2>/dev/null || true)",
         "        if [ -n \"$jid\" ]; then python3 \"$ROOT/_setup/workflow_gate.py\" note-job --journal \"$ROOT/_setup/workflow_journal.json\" --step \"$phase\" --unit \"$unit\" --job-id \"$jid\"; fi",
         "        if [ \"$rc\" -eq 0 ]; then",
@@ -1461,6 +1535,99 @@ def register_outputs(plan: dict[str, Any], journal: dict[str, Any], step_id: str
     }
 
 
+def _setup_progress_done(plan: dict[str, Any], journal_path: str) -> bool:
+    """Setup already finished on this work directory. The progress job starts after that."""
+    if not journal_path:
+        return False
+    root = Path(journal_path).resolve().parent.parent
+    task_id = str(plan.get("task_id") or "")
+    candidates = [
+        root / "_setup" / "tasks" / task_id / "setup_progress.json" if task_id else None,
+        root / "_setup" / "setup_progress.json",
+        Path(journal_path).resolve().parent / "setup_progress.json",
+    ]
+    finished = {"done", "skipped"}
+    for path in candidates:
+        if path is None or not path.is_file():
+            continue
+        try:
+            doc = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        if not isinstance(doc, dict):
+            continue
+        if str(doc.get("status") or "").lower() == "done":
+            return True
+        rows = [row for row in (doc.get("steps") or []) if isinstance(row, dict) and row.get("tool")]
+        if rows and all(str(row.get("status") or "").lower() in finished for row in rows):
+            return True
+    return False
+
+
+def retry_failed_step(plan: dict[str, Any], journal: dict[str, Any], step_id: str, unit_id: str | None, reason: str = "") -> dict[str, Any]:
+    """Open one new attempt after a failed step. The failed attempt stays in the journal."""
+    classified = classify_contract(plan)
+    if classified["mode"] != "frozen":
+        return {"ok": False, "error": classified.get("reason") or "workflow contract is not executable"}
+    steps = _steps(classified["workflow"])
+    step = steps.get(step_id) or {}
+    if not step.get("retry_allowed", True):
+        return {"ok": False, "error": "retry is not allowed for this step"}
+    unit = unit_id or "run"
+    latest = _latest(journal, step_id, unit)
+    if not latest or str(latest.get("status") or "") != "FAILED":
+        return {"ok": False, "error": "only a failed step can be retried"}
+    key = operation_key(str(plan.get("task_id") or journal.get("task_id") or ""), journal.get("plan_revision") or plan.get("plan_revision"), step_id, unit)
+    journal.setdefault("attempts", []).append({
+        "attempt_id": "attempt-" + key + "-retry-" + str(len(journal.get("attempts") or [])),
+        "operation_key": key,
+        "task_id": plan.get("task_id") or journal.get("task_id"),
+        "plan_revision": journal.get("plan_revision") or plan.get("plan_revision"),
+        "step_id": step_id,
+        "unit_id": unit,
+        "status": "RETRY",
+        "job_id": None,
+        "side_effect": False,
+        "reason": reason or "retry requested",
+    })
+    return {"ok": True, "journal": journal, "attempt": journal["attempts"][-1]}
+
+
+def seed_finished_setup(plan: dict[str, Any], journal: dict[str, Any], journal_path: str) -> dict[str, Any]:
+    """Record setup as skipped when it already finished and the journal has no setup row.
+
+    The progress job does not rerun setup. Caller still depends on that step.
+    """
+    workflow = plan.get("workflow") if isinstance(plan.get("workflow"), dict) else plan
+    known = {
+        str(step.get("step_id"))
+        for step in (workflow.get("steps") or [])
+        if isinstance(step, dict) and step.get("step_id")
+    }
+    if "setup" not in known:
+        return journal
+    if _latest(journal, "setup", "run") is not None:
+        return journal
+    if not _setup_progress_done(plan, journal_path):
+        return journal
+    task_id = str(plan.get("task_id") or journal.get("task_id") or "")
+    revision = journal.get("plan_revision") or plan.get("plan_revision") or (workflow.get("plan_revision") if isinstance(workflow, dict) else 1)
+    key = operation_key(task_id, revision, "setup", "run")
+    journal.setdefault("attempts", []).append({
+        "attempt_id": "attempt-" + key,
+        "operation_key": key,
+        "task_id": task_id,
+        "plan_revision": revision,
+        "step_id": "setup",
+        "unit_id": "run",
+        "status": "SKIPPED",
+        "job_id": None,
+        "side_effect": False,
+        "reason": "setup finished before this progress job",
+    })
+    return journal
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="workflow_gate")
     parser.add_argument("command")
@@ -1482,6 +1649,7 @@ def main(argv: list[str] | None = None) -> int:
     else:
         journal = _blank_journal(plan)
     if args.command == "gate":
+        journal = seed_finished_setup(plan, journal, args.journal)
         decision = gate_journal(plan, journal, args.step, args.unit)
         if args.journal:
             _save(args.journal, decision.get("journal") or journal)
@@ -1512,6 +1680,12 @@ def main(argv: list[str] | None = None) -> int:
             _save(args.journal, journal)
         print(result["report"]["status"])
         return 0
+    if args.command == "retry":
+        result = retry_failed_step(plan, journal, args.step, args.unit, args.reason)
+        if result.get("ok") and args.journal:
+            _save(args.journal, result.get("journal") or journal)
+        print("RETRY" if result.get("ok") else (result.get("error") or "BLOCKED"))
+        return 0 if result.get("ok") else 2
     print("BLOCKED")
     return 2
 

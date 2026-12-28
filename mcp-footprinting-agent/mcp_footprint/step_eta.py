@@ -2468,18 +2468,32 @@ def planned_download(tool: str) -> dict[str, Any] | None:
     estimates = plan.get("step_estimates") if isinstance(plan, dict) else None
     rows = (estimates or {}).get("setup_steps") if isinstance(estimates, dict) else None
     if not isinstance(rows, list):
+        rows = plan.get("setup_steps") if isinstance(plan, dict) else None
+    if not isinstance(rows, list):
         return None
+    matched: list[dict[str, Any]] = []
+    prefix = f"{tool}:"
     for row in rows:
         if not isinstance(row, dict):
             continue
-        if str(row.get("id") or row.get("name") or "") != tool:
+        ident = str(row.get("id") or "")
+        name = str(row.get("name") or "")
+        row_tool = str(row.get("tool") or "")
+        if ident != tool and name != tool and row_tool != tool and not ident.startswith(prefix):
+            continue
+        if row.get("skipped") or row.get("state") == "done":
             continue
         if not (row.get("route") or row.get("blocked")):
             continue
         if not transfer_probe_current(row, _current_executor_id()):
             continue
-        return row
-    return None
+        matched.append(row)
+    if not matched:
+        return None
+    for row in matched:
+        if str(row.get("route") or "") == "mirror":
+            return row
+    return matched[0]
 
 
 def planned_setup_estimate() -> dict[str, Any] | None:

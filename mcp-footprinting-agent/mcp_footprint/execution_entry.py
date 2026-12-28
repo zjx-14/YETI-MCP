@@ -85,12 +85,12 @@ AUXILIARY_TOOLS = frozenset({
     "plot_accuracy_robustness_scalability",
     "plot_gwas_enrichment",
     "prepare_run",
+    "summarize_run",
 })
 QUERY_TOOLS = frozenset({
     "plan_request",
     "context_resolve",
     "recover_task",
-    "summarize_run",
     "list_callers",
     "describe_caller",
     "execution_authority",

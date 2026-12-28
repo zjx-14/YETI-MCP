@@ -564,6 +564,18 @@ def _download_archive(demo_root: Path, resource: dict[str, Any], cache: Path) ->
     }
 
 
+def ensure_demo_motif_files(destination: Path) -> None:
+    """Write the published demo TF list and TRANSFAC when the archive omitted them."""
+    motifs = destination / "motifs"
+    motifs.mkdir(parents=True, exist_ok=True)
+    tf_list = motifs / "tf_list.txt"
+    transfac = motifs / "jaspar2026_tf3.transfac"
+    if not tf_list.is_file() or tf_list.stat().st_size == 0:
+        tf_list.write_text(demo_tf_list_text(), encoding="utf-8")
+    if not transfac.is_file() or transfac.stat().st_size == 0:
+        transfac.write_text(demo_transfac_text(), encoding="utf-8")
+
+
 def _validate_reference(destination: Path) -> dict[str, Any]:
     manifest_path = destination / "manifest.json"
     if not manifest_path.is_file():
@@ -758,6 +770,7 @@ def install_demo_package(
         if name == "mini_reference":
             destination = root / "reference"
             _place_tree(root, path, destination, "mini_reference")
+            ensure_demo_motif_files(destination)
             inner = _validate_reference(destination)
             if inner.get("mini_reference_version") != resource["version"]:
                 raise DemoPackageError("Mini Reference version does not match the demo manifest")

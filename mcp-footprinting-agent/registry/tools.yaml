@@ -176,7 +176,7 @@ TOBIAS:
   commands:
     - {image: biotools, run: "bash {drivers}/_lib/run_prepare_inputs.sh --bam {bam} --peaks {peaks} --ref-fasta {genome_fasta} --outdir {outdir} --sample {sample} --assay {assay} --macs-genome {genome_size} --chroms {chroms}"}
     - {image: biotools, run: "bash {drivers}/hint/unshift_cellranger_bam.sh --profile tobias --bam {bam} --outdir {outdir} --assay {assay} --pre-shifted {pre_shifted} --threads {threads}"}
-    - "bash {drivers}/tobias/run_tobias.sh --bam {bam} --peaks {peaks} --motifs {motif_db_meme} --genome-fasta {genome_fasta} --outdir {outdir} --sample {sample} --assay {assay} --pre-shifted {pre_shifted} --threads {threads} --max-motifs {max_motifs}"
+    - "bash {drivers}/tobias/run_tobias.sh --bam {bam} --peaks {peaks} --motifs {motif_db_meme} --genome-fasta {genome_fasta} --outdir {outdir} --sample {sample} --assay {assay} --pre-shifted {pre_shifted} --threads {threads} --max-motifs {max_motifs} --tf-list {tf_list}"
     - {image: biotools, run: "python3 {drivers}/_lib/finalize_outputs.py --outdir {outdir} --caller tobias"}
 
 Wellington:

@@ -1493,7 +1493,12 @@ def run_autopilot_from_manifest(manifest_path: str) -> dict[str, Any]:
                         if driven.get("stop"):
                             message = str(driven.get("error") or "UNKNOWN")
                             outcome = driven.get("result") if isinstance(driven.get("result"), dict) else {}
-                            detail = str(outcome.get("error") or outcome.get("reason") or "")
+                            detail = str(
+                                outcome.get("error")
+                                or outcome.get("reason")
+                                or driven.get("reason")
+                                or ""
+                            )
                             local_failure = (
                                 isolate_units
                                 and phase in _UNIT_LOCAL_PHASES
@@ -1549,7 +1554,12 @@ def run_autopilot_from_manifest(manifest_path: str) -> dict[str, Any]:
                                         log_path,
                                         message,
                                         phase=phase,
-                                        detail=str(retried_result.get("error") or retried_result.get("reason") or ""),
+                                        detail=str(
+                                            retried_result.get("error")
+                                            or retried_result.get("reason")
+                                            or retried.get("reason")
+                                            or ""
+                                        ),
                                     )
                                 out = retried["result"]
                             if remed and not remed.get("skipped"):

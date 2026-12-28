@@ -128,6 +128,16 @@ if kind == "mini_reference":
             sys.exit("Mini Reference is missing " + name)
     if manifest.get("mini_reference_version") != version:
         sys.exit("Mini Reference version does not match the demo manifest")
+    motifs = os.path.join(dest, "motifs")
+    os.makedirs(motifs, exist_ok=True)
+    tf_list = os.path.join(motifs, "tf_list.txt")
+    transfac = os.path.join(motifs, "jaspar2026_tf3.transfac")
+    if not os.path.isfile(tf_list) or os.path.getsize(tf_list) == 0:
+        open(tf_list, "w", encoding="utf-8").write("CTCF\nCEBPB\nBCL11A\n")
+    if not os.path.isfile(transfac) or os.path.getsize(transfac) == 0:
+        open(transfac, "w", encoding="utf-8").write(
+            "ID CTCF\nAC MA0139.2\n//\nID CEBPB\nAC MA0466.4\n//\nID BCL11A\nAC MA2324.1\n//\n"
+        )
 elif kind == "bulk":
     manifest = check_manifest_files()
     names = os.listdir(dest)

@@ -12915,6 +12915,12 @@ def workflow_health(
 
     restore_execution_session(CFG)
     ex = _executor()
+    try:
+        from .progress_driver import ingest_remote_journal
+
+        ingest_remote_journal(CFG, ex)
+    except Exception:
+        pass
     plan = load_plan_for_workflow(CFG, ex)
 
     setup_out = read_setup_progress(CFG, ex)
@@ -13135,6 +13141,77 @@ def _demo_fragments(plan: dict[str, Any]) -> str | None:
     defaults = scenario_defaults(scenario)
     text = str((defaults or {}).get("fragments") or "").strip()
     return text or None
+
+
+def _setup_peakseq_readlen(plan: dict[str, Any]) -> int:
+    """PeakSeq merlen from the plan, or from the BAM on the execution host."""
+    params = plan.get("parameters") if isinstance(plan.get("parameters"), dict) else {}
+    inputs = plan.get("user_inputs") if isinstance(plan.get("user_inputs"), dict) else {}
+    paths = inputs.get("paths") if isinstance(inputs.get("paths"), dict) else {}
+    for raw in (params.get("readlen"), inputs.get("readlen"), plan.get("readlen")):
+        try:
+            value = int(raw)
+        except (TypeError, ValueError):
+            continue
+        if value > 0:
+            return value
+    bam = str(paths.get("bam") or params.get("bam") or (plan.get("direct_inputs") or {}).get("bam") or "")
+    if bam.startswith("/"):
+        inferred = _infer_bam_readlen(bam)
+        if inferred:
+            return inferred
+    return 36
+
+
+def _infer_bam_readlen(bam: str) -> int | None:
+    """Modal mapped read length from a BAM on the execution host."""
+    import shlex
+
+    script = (
+        "python3 - <<'PY'\n"
+        "import gzip, struct, collections\n"
+        f"path = {bam!r}\n"
+        "raw = open(path, 'rb').read(2)\n"
+        "fh = gzip.open(path, 'rb') if raw == b'\\x1f\\x8b' else open(path, 'rb')\n"
+        "magic = fh.read(4)\n"
+        "if magic != b'BAM\\x01':\n"
+        "    raise SystemExit\n"
+        "hlen = struct.unpack('<i', fh.read(4))[0]\n"
+        "fh.read(hlen)\n"
+        "nref = struct.unpack('<i', fh.read(4))[0]\n"
+        "for _ in range(nref):\n"
+        "    nlen = struct.unpack('<i', fh.read(4))[0]\n"
+        "    fh.read(nlen + 4)\n"
+        "counts = collections.Counter()\n"
+        "seen = 0\n"
+        "while seen < 20000:\n"
+        "    block = fh.read(4)\n"
+        "    if len(block) < 4:\n"
+        "        break\n"
+        "    size = struct.unpack('<i', block)[0]\n"
+        "    data = fh.read(size)\n"
+        "    if len(data) < 32:\n"
+        "        break\n"
+        "    l_seq = struct.unpack('<i', data[16:20])[0]\n"
+        "    flag = struct.unpack('<H', data[12:14])[0]\n"
+        "    if l_seq > 0 and not (flag & 0x4):\n"
+        "        counts[l_seq] += 1\n"
+        "        seen += 1\n"
+        "print(counts.most_common(1)[0][0] if counts else '')\n"
+        "PY"
+    )
+    try:
+        result = _executor().run(script, timeout=120, effect=False)
+    except Exception:
+        return None
+    text = str(getattr(result, "stdout", "") or "").strip().splitlines()
+    if not text:
+        return None
+    try:
+        value = int(text[-1])
+    except ValueError:
+        return None
+    return value if value > 0 else None
 
 
 def _setup_phase_readiness(plan: dict[str, Any], caller: str | None) -> dict[str, Any]:
@@ -13378,7 +13455,7 @@ def run_setup_environment(
         "ensure_scprinter_cache": lambda: ensure_scprinter_cache(submit=True)
         if caller and str(caller).startswith("scPrinter") else {"ok": True, "skipped": True},
         "build_peakseq_mapdir": lambda: build_peakseq_mapdir(
-            readlen=36, out_name="setup_peakseq", submit=True)
+            readlen=_setup_peakseq_readlen(plan), out_name="setup_peakseq", submit=True)
         if caller == "DNase2TF" else {"ok": True, "skipped": True},
         "ensure_fimo": lambda: ensure_fimo(out_name="setup_fimo", submit=True),
         "ensure_cell_tf_list": lambda: ensure_cell_tf_list(
@@ -14725,9 +14802,11 @@ def run_autonomous_workflow(
 
     if submit and str(CFG.execution.scheduler) == "slurm" and str(CFG.execution.slurm.partition or "").strip():
         from .confirmed_run import _read_record, remember_confirmed_run, schedule_confirmed_run
+        from .execution_entry import auxiliary_authorization
 
         remember_confirmed_run(CFG, bound.get("formal_plan") or plan)
-        schedule_confirmed_run(CFG, bound.get("formal_plan") or plan, formal=True)
+        with auxiliary_authorization("setup"):
+            schedule_confirmed_run(CFG, bound.get("formal_plan") or plan, formal=True)
         record = _read_record(CFG)
         driver_id = str(record.get("driver_job_id") or "")
         if driver_id:
@@ -14746,6 +14825,21 @@ def run_autonomous_workflow(
                     "Use workflow_health to query it. MCP does not stay connected, and a second progress job is not started."
                 ),
             }
+        error = str(record.get("error") or "the progress job was not accepted")
+        return {
+            "ok": False,
+            "submitted": False,
+            "orchestrator": "slurm",
+            "executes": False,
+            "error": error,
+            "status": "needs_resolution",
+            "reason": error,
+            "question": (
+                f"The confirmed plan did not start a Slurm progress job: {error}. "
+                "Fix that submission error. Do not start a second local run."
+            ),
+            "manifest_path": manifest.get("manifest_path"),
+        }
 
     return start_autopilot(CFG, manifest, submit=submit)
 

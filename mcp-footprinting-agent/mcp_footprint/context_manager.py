@@ -963,6 +963,9 @@ _PLAN_FIELDS = (
     "user_inputs", "library_scale", "setup_steps", "setup_tools", "stages",
     "metrics_axis", "motif_stage", "direct_inputs", "parameters",
     "step_estimates", "preparation", "units", "out_name",
+    "frozen", "frozen_plan_revision", "plan_revision", "task_id", "workflow",
+    "method_config_confirmed", "workdir_confirmed", "recommendation",
+    "candidates",
 )
 
 

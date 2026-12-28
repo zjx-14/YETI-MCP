@@ -523,6 +523,8 @@ _PLAN_RESTORE_TOOLS = frozenset({
     "check_images",
     "setup_health",
     "workflow_health",
+    "plan_autonomous_workflow",
+    "run_autonomous_workflow",
 })
 
 
@@ -1069,6 +1071,13 @@ def _shared_session_id(agent_body: dict[str, Any] | None) -> str:
 
 def _q_table(task: dict[str, Any], extras: list[dict[str, Any]]) -> list[dict[str, Any]]:
     rows = [dict(row) for row in (task.get("q_table") or []) if isinstance(row, dict)]
+    if not rows:
+        from .question_ledger import tables_from_plan
+        from .request_plan import current_request_plan
+
+        plan = current_request_plan() or {}
+        built, _extras = tables_from_plan(plan if isinstance(plan, dict) else {})
+        rows = [dict(row) for row in built]
     for extra in extras:
         if isinstance(extra, dict):
             rows.append(dict(extra))

@@ -179,7 +179,7 @@ def load_plan_for_workflow(cfg: Any, ex: Any) -> dict[str, Any]:
     if not bound_task_id():
         return {}
     root = str(getattr(cfg, "runs_root", "") or "")
-    stored = _read_plan_file(ex, autopilot_plan_path(root))
+    stored = _read_plan_file(ex, autopilot_plan_path(root, bound_task_id()))
     if _has_plan_scope(stored):
         return stored or {}
     recorded = _plan_recorded_on_setup(cfg, ex)
@@ -555,6 +555,8 @@ _REPORT_FILES = ("RUN_REPORT.md", "RUN_REPORT.html", "notebook/report.ipynb")
 def _figure_report_snapshot(ex: Any, run_dir: str | None) -> tuple[dict[str, Any], dict[str, Any]]:
     fig = {"frac": 0.0, "detail": "waiting for the main compute", "done": False}
     rep = {"frac": 0.0, "detail": "waiting for the report step", "done": False}
+    if run_dir and ex.path_exists(f"{run_dir.rstrip('/')}/footprints.bed"):
+        fig = {"frac": 0.0, "detail": "waiting for figures", "done": False}
     if run_dir:
         root = run_dir.rstrip("/")
         present = [name for name in _REPORT_FILES if ex.path_exists(f"{root}/{name}")]
@@ -881,6 +883,8 @@ def _process_sentence(
         log = f"{run_dir.rstrip('/')}/job.log" if run_dir else "the job log"
         if state.upper() in {"FAILED", "CANCELLED", "TIMEOUT", "NODE_FAIL"}:
             return f"Process {job_id} stopped ({state}) while writing {log}."
+        if state.upper() in {"COMPLETED", "COMPLETE", "SUCCESS"}:
+            return f"Process {job_id} finished ({state}) after writing {log}."
         return (
             f"Process {job_id} is still running {state} and writing {log}. "
             "Exit code: none. Error: none."

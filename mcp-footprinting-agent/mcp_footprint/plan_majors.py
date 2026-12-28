@@ -170,6 +170,8 @@ def major_id(row: dict[str, Any]) -> str:
         return "downstream"
     if tool == "submit_job" or sid == "submit_job" or row.get("kind") == "compute":
         return "calling"
+    if sid.isdigit():
+        return "calling"
     return sid or tool or "step"
 
 

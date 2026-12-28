@@ -2510,6 +2510,8 @@ def draft_request_plan(
         "setup_tools": [step["tool"] for step in steps],
         "user_inputs": user_inputs,
         "step_estimates": estimates,
+        "strategy": str(strategy).strip() or None,
+        "runs_root": _configured_runs_root() or None,
     }
     if recommendation:
         basis = recommendation.get("resource_basis") if isinstance(recommendation.get("resource_basis"), dict) else {}
@@ -3011,6 +3013,13 @@ def _front_continuation(payload: dict[str, Any]) -> dict[str, Any]:
         out["user_confirmations"] = presented
         card = build_what_this_run_is(plan)
         out["what_this_run_is"] = card
+        from .question_ledger import question_table_markdown, tables_from_plan
+
+        table_a, table_b = tables_from_plan(plan)
+        out["table_a"] = table_a
+        out["table_b"] = table_b
+        out["table_a_markdown"] = question_table_markdown(table_a)
+        out["table_b_markdown"] = question_table_markdown(table_b, extra=True)
         if not confirmed:
             rule = str(presented.get("rule") or "")
             previous = str(out.get("next") or "")

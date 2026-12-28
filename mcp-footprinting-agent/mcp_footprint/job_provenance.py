@@ -96,19 +96,36 @@ def record_job_provenance(
     if runtime_role and isinstance(body["runtime_identity"], dict):
         body["runtime_identity"] = {**body["runtime_identity"], "role": runtime_role}
     path = job_record_path(root, job_id=job, task_id=body["task_id"], executor_id=body["executor_id"])
-    path.parent.mkdir(parents=True, exist_ok=True)
-    if path.is_file():
-        existing = _read(path)
-        if _same_owner(existing, body):
-            _remember(existing)
-            return {"ok": True, "path": str(path), "record": existing, "unchanged": True}
-        return {
-            "ok": False,
-            "error": "job_owner_conflict",
-            "path": str(path),
-            "record": existing,
-        }
-    path.write_text(json.dumps(body, indent=2) + "\n", encoding="utf-8")
+    remote = _remote_job_store(root)
+    if remote is not None:
+        existing = _remote_read(remote, str(path))
+        if existing:
+            if _same_owner(existing, body):
+                _remember(existing)
+                return {"ok": True, "path": str(path), "record": existing, "unchanged": True}
+            return {
+                "ok": False,
+                "error": "job_owner_conflict",
+                "path": str(path),
+                "record": existing,
+            }
+        written = _remote_write(remote, str(path), body)
+        if not written.get("ok"):
+            return {"ok": False, "error": written.get("error") or "remote_job_write_failed", "path": str(path), "record": None}
+    else:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        if path.is_file():
+            existing = _read(path)
+            if _same_owner(existing, body):
+                _remember(existing)
+                return {"ok": True, "path": str(path), "record": existing, "unchanged": True}
+            return {
+                "ok": False,
+                "error": "job_owner_conflict",
+                "path": str(path),
+                "record": existing,
+            }
+        path.write_text(json.dumps(body, indent=2) + "\n", encoding="utf-8")
     _remember(body)
     archived: dict[str, Any] = {"ok": True}
     try:
@@ -131,9 +148,54 @@ def load_job_provenance(
     executor_id: str | None = None,
 ) -> dict[str, Any] | None:
     path = job_record_path(runs_root, job_id=job_id, task_id=task_id, executor_id=executor_id)
-    if not path.is_file():
+    if path.is_file():
+        return _read(path)
+    remote = _remote_job_store(str(runs_root or "").strip())
+    if remote is None:
         return None
-    return _read(path)
+    return _remote_read(remote, str(path))
+
+
+def _remote_job_store(runs_root: str):
+    """SSH executor when the work directory is on the execution host, not this disk."""
+    if not runs_root or Path(runs_root).exists():
+        return None
+    try:
+        from .workflow_gate import _bound_ssh_executor
+    except Exception:
+        return None
+    return _bound_ssh_executor()
+
+
+def _remote_read(executor: Any, path: str) -> dict[str, Any] | None:
+    import shlex
+
+    quoted = shlex.quote(path)
+    result = executor.run(f"if test -f {quoted}; then cat {quoted}; fi", timeout=60, effect=False)
+    text = (result.stdout or "").strip()
+    if not text:
+        return None
+    try:
+        body = json.loads(text)
+    except json.JSONDecodeError:
+        return None
+    return body if isinstance(body, dict) else None
+
+
+def _remote_write(executor: Any, path: str, body: dict[str, Any]) -> dict[str, Any]:
+    import base64
+    import shlex
+
+    payload = base64.b64encode((json.dumps(body, indent=2) + "\n").encode("utf-8")).decode("ascii")
+    parent = str(Path(path).parent)
+    command = (
+        f"mkdir -p {shlex.quote(parent)} && "
+        f"printf '%s' {shlex.quote(payload)} | base64 -d > {shlex.quote(path)}"
+    )
+    result = executor.run(command, timeout=60)
+    if not result.ok:
+        return {"ok": False, "error": (result.stderr or result.stdout or "remote write failed").strip()}
+    return {"ok": True}
 
 
 def _same_owner(existing: dict[str, Any], body: dict[str, Any]) -> bool:

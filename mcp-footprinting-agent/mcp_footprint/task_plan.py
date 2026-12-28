@@ -920,7 +920,7 @@ def _ready_step_output(plan: dict[str, Any], artifact_id: str, unit_id: str | No
     for item in workflow.get("artifacts") or []:
         if isinstance(item, dict) and item.get("artifact_id") == artifact_id and item.get("status") == "READY" and item.get("physical_location"):
             location = str(item["physical_location"])
-            if Path(location).is_file():
+            if _artifact_location_present(location):
                 return location
     task_id = str(plan.get("task_id") or "")
     if not task_id:
@@ -936,9 +936,22 @@ def _ready_step_output(plan: dict[str, Any], artifact_id: str, unit_id: str | No
         if (row.get("unit_id") or "run") not in {unit, "run"}:
             continue
         location = str(row.get("physical_location") or row.get("path") or "")
-        if location and Path(location).is_file() and _stored_output_still_ready(plan, artifact_id, row, location):
+        if location and _artifact_location_present(location) and _stored_output_still_ready(plan, artifact_id, row, location):
             return location
     return ""
+
+
+def _artifact_location_present(location: str) -> bool:
+    """True when the artifact file is on this disk or on the bound SSH host."""
+    if location and Path(location).is_file():
+        return True
+    from .workflow_gate import _bound_ssh_executor, _remote_classify
+
+    executor = _bound_ssh_executor()
+    if executor is None or not location:
+        return False
+    status, _detail = _remote_classify(executor, location)
+    return status == "FILE"
 
 
 _DOWNSTREAM_ARGV = {
@@ -1252,7 +1265,7 @@ def _ready_step_output_with_manager(plan: dict[str, Any], artifact_id: str, unit
             if (row.get("unit_id") or "run") not in {unit, "run"}:
                 continue
             location = str(row.get("physical_location") or row.get("path") or "")
-            if location and Path(location).is_file() and _stored_output_still_ready(plan, artifact_id, row, location):
+            if location and _artifact_location_present(location) and _stored_output_still_ready(plan, artifact_id, row, location):
                 return location
     return _ready_step_output(plan, artifact_id, unit_id)
 
@@ -1894,7 +1907,15 @@ def reconcile_remote_journal(task_id: str, journal: dict[str, Any], *, manager=N
             if not isinstance(row, dict) or row.get("step_id") == "report":
                 continue
             prior = by_key.get(row.get("operation_key"))
-            attempt_id = str((prior or row).get("attempt_id") or "")
+            journal_attempt = str(row.get("attempt_id") or "")
+            if (
+                prior
+                and journal_attempt
+                and journal_attempt != str(prior.get("attempt_id") or "")
+                and str(prior.get("status") or "") in {"FAILED", "RETRY", "BLOCKED"}
+            ):
+                prior = None
+            attempt_id = str((prior or row).get("attempt_id") or journal_attempt or "")
             if not attempt_id:
                 continue
             body = dict(row)

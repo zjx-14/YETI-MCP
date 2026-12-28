@@ -25,7 +25,7 @@ MCP_PY="$(_mcp_py)" || exit 3
 source "$HERE/../_lib/resolve_inputs.sh"
 
 BAM=""; PEAKS=""; MOTIFS=""; FASTA=""; OUTDIR=""; SAMPLE="sample"; THREADS=16
-GTF=""; BLACKLIST=""; ASSAY=""; PRE_SHIFTED=""; MAX_MOTIFS=0
+GTF=""; BLACKLIST=""; ASSAY=""; PRE_SHIFTED=""; MAX_MOTIFS=0; TF_LIST=""
 MACS="--nomodel --shift -100 --extsize 200 --broad"; ATACORRECT=""; FOOTPRINTING=""; BINDETECT="--skip-excel"
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -41,6 +41,7 @@ while [ $# -gt 0 ]; do
     --assay) ASSAY="$2"; shift 2;;
     --pre-shifted) PRE_SHIFTED="$2"; shift 2;;
     --max-motifs) MAX_MOTIFS="$2"; shift 2;;
+    --tf-list) TF_LIST="$2"; shift 2;;
     --macs) MACS="$2"; shift 2;;
     --atacorrect) ATACORRECT="$2"; shift 2;;
     --footprinting) FOOTPRINTING="$2"; shift 2;;
@@ -88,29 +89,54 @@ fi
 [ -s "$FASTA" ] || { echo "[tobias] genome fasta missing or empty: $FASTA" >&2; exit 3; }
 
 # Cap MEME motifs when max_motifs>0 (smoke scope). Must happen before config.
-if [ "$MAX_MOTIFS" -gt 0 ] 2>/dev/null; then
+# When a TF list is present, keep those names. The first N MEME records are not
+# the confirmed TF scope: the demo MEME starts CTCF, SPIB, CEBPB, while the
+# confirmed list is CTCF, CEBPB, BCL11A.
+if [ "$MAX_MOTIFS" -gt 0 ] 2>/dev/null || { [ -n "$TF_LIST" ] && [ -f "$TF_LIST" ]; }; then
   MOTIFS_CAP="$OUTDIR/motifs_max${MAX_MOTIFS}.meme"
-  "$MCP_PY" - "$MOTIFS" "$MOTIFS_CAP" "$MAX_MOTIFS" <<'PY'
+  "$MCP_PY" - "$MOTIFS" "$MOTIFS_CAP" "$MAX_MOTIFS" "$TF_LIST" <<'PY'
 import sys
 from pathlib import Path
-src, dst, n = Path(sys.argv[1]), Path(sys.argv[2]), int(sys.argv[3])
+src, dst, n = Path(sys.argv[1]), Path(sys.argv[2]), int(sys.argv[3] or 0)
+tf_path = Path(sys.argv[4]) if len(sys.argv) > 4 and sys.argv[4] else None
+wanted = []
+if tf_path is not None and tf_path.is_file():
+    wanted = [line.strip() for line in tf_path.read_text(encoding="utf-8", errors="replace").splitlines() if line.strip() and not line.startswith("#")]
 text = src.read_text(encoding="utf-8", errors="replace")
-out, kept, total = [], 0, 0
-in_motif = False
+header, blocks, current = [], [], None
 for line in text.splitlines(keepends=True):
     if line.startswith("MOTIF "):
-        total += 1
-        if kept >= n:
-            in_motif = False
-            continue
-        kept += 1
-        in_motif = True
-        out.append(line)
+        if current is not None:
+            blocks.append(current)
+        current = [line]
         continue
-    if kept == 0 or in_motif:
-        out.append(line)
+    if current is None:
+        header.append(line)
+    else:
+        current.append(line)
+if current is not None:
+    blocks.append(current)
+total = len(blocks)
+def motif_name(block):
+    parts = block[0].split()
+    return parts[2] if len(parts) >= 3 else (parts[1] if len(parts) >= 2 else "")
+if wanted:
+    by_name = {}
+    for block in blocks:
+        by_name.setdefault(motif_name(block).upper(), block)
+    chosen = [by_name[name.upper()] for name in wanted if name.upper() in by_name]
+else:
+    chosen = list(blocks)
+if n > 0:
+    chosen = chosen[:n]
+out = list(header)
+for block in chosen:
+    out.extend(block)
 dst.write_text("".join(out), encoding="utf-8")
+kept = len(chosen)
 print(f"[tobias] max_motifs={n}: kept {kept}/{total} MOTIF entries -> {dst}", flush=True)
+if wanted:
+    print("[tobias] tf_list kept " + ",".join(motif_name(block) for block in chosen), flush=True)
 if kept < 1:
     raise SystemExit("max_motifs filter kept zero motifs")
 PY

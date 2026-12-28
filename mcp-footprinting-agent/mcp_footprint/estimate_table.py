@@ -117,7 +117,7 @@ def build_step_schedule(step_estimates: dict[str, Any] | None) -> dict[str, Any]
         if not isinstance(row, dict) or omit_from_plan(row, drop_finished=False):
             continue
         name = str(row.get("name") or row.get("id") or row.get("tool") or "").strip()
-        if not name:
+        if not name or name.isdigit():
             continue
         hours = row.get("estimated_hours", row.get("hours"))
         hours_value = hours if isinstance(hours, (int, float)) and not isinstance(hours, bool) else None

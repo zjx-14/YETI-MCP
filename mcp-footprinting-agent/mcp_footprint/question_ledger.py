@@ -16,7 +16,7 @@ from typing import Any
 # Single definition of Table A row order (matches docs/questionnaire.md).
 TABLE_A_ROWS: tuple[dict[str, str], ...] = (
     {"q": "Q1", "topic": "Analysis goal", "asks": "footprint_only | motif | evaluate | GWAS"},
-    {"q": "Q2", "topic": "Assay", "asks": "DNase | ATAC | scATAC | deaminase"},
+    {"q": "Q2", "topic": "Assay", "asks": "DNase | ATAC | scATAC-seq | deaminase-based assay"},
     {"q": "Q3", "topic": "Motif metric preference", "asks": "annotated | motif_agnostic | both"},
     {"q": "Q4", "topic": "Data source", "asks": "user_paths | encode | SRA | benchmark_template"},
     {"q": "Q5", "topic": "Paths & scATAC prep", "asks": "BAM/peaks/fragments; scATAC Q5b/Q5c when applicable"},
@@ -137,7 +137,7 @@ def _row_value(q: str, draft: dict[str, Any]) -> tuple[str, str]:
             return assay, "user"
         return "pending", "ask Q2"
     if q == "Q3":
-        mode = draft.get("motif_mode") or draft.get("motif_strategy")
+        mode = draft.get("motif_mode")
         if mode:
             return str(mode), "user or default from goal"
         if goal and str(goal) == "footprint_only":
@@ -289,6 +289,122 @@ def _row_value(q: str, draft: dict[str, Any]) -> tuple[str, str]:
             return summary, "plan_phenotype_table confirmed"
         return summary, "show the table and data paths; waiting for confirm_phenotype_table"
     return "n/a", "unknown slot"
+
+
+def tables_from_plan(plan: dict[str, Any] | None) -> tuple[list[dict[str, str]], list[dict[str, str]]]:
+    """Table A and Table B filled from one request plan."""
+    plan = plan if isinstance(plan, dict) else {}
+    params = plan.get("parameters") if isinstance(plan.get("parameters"), dict) else {}
+    inputs = plan.get("user_inputs") if isinstance(plan.get("user_inputs"), dict) else {}
+    direct = plan.get("direct_inputs") if isinstance(plan.get("direct_inputs"), dict) else {}
+    demo = plan.get("demo") if isinstance(plan.get("demo"), dict) else {}
+    preparation = plan.get("preparation") if isinstance(plan.get("preparation"), dict) else {}
+    input_paths = inputs.get("paths") if isinstance(inputs.get("paths"), dict) else {}
+    paths: dict[str, str] = {}
+    prep_inputs = preparation.get("inputs") if isinstance(preparation.get("inputs"), dict) else {}
+    demo_defaults = demo.get("defaults") if isinstance(demo.get("defaults"), dict) else {}
+    for key in ("bam", "peaks", "fragments", "barcodes", "barcode_map", "cell_class", "bedpe"):
+        value = (
+            params.get(key)
+            or direct.get(key)
+            or inputs.get(key)
+            or input_paths.get(key)
+            or prep_inputs.get(key)
+            or demo_defaults.get(key)
+        )
+        if value:
+            paths[key] = str(value)
+    scatac_mode = (
+        params.get("scatac_mode")
+        or inputs.get("scatac_mode")
+        or preparation.get("aggregation_mode")
+        or plan.get("aggregation_mode")
+        or demo_defaults.get("mode")
+    )
+    scatac = {}
+    if scatac_mode:
+        scatac["mode"] = str(scatac_mode)
+    if paths.get("barcodes"):
+        scatac["barcodes"] = paths["barcodes"]
+    if paths.get("barcode_map"):
+        scatac["barcode_map"] = paths["barcode_map"]
+    cell_types = (
+        params.get("cell_types")
+        or inputs.get("cell_types")
+        or prep_inputs.get("cell_types")
+        or demo_defaults.get("cell_types")
+        or plan.get("cell_types")
+    )
+    if cell_types:
+        scatac["cell_types"] = cell_types
+    motif_mode = (
+        plan.get("motif_mode")
+        or params.get("motif_mode")
+        or inputs.get("motif_mode")
+        or demo.get("motif_mode")
+    )
+    if not motif_mode and str(plan.get("goal") or "") == "footprint_motif":
+        motif_mode = "annotated"
+    runs_root = plan.get("runs_root") or inputs.get("runs_root") or plan.get("workdir") or params.get("runs_root")
+    draft = {
+        "goal": plan.get("goal"),
+        "assay": plan.get("assay") or params.get("assay"),
+        "data_source": plan.get("data_source"),
+        "input_mode": plan.get("input_mode"),
+        "caller": plan.get("caller"),
+        "paths": paths,
+        "scatac": scatac,
+        "chroms": params.get("chroms") or inputs.get("chroms") or plan.get("chroms") or params.get("region"),
+        "pre_shifted": params.get("pre_shifted", inputs.get("pre_shifted", plan.get("pre_shifted"))),
+        "peaks_source": params.get("peaks_source") or inputs.get("peaks_source") or plan.get("peaks_source"),
+        "cell_line": params.get("cell_line") or inputs.get("cell_line") or plan.get("cell_line"),
+        "tf_list": params.get("tf_list") or inputs.get("tf_list") or plan.get("tf_list") or input_paths.get("tf_list"),
+        "method_config": (
+            plan.get("method_config")
+            or params.get("method_config")
+            or inputs.get("method_config")
+            or params.get("caller_config")
+        ),
+        "n_reads": params.get("n_reads") or inputs.get("n_reads") or plan.get("n_reads") or params.get("n_fragments") or inputs.get("n_fragments"),
+        "depth": params.get("n_reads") or inputs.get("n_reads") or plan.get("n_reads") or params.get("n_fragments") or inputs.get("n_fragments"),
+        "runtime": plan.get("scheduler") or "slurm",
+        "priority": plan.get("recommendation_preference") or plan.get("goal_priority") or "balanced",
+        "motif_mode": motif_mode,
+        "motif_strategy": (
+            plan.get("strategy")
+            or plan.get("demo_strategy")
+            or plan.get("motif_strategy")
+            or params.get("strategy")
+            or inputs.get("strategy")
+            or demo.get("strategy")
+        ),
+        "workdir_confirmed": bool(runs_root),
+        "runs_root": runs_root,
+        "scope_mode": params.get("tf_list") or input_paths.get("tf_list") or params.get("cell_line"),
+    }
+    rows = build_table_a(draft)
+    extras = inputs.get("table_b") if isinstance(inputs.get("table_b"), list) else plan.get("table_b")
+    table_b = [dict(row) for row in (extras or []) if isinstance(row, dict)]
+    return rows, table_b
+
+
+def question_table_markdown(rows: list[dict[str, str]], *, extra: bool = False) -> str:
+    """Markdown for Table A, or Table B when ``extra`` is true."""
+    if extra:
+        lines = ["| E | Topic | Value | Resolution |", "| --- | --- | --- | --- |"]
+        for row in rows:
+            lines.append(
+                f"| {row.get('e') or ''} | {row.get('topic') or ''} | {row.get('value') or ''} | {row.get('resolution') or ''} |"
+            )
+        if len(lines) == 2:
+            lines.append("|  |  |  | empty |")
+        return "\n".join(lines)
+    lines = ["| Q | Topic | Value | Resolution |", "| --- | --- | --- | --- |"]
+    for row in rows:
+        lines.append(
+            f"| {row.get('q') or ''} | {row.get('topic') or ''} | {row.get('value') or ''} | {row.get('resolution') or ''} |"
+        )
+    return "\n".join(lines)
 
 
 def build_table_a(draft: dict[str, Any] | None = None) -> list[dict[str, str]]:

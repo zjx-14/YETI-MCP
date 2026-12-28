@@ -247,9 +247,11 @@ def _resource_basis(plan: dict[str, Any]) -> dict[str, Any]:
             basis["total_wall_hours"] = total
     phases = dict(basis.get("phase_resources") or {}) if isinstance(basis.get("phase_resources"), dict) else {}
     signed_peak = _positive(basis.get("caller_peak_mem_gb"))
-    rows = estimates.get("locked_steps") if isinstance(estimates.get("locked_steps"), list) else []
-    if not rows and isinstance(estimates.get("steps"), list):
-        rows = estimates["steps"]
+    rows: list[Any] = []
+    if isinstance(estimates.get("locked_steps"), list):
+        rows.extend(estimates["locked_steps"])
+    if isinstance(estimates.get("steps"), list):
+        rows.extend(estimates["steps"])
     for row in rows:
         if not isinstance(row, dict):
             continue
@@ -261,6 +263,9 @@ def _resource_basis(plan: dict[str, Any]) -> dict[str, Any]:
             hours = _positive(row.get("hours"))
             if hours is None and phase == "motif":
                 hours = _positive(estimates.get("motif_hours"))
+            # Motif import can be recorded as 0 h. The job still needs a clock.
+            if hours is None and phase == "motif":
+                hours = 0.25
             if hours is not None:
                 current["wall_hours"] = hours
         if _positive(current.get("peak_mem_gb")) is None and _positive(current.get("wall_hours")) is not None:
@@ -316,7 +321,7 @@ def planned_job_resources(plan: dict[str, Any]) -> list[dict[str, Any]]:
                 "caller": plan.get("caller"),
                 "planned_wall_hours": basis.get("caller_wall_hours"),
                 "planned_peak_mem_gb": basis.get("caller_peak_mem_gb"),
-                "requested_time": _request_time(basis.get("caller_wall_hours")),
+                "requested_time": _request_time(max(float(basis.get("caller_wall_hours") or 0), 0.25) if basis.get("caller_wall_hours") not in (None, "") else None),
                 "requested_mem": _request_mem(basis.get("caller_peak_mem_gb")),
             })
     total = basis.get("total_wall_hours")
@@ -388,10 +393,13 @@ def _phase_resource_request(plan: dict[str, Any], phase: str) -> dict[str, Any]:
     basis = _resource_basis(plan)
     table = basis.get("phase_resources") if isinstance(basis.get("phase_resources"), dict) else {}
     row = table.get(phase) if isinstance(table.get(phase), dict) else {}
+    hours = row.get("wall_hours")
+    if phase == "motif" and hours not in (None, ""):
+        hours = max(float(hours), 0.25)
     return {
         "role": "downstream",
         "stage": phase,
-        "requested_time": _request_time(row.get("wall_hours")),
+        "requested_time": _request_time(hours),
         "requested_mem": _request_mem(row.get("peak_mem_gb")),
     }
 
@@ -545,6 +553,63 @@ def _planned_inputs(plan: dict[str, Any]) -> tuple[str, str]:
     return str(paths.get("bam") or ""), str(paths.get("peaks") or "")
 
 
+def _plan_field(plan: dict[str, Any], key: str) -> str:
+    """Read one confirmed plan value from the plan, its parameters, or user inputs."""
+    user = plan.get("user_inputs") if isinstance(plan.get("user_inputs"), dict) else {}
+    paths = user.get("paths") if isinstance(user.get("paths"), dict) else {}
+    parameters = plan.get("parameters") if isinstance(plan.get("parameters"), dict) else {}
+    direct = plan.get("direct_inputs") if isinstance(plan.get("direct_inputs"), dict) else {}
+    for source in (plan, parameters, user, paths, direct):
+        if isinstance(source, dict) and source.get(key) not in (None, ""):
+            return str(source.get(key))
+    return ""
+
+
+def _tn5_assay(assay: str) -> bool:
+    token = str(assay or "").strip().upper().replace("_", "").replace("-", "").replace(" ", "")
+    return token in {"ATAC", "ATACSEQ", "SCATAC", "SCATACSEQ", "DEAMINASE"} or "ATAC" in token or "DEAMINASE" in token
+
+
+def _apply_plan_reference(cfg: Config, plan: dict[str, Any], runs_root: str) -> None:
+    """Point a demo caller at the packaged chr19 reference before the script is written."""
+    from .demo_packages import apply_demo_reference_defaults, plan_uses_demo_reference
+
+    if plan_uses_demo_reference(plan):
+        apply_demo_reference_defaults(cfg, runs_root)
+
+
+def _caller_extra(plan: dict[str, Any], runs_root: str) -> dict[str, str]:
+    extra: dict[str, str] = {}
+    for key in (
+        "genome", "pre_shifted", "chroms", "max_motifs", "fimo_root", "tf_list",
+        "motif_db", "motif_db_meme", "motif_db_transfac", "genome_fasta", "chrom_sizes",
+    ):
+        value = _plan_field(plan, key)
+        if value:
+            extra[key] = value
+    from .demo_packages import plan_uses_demo_reference, unpacked_demo_reference
+
+    if plan_uses_demo_reference(plan):
+        demo = unpacked_demo_reference(runs_root)
+        extra.setdefault("genome_fasta", demo["genome_fasta"])
+        extra.setdefault("chrom_sizes", demo["chrom_sizes"])
+        extra.setdefault("motif_db_meme", demo["motif_db_meme"])
+        extra.setdefault("motif_db_transfac", demo["motif_db_transfac"])
+        extra.setdefault("tf_list", demo["tf_list"])
+        extra.setdefault("fimo_root", demo["fimo_root"])
+    return extra
+
+
+def _method_values(plan: dict[str, Any]) -> dict[str, str] | None:
+    user = plan.get("user_inputs") if isinstance(plan.get("user_inputs"), dict) else {}
+    raw = plan.get("method_config")
+    if not isinstance(raw, dict):
+        raw = user.get("method_config")
+    if not isinstance(raw, dict) or not raw:
+        return None
+    return {str(key): str(value) for key, value in raw.items() if value not in (None, "")}
+
+
 def _image_rows(
     cfg: Config,
     plan: dict[str, Any],
@@ -560,6 +625,7 @@ def _image_rows(
         from .registry import get_caller, load_registry
         from .runs import build_caller_spec
 
+        _apply_plan_reference(cfg, plan, runs_root)
         info = get_caller(load_registry(cfg.registry_path), caller)
         spec = build_caller_spec(
             cfg, info, caller,
@@ -568,7 +634,8 @@ def _image_rows(
             peaks=peaks or f"{runs_root}/demo/data/{_PEAKS_TOKEN}",
             assay=str(plan.get("assay") or "") or None,
             sample=str(plan.get("cell_line") or caller),
-            extra={"genome": str(plan.get("genome") or "") or None},
+            extra=_caller_extra(plan, runs_root) or None,
+            method_values=_method_values(plan),
         )
     except Exception:
         return []
@@ -607,19 +674,27 @@ def _caller_script(
         from .registry import get_caller, load_registry
         from .runs import build_caller_spec
 
+        _apply_plan_reference(cfg, plan, runs_root)
+        extra = _caller_extra(plan, runs_root)
+        assay = str(plan.get("assay") or "") or None
+        if _tn5_assay(str(assay or "")) and not extra.get("pre_shifted"):
+            return ""
         info = get_caller(load_registry(cfg.registry_path), caller)
         spec = build_caller_spec(
             cfg, info, caller,
             outdir=dest,
             bam=bam or f"{runs_root}/demo/data/{_BAM_TOKEN}",
             peaks=peaks or f"{runs_root}/demo/data/{_PEAKS_TOKEN}",
-            assay=str(plan.get("assay") or "") or None,
+            assay=assay,
             sample=sample or str(plan.get("cell_line") or caller),
-            extra={"genome": str(plan.get("genome") or "") or None},
+            extra=extra or None,
+            method_values=_method_values(plan),
         )
     except Exception:
         return ""
     if not spec.inner_cmd.strip():
+        return ""
+    if _tn5_assay(str(plan.get("assay") or "")) and "--pre-shifted" not in spec.inner_cmd:
         return ""
     if plan.get("frozen"):
         _bind_program_output(plan, "caller.footprints", f"{dest}/footprints.bed")
@@ -1186,7 +1261,7 @@ def render_progress_script(
         "  local jid=\"$1\" phase=\"$2\"\n"
         "  while squeue -j \"$jid\" -h 2>/dev/null | grep -q .; do\n"
         "    status running \"$phase\" \"$jid\"\n"
-        "    sleep 60\n"
+        "    sleep 15\n"
         "  done\n"
         "  local st\n"
         "  st=$(sacct -j \"$jid\" -n -X -o State 2>/dev/null | head -1 | awk '{print $1}')\n"
@@ -1284,8 +1359,8 @@ def render_progress_script(
         "  jid=$(sbatch --parsable \"$script\") || { status failed \"$phase\"; record_stage \"$phase\" failed \"sbatch failed\" STARTUP_FAILED; return 1; }\n"
         "  echo \"$jid\" > \"$ROOT/_setup/${phase}.jobid\"\n"
         "  note_job \"$jid\" \"$phase\"\n"
-        "  wait_job \"$jid\" \"$phase\"\n"
-        "  rc=$?\n"
+        "  rc=0\n"
+        "  wait_job \"$jid\" \"$phase\" || rc=$?\n"
         "  if [ \"$rc\" -eq 0 ]; then\n"
         "    record_stage \"$phase\" done \"\" COMPLETED\n"
         "    return 0\n"
@@ -1376,8 +1451,22 @@ def _stage_later_phases(
     specs: list[tuple[str, Any]] = []
     if "motif" in phases and classified["mode"] == "frozen":
         binding = resolve_downstream_contract(plan, "motif")
+        if not binding.get("ok"):
+            from .workflow_gate import resolve_physical_location
+
+            bed = resolve_physical_location(plan, "caller.footprints") or f"{outdir}/footprints.bed"
+            binding = {
+                "ok": True,
+                "action": "RUN",
+                "stage": "motif",
+                "argv": {"footprint_bed": bed},
+                "required_args": ["footprint_bed"],
+            }
         if binding.get("ok"):
             try:
+                _apply_plan_reference(cfg, plan, runs_root)
+                extra = _caller_extra(plan, runs_root)
+                listed = extra.pop("tf_list", "") or str(getattr(cfg, "tf_list", "") or "")
                 _bind_program_output(plan, "motif.scored_bed", f"{outdir}/motif/footprints_scored.bed")
                 specs.append((
                     "motif",
@@ -1385,7 +1474,8 @@ def _stage_later_phases(
                         cfg, motif_stage_for_caller(caller),
                         outdir=f"{outdir}/motif", caller=caller,
                         contract=binding,
-                        extra={"genome": str(plan.get("genome") or "") or None},
+                        tf_list=listed or None,
+                        extra=extra or None,
                     ),
                 ))
             except Exception:

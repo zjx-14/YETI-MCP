@@ -240,11 +240,13 @@ def _thread_body(cfg: Config) -> None:
         accepted = (
             result.get("ok")
             and not result.get("needs_confirmation")
+            and not result.get("needs_resolution")
+            and not result.get("in_progress")
+            and str(result.get("status") or "") not in {"needs_resolution", "needs_confirmation", "failed"}
             and bool(
                 result.get("submitted")
                 or result.get("executed")
                 or result.get("run_report")
-                or result.get("state_path")
                 or result.get("job_id")
             )
         )
@@ -352,8 +354,11 @@ def schedule_confirmed_run(cfg: Config, plan: dict | None = None, *, formal: boo
             plan = chosen if chosen is not None else _load_plan(cfg)
             from .progress_driver import submit_progress_driver
 
+            from .execution_entry import auxiliary_authorization
+
             try:
-                submitted = submit_progress_driver(cfg, plan)
+                with auxiliary_authorization("setup"):
+                    submitted = submit_progress_driver(cfg, plan)
             except Exception as exc:
                 submitted = {"ok": False, "error": str(exc)}
             if submitted.get("job_id"):
@@ -372,6 +377,8 @@ def schedule_confirmed_run(cfg: Config, plan: dict | None = None, *, formal: boo
                     "updated_at": time.time(),
                     "error": str(submitted.get("error") or "the progress job was not accepted"),
                 })
+                if formal:
+                    return False
         from .task_continuation import bound_task_id
 
         from .context_manager import bound_resolution
